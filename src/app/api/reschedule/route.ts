@@ -40,10 +40,20 @@ export async function POST(request: Request): Promise<Response> {
       throw new AppError("invalid_input", parsed.error.issues[0]?.message ?? "输入无效");
     }
     rateLimit(clientKey(request));
-    const { request: tripRequest, trip, day, stops, label } = parsed.data;
+    const { request: tripRequest, trip, day, stops, label, resume } = parsed.data;
     const original = trip.days.find((item) => item.day === day);
     if (!original) {
       throw new AppError("invalid_input", "找不到要调整的那一天");
+    }
+
+    if (
+      resume &&
+      (resume.doneCount >= stops.length ||
+        stops
+          .slice(0, resume.doneCount)
+          .some((stop, i) => stop.place.id !== original.stops[i]?.place.id))
+    ) {
+      throw new AppError("invalid_input", "已走完的站点不能修改");
     }
 
     // 只允许使用行程里已有的地点或 Agent 检索过的候选，防止请求被篡改为任意坐标
@@ -58,7 +68,11 @@ export async function POST(request: Request): Promise<Response> {
     const session = new AgentSession(tripRequest, amapFromEnv(), () => undefined, trip);
     session.register(stops.map((stop) => stop.place));
     const draft = dayToDraft({ ...original, stops });
-    const rebuilt = await buildDay(session, draft);
+    const rebuilt = await buildDay(
+      session,
+      draft,
+      resume ? { ...resume, original } : null,
+    );
 
     const usedNow = new Set(stops.map((stop) => stop.place.id));
     const released = original.stops

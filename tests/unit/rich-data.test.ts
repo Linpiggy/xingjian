@@ -207,6 +207,15 @@ describe("门票联网核对", () => {
       true,
     );
     expect(isOfficialSource("https://example.com/a", "攻略")).toBe(false);
+    expect(
+      isOfficialSource("https://m.xa.bendibao.com/tour/1.shtm", "华清宫官方购票"),
+    ).toBe(false);
+    // .org.cn 可以自由注册，第三方内容站不能冒充官方
+    expect(isOfficialSource("https://www.tang.org.cn/1.html", "城墙门票价格")).toBe(
+      false,
+    );
+    expect(isOfficialSource("https://www.bmy.com.cn/visit", "参观指南")).toBe(true);
+    expect(isOfficialSource("https://fakebmy.com.cn/visit", "参观指南")).toBe(false);
   });
 
   it("未配置密钥时工具明确失败，门票回退为估算", async () => {

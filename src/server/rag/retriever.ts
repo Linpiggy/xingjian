@@ -80,13 +80,35 @@ export interface RetrievedChunk {
   source: string;
 }
 
+export interface ScoredTerm {
+  term: string;
+  score: number;
+}
+
+export interface ExplainedChunk extends RetrievedChunk {
+  /** 各查询词对得分的贡献（未含同城加权），用于观测台解释排序 */
+  terms: ScoredTerm[];
+}
+
 export function retrieve(query: string, city: string, limit = 4): RetrievedChunk[] {
+  return explain(query, city, limit).map((chunk) => ({
+    id: chunk.id,
+    title: chunk.title,
+    city: chunk.city,
+    content: chunk.content,
+    score: chunk.score,
+    source: chunk.source,
+  }));
+}
+
+export function explain(query: string, city: string, limit = 4): ExplainedChunk[] {
   const name = normalizeCity(city);
   const queryTerms = [...new Set(tokenize(`${query}`))];
   const scored = index.indexed
     .filter((item) => item.doc.city === null || item.doc.city === name)
     .map((item) => {
       let score = 0;
+      const terms: ScoredTerm[] = [];
       for (const term of queryTerms) {
         const frequency = item.terms.get(term);
         if (!frequency) {
@@ -94,25 +116,28 @@ export function retrieve(query: string, city: string, limit = 4): RetrievedChunk
         }
         const df = index.documentFrequency.get(term) ?? 0;
         const idf = Math.log(1 + (index.total - df + 0.5) / (df + 0.5));
-        score +=
+        const part =
           (idf * frequency * (K1 + 1)) /
           (frequency + K1 * (1 - B + (B * item.length) / index.averageLength));
+        score += part;
+        terms.push({ term, score: Math.round(part * 100) / 100 });
       }
       // 同城知识优先于通用知识
       if (item.doc.city === name) {
         score *= 1.25;
       }
-      return { item, score };
+      return { item, score, terms };
     })
     .filter((entry) => entry.score > 0.5)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
-  return scored.map(({ item, score }) => ({
+  return scored.map(({ item, score, terms }) => ({
     id: item.doc.id,
     title: item.doc.title,
     city: item.doc.city,
     content: item.doc.content,
     score: Math.round(score * 100) / 100,
     source: KNOWLEDGE_SOURCE,
+    terms: terms.sort((a, b) => b.score - a.score),
   }));
 }

@@ -31,6 +31,8 @@ export interface CompletionResult {
   content: string;
   toolCalls: ToolCall[];
   finishReason: string;
+  /** 供应商未返回用量时为 null */
+  usage: { prompt: number; completion: number; cached: number } | null;
 }
 
 export interface LlmConfig {
@@ -87,6 +89,7 @@ export async function streamCompletion(
       body: JSON.stringify({
         model: config.model,
         stream: true,
+        ...(config.isDeepSeek ? { stream_options: { include_usage: true } } : {}),
         temperature: 0.4,
         max_tokens: options.maxTokens ?? 8000,
         ...(config.isDeepSeek ? { thinking: { type: "disabled" } } : {}),
@@ -127,6 +130,7 @@ export async function streamCompletion(
   let buffer = "";
   let content = "";
   let finishReason = "";
+  let usage: CompletionResult["usage"] = null;
   const calls = new Map<number, ToolCall>();
 
   const handle = (line: string) => {
@@ -149,11 +153,24 @@ export async function streamCompletion(
         };
         finish_reason?: string | null;
       }[];
+      usage?: {
+        prompt_tokens?: number;
+        completion_tokens?: number;
+        prompt_cache_hit_tokens?: number;
+      } | null;
     };
     try {
       chunk = JSON.parse(data);
     } catch {
       return;
+    }
+    if (chunk.usage) {
+      // 用量在最后一个分片返回，此时 choices 为空
+      usage = {
+        prompt: chunk.usage.prompt_tokens ?? 0,
+        completion: chunk.usage.completion_tokens ?? 0,
+        cached: chunk.usage.prompt_cache_hit_tokens ?? 0,
+      };
     }
     const choice = chunk.choices?.[0];
     if (!choice) {
@@ -200,7 +217,7 @@ export async function streamCompletion(
     .sort(([a], [b]) => a - b)
     .map(([index, call]) => ({ ...call, id: call.id || `call_${index}` }))
     .filter((call) => call.name);
-  return { content, toolCalls, finishReason };
+  return { content, toolCalls, finishReason, usage };
 }
 
 export function assistantMessage(result: CompletionResult): ChatMessage {

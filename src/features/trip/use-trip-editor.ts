@@ -5,10 +5,10 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { distance as formatDistance } from "@/lib/format";
-import { distanceMeters } from "@/lib/geo";
+import { replacementStop } from "@/lib/replacement";
 import type { Place, Stop, Trip } from "@/lib/schema";
 import { useTrips, type TripRecord } from "@/store/trips";
+import { requestReschedule } from "./reschedule-client";
 
 export interface DayEditor {
   busyDay: number | null;
@@ -18,24 +18,6 @@ export interface DayEditor {
   remove: (day: number, index: number) => void;
   resize: (day: number, index: number, delta: number) => void;
   replace: (day: number, index: number, place: Place) => void;
-}
-
-function replacementStop(stop: Stop, place: Place): Stop {
-  const meters = Math.round(distanceMeters(stop.place.location, place.location));
-  return {
-    ...stop,
-    place,
-    title: place.name,
-    description: `你手动选择的${stop.kind === "meal" ? "餐厅" : "地点"}${place.type ? `（${place.type}）` : ""}，距原安排约 ${formatDistance(meters)}。${place.address ? `地址：${place.address}。` : ""}`,
-    highlights: [],
-    tips: [],
-    dishes: [],
-    citations: [],
-    ticketCny: null,
-    mealCny: stop.kind === "meal" ? place.avgCost : null,
-    warnings: [],
-    userEdited: true,
-  };
 }
 
 export function useTripEditor(record: TripRecord): DayEditor {
@@ -49,16 +31,14 @@ export function useTripEditor(record: TripRecord): DayEditor {
       setBusyDay(day);
       setError(null);
       try {
-        const response = await fetch("/api/reschedule", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ request: record.request, trip, day, stops, label }),
+        const next = await requestReschedule({
+          request: record.request,
+          trip,
+          day,
+          stops,
+          label,
         });
-        const body = (await response.json()) as { trip?: Trip; message?: string };
-        if (!response.ok || !body.trip) {
-          throw new Error(body.message ?? "重新排程失败");
-        }
-        commitEdit(record.id, body.trip);
+        commitEdit(record.id, next);
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "重新排程失败");
       } finally {

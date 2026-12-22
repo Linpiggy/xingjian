@@ -10,6 +10,7 @@ import {
   tripRequestSchema,
   tripSchema,
   type AgentEvent,
+  type AgentSpan,
   type Day,
   type Place,
   type Trip,
@@ -39,6 +40,22 @@ export interface ChatTurn {
   error?: boolean;
 }
 
+/** 一次 Agent 运行的调用链，供观测台回放 */
+export interface AgentRun {
+  id: string;
+  mode: "plan" | "revise";
+  startedAt: string;
+  spans: AgentSpan[];
+}
+
+/** 旅途进度：当前第几天、已走完几站、正在前往还是已到达 */
+export interface Journey {
+  day: number;
+  doneCount: number;
+  phase: "heading" | "at";
+  log: { at: string; text: string }[];
+}
+
 export type RunState = "idle" | "planning" | "revising" | "error";
 
 export interface TripRecord {
@@ -58,6 +75,9 @@ export interface TripRecord {
   sample?: boolean;
   /** 行前问答记录 */
   chat?: ChatTurn[];
+  /** 最近几次运行的调用链 */
+  runs?: AgentRun[];
+  journey?: Journey;
 }
 
 interface TripStore {
@@ -74,12 +94,14 @@ interface TripStore {
   commitEdit: (id: string, trip: Trip) => void;
   toggleLock: (id: string, day: number, index: number) => void;
   setChat: (id: string, chat: ChatTurn[]) => void;
+  setJourney: (id: string, journey: Journey) => void;
   /** 导入现成行程（示例手册或别人分享的链接） */
   importSample: (request: TripRequest, trip: Trip, sample?: boolean) => string;
 }
 
 const MAX_RECORDS = 12;
 const MAX_VERSIONS = 6;
+const MAX_RUNS = 2;
 
 function newId(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -179,6 +201,12 @@ export const useTrips = create<TripStore>()(
         ),
       setChat: (id, chat) =>
         set((state) => update(state, id, () => ({ chat: chat.slice(-20) }))),
+      setJourney: (id, journey) =>
+        set((state) =>
+          update(state, id, () => ({
+            journey: { ...journey, log: journey.log.slice(-30) },
+          })),
+        ),
       toggleLock: (id, day, index) =>
         set((state) =>
           update(state, id, (record) =>
@@ -214,6 +242,10 @@ export const useTrips = create<TripStore>()(
             error: null,
             liveDays: mode === "plan" ? [] : (record.trip?.days ?? []),
             livePlaces: [],
+            runs: [
+              { id: newId(), mode, startedAt: new Date().toISOString(), spans: [] },
+              ...(record.runs ?? []),
+            ].slice(0, MAX_RUNS),
             trace:
               mode === "plan"
                 ? []
@@ -227,6 +259,17 @@ export const useTrips = create<TripStore>()(
         set((state) =>
           update(state, id, (record) => {
             switch (event.type) {
+              case "span": {
+                const [current, ...rest] = record.runs ?? [];
+                return current
+                  ? {
+                      runs: [
+                        { ...current, spans: [...current.spans, event.span] },
+                        ...rest,
+                      ],
+                    }
+                  : {};
+              }
               case "status":
                 return {
                   trace: [...record.trace, { kind: "status", text: event.message }],

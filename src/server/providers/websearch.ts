@@ -26,21 +26,43 @@ const responseSchema = z.object({
     .catch([]),
 });
 
+/** 已人工确认的官方场馆与景区站点；.org.cn 任何机构都能注册，不能一概视为官方 */
+const OFFICIAL_HOSTS = [
+  "chnmuseum.cn",
+  "dpm.org.cn",
+  "panda.org.cn",
+  "cstm.org.cn",
+  "bmy.com.cn",
+  "sxhm.com",
+  "xabwy.com",
+  "shanghaimuseum.net",
+  "njmuseum.com",
+  "szmuseum.com",
+  "zhejiangmuseum.com",
+  "hnmuseum.com",
+  "sxd.cn",
+  "shanghaidisneyresort.com",
+  "universalbeijingresort.com",
+];
+
 /** 官方来源判定：政府、事业单位、博物馆常用域名，或页面自称官网 */
 export function isOfficialSource(url: string, title: string): boolean {
   try {
     const host = new URL(url).hostname;
-    if (/\.gov\.cn$|\.org\.cn$|\.edu\.cn$/.test(host)) {
+    if (
+      /\.gov\.cn$|\.edu\.cn$|\.museum$/.test(host) ||
+      OFFICIAL_HOSTS.some((item) => host === item || host.endsWith(`.${item}`))
+    ) {
       return true;
     }
     if (
-      /(baike|zhidao|zhihu|tieba|douyin|xiaohongshu|weibo|ctrip|trip\.com|qunar|meituan|dianping|mafengwo|tuniu|ly\.com|fliggy|sohu|163\.com|sina|qq\.com|toutiao|csdn)/.test(
+      /(baike|zhidao|zhihu|tieba|douyin|xiaohongshu|weibo|ctrip|trip\.com|qunar|meituan|dianping|mafengwo|tuniu|ly\.com|fliggy|sohu|163\.com|sina|qq\.com|toutiao|csdn|bendibao|cncn|klook|kkday|cits|lvmama|huanqiu|thepaper)/.test(
         host,
       )
     ) {
       return false;
     }
-    return /官网|官方网站|官方/.test(title);
+    return /官网|官方网站/.test(title);
   } catch {
     return false;
   }

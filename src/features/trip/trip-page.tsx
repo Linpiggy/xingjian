@@ -18,6 +18,7 @@ import { useTrips, type TripRecord } from "@/store/trips";
 import { DayChapter } from "./day-chapter";
 import { ReviseDock } from "./revise-dock";
 import { TripCover } from "./trip-cover";
+import { TripNav } from "./trip-nav";
 import { SwapDialog } from "./swap-dialog";
 import { TripOverview } from "./trip-overview";
 import { TripTips } from "./trip-tips";
@@ -279,6 +280,7 @@ function TripBook({ record }: { record: TripRecord }) {
             {editor.error}
           </p>
         ) : null}
+        <TripNav id={record.id} current="book" />
         <TripCover trip={trip} request={request} />
 
         <nav

@@ -61,7 +61,7 @@ export class AgentSession {
   /** 城市火车站缓存（跨城查询用） */
   readonly stations = new Map<
     string,
-    { location: Place["location"]; citycode: string } | null
+    { location: Place["location"]; citycode: string }[]
   >();
   /** 联网核对门票时检索到的来源（模型只能引用其中的链接） */
   readonly verifiedSources = new Map<

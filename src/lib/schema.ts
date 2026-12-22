@@ -279,8 +279,31 @@ export const tripSchema = z.object({
 });
 export type Trip = z.infer<typeof tripSchema>;
 
+/** 调用链中的一段：一次模型推理或一次工具执行（时间相对本次运行开始，毫秒） */
+export const agentSpanSchema = z.object({
+  id: z.string(),
+  kind: z.enum(["llm", "tool"]),
+  name: z.string(),
+  label: z.string(),
+  round: z.number().int(),
+  startMs: z.number(),
+  durationMs: z.number(),
+  ok: z.boolean(),
+  summary: z.string(),
+  /** 截断后的参数与返回，供观测台查看 */
+  input: z.string().default(""),
+  output: z.string().default(""),
+  /** 供应商返回的 Token 用量；null 表示未提供 */
+  usage: z
+    .object({ prompt: z.number(), completion: z.number(), cached: z.number() })
+    .nullable()
+    .default(null),
+});
+export type AgentSpan = z.infer<typeof agentSpanSchema>;
+
 /** Agent 流式事件（NDJSON 每行一条） */
 export type AgentEvent =
+  | { type: "span"; span: AgentSpan }
   | { type: "status"; message: string }
   | { type: "thought"; delta: string }
   | { type: "tool_call"; id: string; name: string; label: string }
@@ -308,6 +331,11 @@ export const rescheduleInputSchema = z.object({
   day: z.number().int().min(1),
   stops: z.array(stopSchema).min(1).max(12),
   label: z.string().trim().min(1).max(80),
+  /** 旅途中重排：doneCount 之前的站点已经走完、原样保留，其余从 now 开始安排 */
+  resume: z
+    .object({ doneCount: z.number().int().min(0).max(11), now: clockSchema })
+    .nullable()
+    .default(null),
 });
 export type RescheduleInput = z.infer<typeof rescheduleInputSchema>;
 

@@ -18,22 +18,29 @@ import { cleanText, cleanList } from "./guard";
 import type { AgentSession, DayDraft } from "./session";
 
 /** 城市主要火车站（缓存于会话）：用作跨城铁路查询的起终点 */
-async function stationOf(
+/** 每座城市最多查询的车站数：主站与高铁站（如郑州站、郑州东站）车次往往完全不同 */
+const MAX_STATIONS = 3;
+
+async function stationsOf(
   session: AgentSession,
   city: string,
-): Promise<{ location: Place["location"]; citycode: string } | null> {
+): Promise<{ location: Place["location"]; citycode: string }[]> {
   const cached = session.stations.get(city);
-  if (cached !== undefined) {
+  if (cached) {
     return cached;
   }
   session.amapCalls += 1;
-  const places = await session.amap.searchText(city, "火车站", 5).catch(() => []);
-  const station =
-    places.find((place) => /站$/.test(place.name) && place.citycode) ??
-    places.find((place) => place.citycode);
-  const result = station?.citycode
-    ? { location: station.location, citycode: station.citycode }
-    : null;
+  const places = (
+    await session.amap.searchText(city, "火车站", 10).catch(() => [])
+  ).filter((place) => place.citycode && !place.name.includes("建设中"));
+  const name = city.replace(/市$/, "");
+  const rail = places.filter((place) => /站$/.test(place.name));
+  // 优先“城市名 + 方位”的主要客站，其次是郊县小站
+  const main = rail.filter((place) => place.name.startsWith(name));
+  const chosen = main.length ? main : rail.length ? rail : places;
+  const result = chosen
+    .slice(0, MAX_STATIONS)
+    .map((place) => ({ location: place.location, citycode: place.citycode as string }));
   session.stations.set(city, result);
   return result;
 }
@@ -414,46 +421,69 @@ export const tools = {
         return fail("用户没有填写出发城市，不需要查询车次");
       }
       const [origin, destination] = await Promise.all([
-        stationOf(session, session.request.origin),
-        stationOf(session, session.request.city),
+        stationsOf(session, session.request.origin),
+        stationsOf(session, session.request.city),
       ]);
-      if (!origin || !destination) {
+      if (!origin.length || !destination.length) {
         return fail("没有找到出发地或目的地的火车站");
       }
       const outbound = args.direction === "outbound";
-      const [from, to] = outbound ? [origin, destination] : [destination, origin];
+      const [fromStations, toStations] = outbound
+        ? [origin, destination]
+        : [destination, origin];
       const date = outbound
         ? session.request.startDate
         : addDays(session.request.startDate, session.request.days - 1);
       const start = toMinutes(args.earliest) ?? (outbound ? 420 : 780);
       const found = new Map<string, Train>();
-      for (const offset of [0, 150, 300]) {
+      // 主站对主站、高铁站对高铁站依次查询，再按时间后移一次，合并去重
+      const pairs = Array.from(
+        { length: Math.max(fromStations.length, toStations.length) },
+        (_, i) =>
+          [
+            fromStations[Math.min(i, fromStations.length - 1)],
+            toStations[Math.min(i, toStations.length - 1)],
+          ] as const,
+      );
+      for (const offset of [0, 180]) {
+        if (found.size >= 3) {
+          break;
+        }
         const minute = Math.min(start + offset, 22 * 60);
-        session.amapCalls += 1;
-        const options = await session.amap
-          .railOptions(
-            from.location,
-            to.location,
-            from.citycode,
-            to.citycode,
-            date,
-            toClock(minute),
-          )
-          .catch(() => []);
-        for (const option of options) {
-          // 中转方案也按整趟车次组合去重；只保留不早于最早出发时间的
-          if (!found.has(option.trip) && (toMinutes(option.depart) ?? 0) >= start) {
-            found.set(option.trip, { ...option, date });
+        for (const [from, to] of pairs) {
+          session.amapCalls += 1;
+          const options = await session.amap
+            .railOptions(
+              from.location,
+              to.location,
+              from.citycode,
+              to.citycode,
+              date,
+              toClock(minute),
+            )
+            .catch(() => []);
+          for (const option of options) {
+            // 中转方案也按整趟车次组合去重；只保留不早于最早出发时间的
+            if (!found.has(option.trip) && (toMinutes(option.depart) ?? 0) >= start) {
+              found.set(option.trip, { ...option, date });
+            }
           }
         }
       }
-      // 直达优先，其次按出发时间
+      // 先挑直达且省时的（每 30 分钟一档），再按直达优先、出发时间先后展示
+      const speed = (train: Train) => Math.floor(train.minutes / 30);
       const trains = [...found.values()]
         .sort(
           (a, b) =>
-            transferCount(a) - transferCount(b) || a.depart.localeCompare(b.depart),
+            transferCount(a) - transferCount(b) ||
+            speed(a) - speed(b) ||
+            a.depart.localeCompare(b.depart),
         )
-        .slice(0, 6);
+        .slice(0, 8)
+        .sort(
+          (a, b) =>
+            transferCount(a) - transferCount(b) || a.depart.localeCompare(b.depart),
+        );
       const prefix = outbound ? "out" : "ret";
       const idOf = (train: Train) =>
         `${prefix}-${trainLegs(train)
@@ -484,7 +514,7 @@ export const tools = {
             farePerPerson: trainFare(train),
             doorToDoorMinutes: train.doorToDoorMinutes,
           })),
-          hint: "优先选择直达；中转方案的 route 列出了每一段车次与换乘站",
+          hint: "这些只是高德返回的部分车次，不要声称没有其他车次。优先选择直达；中转方案的 route 列出了每一段车次与换乘站",
         },
         `找到 ${trains.length} 趟：${trains
           .slice(0, 3)

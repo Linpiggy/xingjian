@@ -138,11 +138,23 @@ function resolveTicketSource(
   return stop.ticketSource ?? null;
 }
 
-export async function buildDay(session: AgentSession, draft: DayDraft): Promise<Day> {
+/** 旅途中重排：前 doneCount 站已走完，原样保留；其余从 now 开始排 */
+export interface ResumePoint {
+  doneCount: number;
+  now: string;
+  original: Day;
+}
+
+export async function buildDay(
+  session: AgentSession,
+  draft: DayDraft,
+  resume: ResumePoint | null = null,
+): Promise<Day> {
   const places = draft.stops.map((stop) => session.places.get(stop.placeId) as Place);
   const legs: Leg[] = [];
   for (let i = 1; i < places.length; i += 1) {
-    legs.push(await computeLeg(session, places[i - 1], places[i]));
+    const walked = resume && i < resume.doneCount ? resume.original.legs[i - 1] : null;
+    legs.push(walked ?? (await computeLeg(session, places[i - 1], places[i])));
   }
   const totalDays = session.request.days;
   const arrivalTime = session.effectiveArrival();
@@ -166,23 +178,32 @@ export async function buildDay(session: AgentSession, draft: DayDraft): Promise<
   const endLeg = endAt
     ? await computeLeg(session, places[places.length - 1], endAt)
     : null;
-  const { slots, warnings } = scheduleDay(
+  const doneCount = resume?.doneCount ?? 0;
+  const { slots: planned, warnings } = scheduleDay(
     session.request.pace,
-    draft.stops.map((stop, i) => ({
+    draft.stops.slice(doneCount).map((stop, i) => ({
       kind: stop.kind,
       mealType: stop.mealType,
-      place: places[i],
+      place: places[doneCount + i],
       durationMin: stop.durationMin,
     })),
-    legs,
+    legs.slice(doneCount),
     {
-      startLeg,
-      arrival: draft.day === 1 ? arrivalTime : null,
-      arrivalSettle: arrivalStation ? 20 : undefined,
+      startLeg: doneCount > 0 ? legs[doneCount - 1] : startLeg,
+      arrival: resume ? resume.now : draft.day === 1 ? arrivalTime : null,
+      arrivalSettle: resume ? 0 : arrivalStation ? 20 : undefined,
       departure: isLast ? departureTime : null,
       departureLeg: departureStation ? endLeg : null,
     },
   );
+  const slots = [
+    ...(resume?.original.stops.slice(0, doneCount) ?? []).map((stop) => ({
+      start: stop.start,
+      end: stop.end,
+      warnings: [] as string[],
+    })),
+    ...planned,
+  ];
   const date = addDays(session.request.startDate, draft.day - 1);
   const weather = session.weather?.find((item) => item.date === date) ?? null;
   // 下午三点以后才吃的“午餐”实际是点心：改标为小食，避免时间轴出现 16 点吃午饭

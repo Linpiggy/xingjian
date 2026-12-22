@@ -20,6 +20,8 @@ import { isToolName, tools, toolSpecs, type ToolOutcome } from "./tools";
 
 const MAX_ROUNDS = 18;
 const MAX_NUDGES = 2;
+/** 写入调用链的参数与返回只保留开头，避免撑大浏览器本地存储 */
+const SPAN_TEXT_LIMIT = 500;
 
 export async function executeTool(
   call: ToolCall,
@@ -120,12 +122,15 @@ export async function runAgent(
       input.mode === "plan" ? "Agent 已启动，正在理解你的需求" : "正在理解调整要求",
   });
 
+  const runStart = performance.now();
+  const elapsed = () => Math.round(performance.now() - runStart);
   const specs = toolSpecs();
   let nudges = 0;
   for (let round = 0; round < MAX_ROUNDS; round += 1) {
     if (signal.aborted) {
       return;
     }
+    const llmStart = elapsed();
     const result = await streamCompletion(llm, {
       messages,
       tools: specs,
@@ -133,6 +138,25 @@ export async function runAgent(
       onText: (delta) => emit({ type: "thought", delta }),
     });
     messages.push(assistantMessage(result));
+    emit({
+      type: "span",
+      span: {
+        id: `llm-${round}`,
+        kind: "llm",
+        name: llm.model,
+        label: `第 ${round + 1} 轮推理`,
+        round,
+        startMs: llmStart,
+        durationMs: elapsed() - llmStart,
+        ok: true,
+        summary: result.toolCalls.length
+          ? `决定调用 ${result.toolCalls.length} 个工具`
+          : "没有调用工具",
+        input: "",
+        output: result.content.slice(0, SPAN_TEXT_LIMIT),
+        usage: result.usage,
+      },
+    });
     if (result.content) {
       emit({ type: "thought", delta: "\n" });
     }
@@ -156,17 +180,34 @@ export async function runAgent(
       continue;
     }
 
-    for (const call of result.toolCalls) {
-      emit({
-        type: "tool_call",
-        id: call.id,
-        name: call.name,
-        label: labelOf(call, session),
-      });
-    }
+    const labels = result.toolCalls.map((call) => labelOf(call, session));
+    result.toolCalls.forEach((call, i) => {
+      emit({ type: "tool_call", id: call.id, name: call.name, label: labels[i] });
+    });
     // 只读检索类工具可以并行；save_day_plan 内部的高德调用会自动串行节流
     const outcomes = await Promise.all(
-      result.toolCalls.map((call) => executeTool(call, session)),
+      result.toolCalls.map(async (call, i) => {
+        const startMs = elapsed();
+        const outcome = await executeTool(call, session);
+        emit({
+          type: "span",
+          span: {
+            id: `${round}-${i}`,
+            kind: "tool",
+            name: call.name,
+            label: labels[i],
+            round,
+            startMs,
+            durationMs: elapsed() - startMs,
+            ok: outcome.ok,
+            summary: outcome.summary,
+            input: call.arguments.slice(0, SPAN_TEXT_LIMIT),
+            output: outcome.content.slice(0, SPAN_TEXT_LIMIT),
+            usage: null,
+          },
+        });
+        return outcome;
+      }),
     );
     result.toolCalls.forEach((call, i) => {
       const outcome = outcomes[i];

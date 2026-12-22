@@ -163,7 +163,7 @@ export function IntercityCard({ intercity }: { intercity: Intercity }) {
       </ul>
       <p className="border-t border-line-soft py-3 text-xs leading-relaxed text-ink-faint">
         {intercity.note ? `${intercity.note} ` : ""}
-        车次、时刻与票价来自高德跨城交通数据，不含余票信息；中转方案需分别购票，出发前请在
+        车次、时刻与票价来自高德跨城交通数据，只包含部分车次，不含余票信息；中转方案需分别购票，出发前请在
         12306 确认余票与实际票价。
       </p>
     </section>

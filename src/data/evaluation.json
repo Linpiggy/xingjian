@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-08",
+  "model": "deepseek-flash",
+  "cases": 4,
+  "groups": [
+    {
+      "name": "直接问大模型",
+      "verified": [44, 53],
+      "infeasible": [11, 30],
+      "openingConflicts": [3, 28],
+      "mealRate": 0.89,
+      "seconds": 2
+    },
+    {
+      "name": "行间 Agent",
+      "verified": [50, 51],
+      "infeasible": [0, 40],
+      "openingConflicts": [3, 33],
+      "mealRate": 1,
+      "seconds": 56
+    }
+  ]
+}
