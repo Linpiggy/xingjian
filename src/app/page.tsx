@@ -7,13 +7,19 @@ import { PlannerForm } from "@/features/planner/planner-form";
 import { RecentTrips } from "@/features/trip/recent-trips";
 import { SampleTrips } from "@/features/trip/sample-trips";
 import { DESTINATIONS } from "@/lib/destinations";
+import { INTERESTS } from "@/lib/schema";
 
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ city?: string }>;
+  searchParams: Promise<{ city?: string; interests?: string | string[] }>;
 }) {
-  const { city = "" } = await searchParams;
+  const { city = "", interests } = await searchParams;
+  const picked = INTERESTS.filter((item) =>
+    (Array.isArray(interests) ? interests[0] : (interests ?? ""))
+      .split(",")
+      .includes(item),
+  ).slice(0, 6);
 
   return (
     <>
@@ -52,7 +58,11 @@ export default async function HomePage({
           </Reveal>
           <Reveal delay={0.1} y={40} className="mx-auto max-w-4xl">
             <div className="rounded-2xl border border-line bg-card p-5 shadow-float sm:p-9">
-              <PlannerForm key={city} initialCity={city} />
+              <PlannerForm
+                key={`${city}-${picked.join()}`}
+                initialCity={city}
+                initialInterests={picked}
+              />
             </div>
           </Reveal>
           <div className="mx-auto max-w-7xl">

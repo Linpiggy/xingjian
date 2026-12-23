@@ -40,7 +40,14 @@ const PACES: { value: Pace; label: string }[] = [
   { value: "packed", label: "紧凑" },
 ];
 
-export function PlannerForm({ initialCity = "" }: { initialCity?: string }) {
+export function PlannerForm({
+  initialCity = "",
+  initialInterests,
+}: {
+  initialCity?: string;
+  /** 从目的地页带来的兴趣；未提供时使用默认值 */
+  initialInterests?: TripRequest["interests"];
+}) {
   const router = useRouter();
   const createTrip = useTrips((state) => state.create);
   const [form, setForm] = useState<TripRequest>(() => ({
@@ -51,7 +58,7 @@ export function PlannerForm({ initialCity = "" }: { initialCity?: string }) {
     travelerType: "couple",
     budgetPerPerson: null,
     pace: "balanced",
-    interests: ["历史文化", "地道美食"],
+    interests: initialInterests?.length ? initialInterests : ["历史文化", "地道美食"],
     mustSee: "",
     foodPreference: "",
     notes: "",

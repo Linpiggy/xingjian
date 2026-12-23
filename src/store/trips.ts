@@ -16,6 +16,7 @@ import {
   type Trip,
   type TripRequest,
 } from "@/lib/schema";
+import type { Expense, Memoir } from "@/lib/companion";
 
 export type TraceItem =
   | { kind: "status"; text: string }
@@ -78,6 +79,9 @@ export interface TripRecord {
   /** 最近几次运行的调用链 */
   runs?: AgentRun[];
   journey?: Journey;
+  expenses?: Expense[];
+  /** 回忆录文字与照片说明；照片本身存放在 IndexedDB */
+  memoir?: Memoir;
 }
 
 interface TripStore {
@@ -95,6 +99,8 @@ interface TripStore {
   toggleLock: (id: string, day: number, index: number) => void;
   setChat: (id: string, chat: ChatTurn[]) => void;
   setJourney: (id: string, journey: Journey) => void;
+  setExpenses: (id: string, expenses: Expense[]) => void;
+  setMemoir: (id: string, memoir: Memoir) => void;
   /** 导入现成行程（示例手册或别人分享的链接） */
   importSample: (request: TripRequest, trip: Trip, sample?: boolean) => string;
 }
@@ -207,6 +213,9 @@ export const useTrips = create<TripStore>()(
             journey: { ...journey, log: journey.log.slice(-30) },
           })),
         ),
+      setExpenses: (id, expenses) =>
+        set((state) => update(state, id, () => ({ expenses: expenses.slice(0, 200) }))),
+      setMemoir: (id, memoir) => set((state) => update(state, id, () => ({ memoir }))),
       toggleLock: (id, day, index) =>
         set((state) =>
           update(state, id, (record) =>

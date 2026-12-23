@@ -13,6 +13,12 @@ export function SiteHeader({ children }: { children?: React.ReactNode }) {
         <nav className="flex items-center gap-1 text-sm">
           {children}
           <Link
+            href="/explore"
+            className="rounded-md px-3 py-2 text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink"
+          >
+            目的地
+          </Link>
+          <Link
             href="/lab"
             className="hidden rounded-md px-3 py-2 text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink sm:block"
           >

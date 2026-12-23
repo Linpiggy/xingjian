@@ -1,0 +1,89 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import { notFound } from "next/navigation";
+import { SiteHeader } from "@/components/site-header";
+import { GuidePicker } from "@/features/explore/guide-picker";
+import { destinationFor } from "@/lib/destinations";
+import { KNOWLEDGE_SOURCE } from "@/server/rag/corpus";
+import { guideCities, guidesOf } from "@/server/rag/retriever";
+
+type Props = { params: Promise<{ city: string }> };
+
+/** 动态段可能已解码也可能仍是百分号编码，统一解码；非法编码视为不存在 */
+function decode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    notFound();
+  }
+}
+
+export function generateStaticParams() {
+  return guideCities().map((city) => ({ city }));
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return { title: `${decode((await params).city)}怎么玩 · 行间` };
+}
+
+export default async function CityPage({ params }: Props) {
+  const city = decode((await params).city);
+  const guides = guidesOf(city);
+  if (!guides.length) {
+    notFound();
+  }
+  const destination = destinationFor(city);
+  return (
+    <>
+      <SiteHeader />
+      <main id="main" className="mx-auto max-w-6xl px-4 pb-32 sm:px-8">
+        <header
+          className={`relative flex min-h-[280px] flex-col justify-end overflow-hidden rounded-2xl p-6 text-white sm:min-h-[380px] sm:p-10 ${destination ? "bg-ink" : "paper-grain bg-pine-deep"}`}
+        >
+          {destination ? (
+            <>
+              <Image
+                src={destination.photo}
+                alt={`${city}风光`}
+                fill
+                priority
+                sizes="(min-width: 1152px) 1088px, 100vw"
+                className="object-cover"
+              />
+              <span className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/75 to-transparent" />
+              <a
+                href={destination.credit.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="absolute right-4 top-3 text-xs text-white/80 hover:underline"
+              >
+                {destination.credit.author}，{destination.credit.license}
+              </a>
+            </>
+          ) : null}
+          <h1 className="relative font-display text-5xl sm:text-7xl">{city}</h1>
+          {destination ? (
+            <p className="relative mt-2 text-lg text-white/90">{destination.tagline}</p>
+          ) : null}
+        </header>
+        <GuidePicker
+          city={city}
+          guides={guides.map(({ id, title, tags, content }) => ({
+            id,
+            title,
+            tags,
+            content,
+          }))}
+          general={guidesOf(null).map(({ id, title, content }) => ({
+            id,
+            title,
+            content,
+          }))}
+        />
+        <p className="mt-10 text-xs text-ink-soft">
+          内容由{KNOWLEDGE_SOURCE}，票价、开放和预约政策可能变化，出行前请以官方公告为准。
+        </p>
+      </main>
+    </>
+  );
+}

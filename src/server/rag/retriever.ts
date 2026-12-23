@@ -101,6 +101,35 @@ export function retrieve(query: string, city: string, limit = 4): RetrievedChunk
   }));
 }
 
+/** 目的地页使用：某城市的全部条目；不传城市时返回通用出行知识 */
+export function guidesOf(city: string | null): KnowledgeDoc[] {
+  return corpus.filter((doc) => doc.city === city);
+}
+
+export function guideCities(): string[] {
+  return [...new Set(corpus.flatMap((doc) => (doc.city ? [doc.city] : [])))];
+}
+
+/** 不限定城市的反查：按“想要什么体验”给城市排序，每座城市取得分最高的两条作为理由 */
+export function discoverCities(
+  query: string,
+): { city: string; score: number; reasons: RetrievedChunk[] }[] {
+  return guideCities()
+    .map((city) => {
+      const reasons = retrieve(query, city, 8)
+        .filter((hit) => hit.city === city)
+        .slice(0, 2);
+      return {
+        city,
+        score: reasons.reduce((sum, hit) => sum + hit.score, 0),
+        reasons,
+      };
+    })
+    .filter((item) => item.reasons.length)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
+}
+
 export function explain(query: string, city: string, limit = 4): ExplainedChunk[] {
   const name = normalizeCity(city);
   const queryTerms = [...new Set(tokenize(`${query}`))];

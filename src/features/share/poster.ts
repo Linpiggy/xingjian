@@ -13,7 +13,7 @@ import { addDays, formatDateLabel } from "@/lib/time";
 
 const WIDTH = 1080;
 const PAD = 80;
-const COLORS = {
+export const COLORS = {
   paper: "#f6f1e7",
   card: "#fffdf8",
   ink: "#1d1914",
@@ -24,15 +24,21 @@ const COLORS = {
   clay: "#b0512a",
   sky: "#2d5b78",
 };
-const SERIF = '"Noto Serif SC Variable", "Songti SC", serif';
-const SANS = '"Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif';
+export const SERIF = '"Noto Serif SC Variable", "Songti SC", serif';
+export const SANS =
+  '"Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", sans-serif';
 
 type Ctx = CanvasRenderingContext2D;
 
 const NO_LINE_START = "，。、；：！？）》」』”’…·";
 
 /** 按字符断行（中文没有空格分词），最多 maxLines 行，超出加省略号 */
-function wrap(ctx: Ctx, text: string, width: number, maxLines = Infinity): string[] {
+export function wrap(
+  ctx: Ctx,
+  text: string,
+  width: number,
+  maxLines = Infinity,
+): string[] {
   const lines: string[] = [];
   let line = "";
   for (const char of text) {
@@ -61,7 +67,7 @@ function wrap(ctx: Ctx, text: string, width: number, maxLines = Infinity): strin
 }
 
 /** 按“铺满裁切”方式把图片画进圆角矩形 */
-function drawCover(
+export function drawCover(
   ctx: Ctx,
   image: HTMLImageElement,
   x: number,
@@ -91,7 +97,7 @@ function drawCover(
   ctx.restore();
 }
 
-function loadImage(src: string): Promise<HTMLImageElement | null> {
+export function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const image = new Image();
     image.onload = () => resolve(image);
@@ -101,7 +107,7 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
 }
 
 /** 确保海报用到的字形分片已下载，否则 Canvas 会用回退字体绘制 */
-async function ensureFonts(text: string) {
+export async function ensureFonts(text: string) {
   const sample = [...new Set(text)].join("");
   await Promise.all([
     document.fonts.load(`600 48px ${SERIF}`, sample),

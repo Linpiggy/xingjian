@@ -1,6 +1,13 @@
 "use client";
 
-import { Activity, BookOpen, Compass, Footprints } from "lucide-react";
+import {
+  Activity,
+  BookOpen,
+  Compass,
+  Footprints,
+  Images,
+  WalletCards,
+} from "lucide-react";
 import Link from "next/link";
 
 const ITEMS = [
@@ -18,6 +25,18 @@ const ITEMS = [
     href: (id: string) => `/plan/${id}/live`,
   },
   {
+    key: "ledger",
+    label: "账本",
+    icon: WalletCards,
+    href: (id: string) => `/plan/${id}/ledger`,
+  },
+  {
+    key: "memoir",
+    label: "回忆",
+    icon: Images,
+    href: (id: string) => `/plan/${id}/memoir`,
+  },
+  {
     key: "lab",
     label: "观测台",
     icon: Compass,
@@ -25,7 +44,7 @@ const ITEMS = [
   },
 ] as const;
 
-/** 同一份行程的四个视图：读、预演、上路、看 Agent 怎么做的 */
+/** 同一份行程的各个视图：阅读、预演、上路、记账、回忆，以及看 Agent 怎么做的 */
 export function TripNav({
   id,
   current,
