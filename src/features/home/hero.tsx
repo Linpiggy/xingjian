@@ -128,7 +128,7 @@ export function Hero() {
         </AnimatePresence>
       </motion.div>
       <div
-        className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(0_0_0/0.5),rgb(0_0_0/0.12)_26%,rgb(0_0_0/0.35)_55%,rgb(0_0_0/0.85))]"
+        className="absolute inset-0 bg-[linear-gradient(to_right,rgb(0_0_0/0.5),transparent_65%),linear-gradient(to_bottom,rgb(0_0_0/0.5),rgb(0_0_0/0.12)_26%,rgb(0_0_0/0.35)_55%,rgb(0_0_0/0.85))]"
         aria-hidden
       />
 
