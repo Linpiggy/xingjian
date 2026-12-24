@@ -53,7 +53,7 @@ const LEG_ICON = { walking: Footprints, transit: Bus, taxi: CarTaxiFront };
 function LegRow({ leg, label }: { leg: Leg; label?: string }) {
   const Icon = LEG_ICON[leg.mode];
   return (
-    <li className="grid grid-cols-[56px_1fr] gap-3 sm:grid-cols-[72px_1fr] sm:gap-5">
+    <li className="grid grid-cols-[48px_minmax(0,1fr)] gap-3 sm:grid-cols-[72px_minmax(0,1fr)] sm:gap-5">
       <div className="relative flex justify-center">
         <span className="absolute inset-y-0 w-px bg-line" aria-hidden />
       </div>
@@ -87,7 +87,7 @@ function LegRow({ leg, label }: { leg: Leg; label?: string }) {
 
 function TrainRow({ text }: { text: string }) {
   return (
-    <li className="grid grid-cols-[56px_1fr] gap-3 sm:grid-cols-[72px_1fr] sm:gap-5">
+    <li className="grid grid-cols-[48px_minmax(0,1fr)] gap-3 sm:grid-cols-[72px_minmax(0,1fr)] sm:gap-5">
       <div className="relative flex justify-center">
         <span className="absolute inset-y-0 w-px bg-line" aria-hidden />
         <span className="relative z-10 mt-2 grid size-7 place-items-center rounded-full bg-ink text-paper ring-4 ring-paper">
@@ -101,7 +101,7 @@ function TrainRow({ text }: { text: string }) {
 
 function HotelRow({ hotel, text }: { hotel: Hotel; text: string }) {
   return (
-    <li className="grid grid-cols-[56px_1fr] gap-3 sm:grid-cols-[72px_1fr] sm:gap-5">
+    <li className="grid grid-cols-[48px_minmax(0,1fr)] gap-3 sm:grid-cols-[72px_minmax(0,1fr)] sm:gap-5">
       <div className="relative flex justify-center">
         <span className="absolute inset-y-0 w-px bg-line" aria-hidden />
         <span className="relative z-10 mt-2 grid size-7 place-items-center rounded-full bg-sky text-white ring-4 ring-paper">
@@ -170,7 +170,7 @@ function StopToolbar({
   const locked = stop.locked;
   return (
     <div
-      className="no-print flex flex-wrap items-center gap-0.5 border-t border-line-soft bg-paper/60 px-2 py-1"
+      className="no-print flex items-center border-t border-line-soft bg-paper/60 px-1 py-1 sm:gap-0.5 sm:px-2"
       onClick={(event) => event.stopPropagation()}
     >
       <ToolButton
@@ -180,7 +180,7 @@ function StopToolbar({
       >
         {locked ? <Lock size={15} /> : <LockOpen size={15} />}
       </ToolButton>
-      <span className="mx-1 h-4 w-px bg-line" aria-hidden />
+      <span className="mx-0.5 h-4 w-px shrink-0 bg-line sm:mx-1" aria-hidden />
       <ToolButton
         label="上移"
         disabled={busy || index === 0}
@@ -209,7 +209,7 @@ function StopToolbar({
       >
         <Plus size={15} />
       </ToolButton>
-      <span className="mx-1 h-4 w-px bg-line" aria-hidden />
+      <span className="mx-0.5 h-4 w-px shrink-0 bg-line sm:mx-1" aria-hidden />
       <button
         type="button"
         disabled={busy || locked}
@@ -226,7 +226,9 @@ function StopToolbar({
       >
         <Trash2 size={15} />
       </ToolButton>
-      {locked ? <span className="ml-auto pr-2 text-[11px] text-pine">已锁定</span> : null}
+      {locked ? (
+        <span className="ml-auto shrink-0 pr-1 text-xs text-pine sm:pr-2">已锁定</span>
+      ) : null}
     </div>
   );
 }
@@ -255,7 +257,7 @@ function StopCard({
   return (
     <li
       id={`stop-${id}`}
-      className="grid scroll-mt-28 grid-cols-[56px_1fr] gap-3 sm:grid-cols-[72px_1fr] sm:gap-5"
+      className="grid scroll-mt-28 grid-cols-[48px_minmax(0,1fr)] gap-3 sm:grid-cols-[72px_minmax(0,1fr)] sm:gap-5"
     >
       <div className="relative flex flex-col items-center">
         <span className="absolute inset-y-0 w-px bg-line" aria-hidden />
@@ -276,7 +278,9 @@ function StopCard({
           active ? "border-pine shadow-lift" : "border-line hover:border-ink-faint"
         }`}
       >
-        <div className={`grid ${photo ? "sm:grid-cols-[1fr_200px]" : ""}`}>
+        <div
+          className={`grid grid-cols-1 ${photo ? "sm:grid-cols-[minmax(0,1fr)_200px]" : ""}`}
+        >
           <div className="p-4 sm:p-5">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
               <span
@@ -341,7 +345,7 @@ function StopCard({
                       >
                         {dish}
                         {signature ? (
-                          <span className="rounded bg-clay px-1 text-[10px] leading-4 text-white">
+                          <span className="rounded bg-clay px-1 text-xs leading-4 text-white">
                             招牌
                           </span>
                         ) : null}
@@ -401,7 +405,7 @@ function StopCard({
                   className="flex max-w-60 items-center gap-1 truncate text-pine hover:underline"
                 >
                   <span
-                    className={`rounded px-1 text-[10px] leading-4 ${
+                    className={`rounded px-1 text-xs leading-4 ${
                       stop.ticketSource.official
                         ? "bg-pine text-white"
                         : "bg-paper-deep text-ink-soft"
@@ -414,7 +418,7 @@ function StopCard({
               ) : null}
               {stop.place.openTime ? (
                 <span
-                  className="max-w-full truncate sm:max-w-80"
+                  className="line-clamp-2 max-w-full sm:max-w-80"
                   title={stop.place.openTime}
                 >
                   营业 {stop.place.openTime}
@@ -452,7 +456,7 @@ function StopCard({
                 onUnavailable={() => setPhotoFailed(true)}
                 className="absolute inset-0 size-full object-cover"
               />
-              <span className="absolute bottom-1.5 right-2 text-[10px] text-white/80 drop-shadow">
+              <span className="absolute bottom-1.5 right-2 text-xs text-white/80 drop-shadow">
                 图片：高德地图
               </span>
             </div>

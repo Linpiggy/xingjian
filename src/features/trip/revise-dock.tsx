@@ -130,7 +130,7 @@ export function ReviseDock({ record }: { record: TripRecord }) {
                 <Icon size={14} aria-hidden />
                 {label}
                 {value === "ask" && chat.length ? (
-                  <span className="rounded-full bg-pine-soft px-1.5 text-[10px] tabular text-pine-deep">
+                  <span className="rounded-full bg-pine-soft px-1.5 text-xs tabular text-pine-deep">
                     {Math.ceil(chat.length / 2)}
                   </span>
                 ) : null}
@@ -237,7 +237,7 @@ export function ReviseDock({ record }: { record: TripRecord }) {
                     <AnswerText text={turn.content} />
                   )}
                   {turn.sources?.length || turn.live ? (
-                    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
                       {turn.live ? (
                         <span className="flex items-center gap-1 rounded-full bg-sky-soft px-2 py-0.5 text-sky">
                           <Radio size={11} aria-hidden />

@@ -172,7 +172,7 @@ export function DatePicker({
             </button>
           </div>
           <div
-            className="grid grid-cols-7 text-center text-[11px] text-ink-faint"
+            className="grid grid-cols-7 text-center text-xs text-ink-faint"
             aria-hidden
           >
             {WEEKDAYS.map((day) => (

@@ -87,7 +87,7 @@ export function TripCover({
         </div>
       </div>
       {credit ? (
-        <p className="absolute right-4 top-3 text-[11px] text-white/60">{credit}</p>
+        <p className="absolute right-4 top-3 text-xs text-white/60">{credit}</p>
       ) : null}
     </section>
   );

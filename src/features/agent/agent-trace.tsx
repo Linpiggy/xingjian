@@ -154,7 +154,7 @@ export function AgentTrace({
                     </span>
                   </div>
                   <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs text-ink-faint">
-                    <span className="rounded bg-paper-deep px-1.5 py-px text-[11px] text-ink-soft">
+                    <span className="rounded bg-paper-deep px-1.5 py-px text-xs text-ink-soft">
                       {KIND_LABEL[item.name] ?? "工具"}
                     </span>
                     {item.summary ? (

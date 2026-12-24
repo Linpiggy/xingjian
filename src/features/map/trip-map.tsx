@@ -327,7 +327,7 @@ export function TripMap({
 
 function Legend() {
   return (
-    <div className="pointer-events-none absolute bottom-3 left-3 flex gap-3 rounded-md bg-card/95 px-2.5 py-1.5 text-[11px] text-ink-soft shadow-lift">
+    <div className="pointer-events-none absolute bottom-3 left-3 flex gap-3 rounded-md bg-card/95 px-2.5 py-1.5 text-xs text-ink-soft shadow-lift">
       <span className="flex items-center gap-1">
         <i className="size-2.5 rounded-full bg-pine" />
         景点
@@ -457,7 +457,7 @@ function SchematicMap({
           );
         })}
       </svg>
-      <span className="absolute right-3 top-3 rounded bg-card/90 px-2 py-0.5 text-[11px] text-ink-faint">
+      <span className="absolute right-3 top-3 rounded bg-card/90 px-2 py-0.5 text-xs text-ink-faint">
         路线示意 · 未加载底图
       </span>
     </div>

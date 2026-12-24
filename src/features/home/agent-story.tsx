@@ -115,7 +115,7 @@ function Pins({ withTime = false }: { withTime?: boolean }) {
           >
             {index + 1}
           </span>
-          <span className="absolute left-1/2 top-8 -translate-x-1/2 whitespace-nowrap rounded bg-card/95 px-1.5 py-0.5 text-[11px] text-ink shadow-lift">
+          <span className="absolute left-1/2 top-8 -translate-x-1/2 whitespace-nowrap rounded bg-card/95 px-1.5 py-0.5 text-xs text-ink shadow-lift">
             {withTime ? (
               <b className="mr-1 font-medium tabular text-pine">{pin.time}</b>
             ) : null}
@@ -216,7 +216,7 @@ function Stage({
             <p className="font-medium text-ink">{day.text}</p>
             <p className="tabular text-sm text-ink-soft">{day.temp}</p>
             {day.note ? (
-              <p className="mt-2 rounded-md bg-sky-soft px-1.5 py-1 text-[11px] leading-snug text-sky sm:mt-3 sm:text-xs">
+              <p className="mt-2 rounded-md bg-sky-soft px-1.5 py-1 text-xs leading-snug text-sky sm:mt-3 sm:text-xs">
                 {day.note}
               </p>
             ) : null}
@@ -383,7 +383,7 @@ export function AgentStory() {
                   <Stage step={step} routeProgress={routeProgress} />
                 </motion.div>
               </AnimatePresence>
-              <span className="absolute bottom-3 right-4 text-[11px] text-ink-faint">
+              <span className="absolute bottom-3 right-4 text-xs text-ink-faint">
                 界面示意
               </span>
             </div>

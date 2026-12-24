@@ -16,7 +16,7 @@ function Clock({ time, offset }: { time: string; offset: number }) {
       {time}
       {offset > 0 ? (
         <sup
-          className="ml-0.5 font-sans text-[10px] text-clay"
+          className="ml-0.5 font-sans text-xs text-clay"
           title={`出发后第 ${offset} 天`}
         >
           +{offset}
@@ -37,7 +37,7 @@ function LegRow({ leg }: { leg: TrainLeg }) {
           <Clock time={leg.depart} offset={leg.departDayOffset} />
           <p className="text-xs text-ink-soft">{leg.from}</p>
         </div>
-        <div className="flex min-w-14 flex-1 flex-col items-center text-[11px] text-ink-faint">
+        <div className="flex min-w-14 flex-1 flex-col items-center text-xs text-ink-faint">
           <span>{duration(leg.minutes)}</span>
           <span className="my-0.5 h-px w-full bg-line" aria-hidden />
         </div>
