@@ -48,6 +48,29 @@ test.describe("首页入口与行程切换栏", () => {
     expect(days).toBe(2);
   });
 
+  test("飞镖随机选出目的地，图钉识别所在城市后可直接生成", async ({ page }) => {
+    await page.route("**/api/agent", (route) =>
+      route.fulfill({
+        headers: { "Content-Type": "application/x-ndjson" },
+        body: toNdjson(planEvents()),
+      }),
+    );
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "看海" }).click();
+    await page.getByRole("button", { name: "扔飞镖" }).click();
+    const city = page.getByTestId("picked-city");
+    await expect(city).toHaveText(/厦门|青岛|三亚|泉州|威海/);
+    const first = (await city.textContent()) ?? "";
+    await expect(page.getByLabel("去哪座城市")).toHaveValue(first);
+    // 连续两次不会落在同一座城市
+    await page.getByRole("button", { name: "再扔一次" }).click();
+    await expect(city).toBeVisible();
+    await expect(city).not.toHaveText(first);
+    await page.getByRole("button", { name: /就去这里/ }).click();
+    await page.waitForURL(/\/plan\//);
+  });
+
   test("切换各页面时，切换栏的位置和长度不变", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "打开完整预演" }).click();

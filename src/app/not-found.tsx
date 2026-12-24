@@ -9,10 +9,10 @@ export default function NotFound() {
     <>
       <SiteHeader />
       <main id="main" className="mx-auto max-w-7xl px-5 pb-24 pt-[14vh] sm:px-8">
-        <h1 className="font-display text-[clamp(2.4rem,6vw,5rem)] leading-tight text-ink">
+        <h1 className="font-display text-4xl sm:text-5xl leading-tight text-ink">
           这条路走不通
         </h1>
-        <p className="mt-4 max-w-md text-[17px] text-ink-soft">
+        <p className="mt-4 max-w-md text-base text-ink-soft">
           页面不存在，或者这座城市还没有收录笔记。换个方向继续走。
         </p>
         <div className="mt-8 flex flex-wrap gap-3">

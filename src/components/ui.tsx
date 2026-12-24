@@ -30,7 +30,7 @@ export function Button({
 }) {
   const sizes = {
     sm: "h-9 px-3 text-sm gap-1.5",
-    md: "h-11 px-4 text-[15px] gap-2",
+    md: "h-11 px-4 text-sm gap-2",
     lg: "h-13 px-6 text-base gap-2",
   };
   return (
@@ -132,7 +132,7 @@ export function Stepper({
       >
         <Minus size={16} />
       </button>
-      <output aria-live="polite" className="tabular text-[15px] font-medium">
+      <output aria-live="polite" className="tabular text-sm font-medium">
         {value}
         <span className="ml-0.5 text-sm font-normal text-ink-soft">{unit}</span>
       </output>
@@ -176,7 +176,7 @@ export function Field({
 }
 
 export const inputClass =
-  "h-11 w-full rounded-lg border border-line bg-card px-3.5 text-[15px] text-ink placeholder:text-ink-faint transition-colors focus:border-pine focus:outline-none focus:ring-2 focus:ring-pine-soft";
+  "h-11 w-full rounded-lg border border-line bg-card px-3.5 text-sm text-ink placeholder:text-ink-faint transition-colors focus:border-pine focus:outline-none focus:ring-2 focus:ring-pine-soft";
 
 /** 语音输入按钮：识别中的文字实时回传，结束后保留在输入框由用户确认 */
 export function MicButton({

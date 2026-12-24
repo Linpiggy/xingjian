@@ -128,13 +128,14 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
   return (
     <>
       <main id="main" className="mx-auto max-w-7xl px-5 pb-24 sm:px-8">
-        <div className="night rounded-2xl p-5 sm:p-8">
+        <div>
           <div className="grid gap-8 border-b border-line pb-8 lg:grid-cols-[1fr_auto] lg:items-end">
             <div>
-              <h1 className="font-display text-3xl text-ink sm:text-4xl">
-                出发前，
-                <br />
-                先把{request.city}走上 {RUNS} 遍
+              <h1 className="font-display text-2xl text-ink sm:text-3xl">
+                <span className="inline-block">出发前，</span>
+                <span className="inline-block">
+                  先把{request.city}走上 {RUNS} 遍
+                </span>
               </h1>
               <p className="mt-3 max-w-2xl text-ink-soft">
                 每一遍都随机遇到堵车、排队和晚出门，看看计划在哪里最容易断。
@@ -155,7 +156,7 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
             <div className="lg:text-right" aria-live="polite">
               <p
                 data-testid="success-rate"
-                className={`tabular font-display text-8xl leading-none sm:text-[8rem] ${forecast.success >= 0.9 ? "text-pine" : "text-clay"}`}
+                className={`tabular font-display text-7xl leading-none ${forecast.success >= 0.9 ? "text-pine" : "text-clay"}`}
               >
                 {percent(forecast.success)}
               </p>
@@ -193,7 +194,7 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
             </section>
           ) : null}
 
-          <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_230px] lg:gap-6">
+          <div className="mt-8 grid gap-10">
             <section aria-label="模拟轨迹" className="min-w-0">
               <div className="mb-4 flex gap-2 overflow-x-auto" role="tablist">
                 {forecast.days.map((day) => (
@@ -219,14 +220,14 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
                 ))}
               </div>
               <div className="rounded-xl border border-line bg-card p-4 sm:p-6">
-                <p className="mb-3 text-[15px] font-medium text-ink">
+                <p className="mb-3 text-sm font-medium text-ink">
                   {describeWeakest(active)}
                 </p>
                 <TrajectoryChart forecast={active} />
               </div>
             </section>
 
-            <aside className="space-y-8">
+            <aside className="grid gap-8 sm:grid-cols-2 sm:gap-10">
               <section>
                 <h2 className="font-display text-xl text-ink">加固方案</h2>
                 {plans.length ? (
@@ -281,7 +282,7 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
 
               <Causes day={active} />
 
-              <details className="text-sm text-ink-soft">
+              <details className="text-sm text-ink-soft sm:col-span-2">
                 <summary className="cursor-pointer font-medium text-ink">
                   这个概率怎么来的
                 </summary>

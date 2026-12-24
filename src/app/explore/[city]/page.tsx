@@ -3,7 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { GuidePicker } from "@/features/explore/guide-picker";
-import { destinationFor } from "@/lib/destinations";
+import { destinationFor, galleryOf } from "@/lib/destinations";
 import { KNOWLEDGE_SOURCE } from "@/server/rag/corpus";
 import { guideCities, guidesOf } from "@/server/rag/retriever";
 
@@ -33,6 +33,7 @@ export default async function CityPage({ params }: Props) {
     notFound();
   }
   const destination = destinationFor(city);
+  const gallery = galleryOf(city);
   return (
     <>
       <SiteHeader />
@@ -50,7 +51,7 @@ export default async function CityPage({ params }: Props) {
                 sizes="(min-width: 1280px) 1216px, 100vw"
                 className="object-cover"
               />
-              <span className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/75 to-transparent" />
+              <span className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/60 to-transparent" />
               <a
                 href={destination.credit.sourceUrl}
                 target="_blank"
@@ -61,11 +62,39 @@ export default async function CityPage({ params }: Props) {
               </a>
             </>
           ) : null}
-          <h1 className="relative font-display text-5xl sm:text-7xl">{city}</h1>
+          <h1 className="relative font-display text-4xl sm:text-5xl">{city}</h1>
           {destination ? (
             <p className="relative mt-2 text-lg text-white/90">{destination.tagline}</p>
           ) : null}
         </header>
+        {gallery.length ? (
+          <ul className="mt-4 grid gap-4 sm:grid-cols-3">
+            {gallery.map((photo) => (
+              <li key={photo.src}>
+                <span className="relative block aspect-[3/2] overflow-hidden rounded-xl bg-paper-deep">
+                  <Image
+                    src={photo.src}
+                    alt={photo.caption}
+                    fill
+                    sizes="(min-width: 640px) 33vw, 100vw"
+                    className="object-cover"
+                  />
+                </span>
+                <span className="mt-2 flex justify-between gap-4 text-sm text-ink">
+                  {photo.caption}
+                  <a
+                    href={photo.credit.sourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="min-w-0 truncate text-xs text-ink-faint underline-offset-4 hover:underline"
+                  >
+                    {photo.credit.author}，{photo.credit.license}
+                  </a>
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <GuidePicker
           city={city}
           guides={guides.map(({ id, title, tags, content }) => ({

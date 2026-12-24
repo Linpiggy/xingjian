@@ -35,7 +35,7 @@ export function TripCover({
   const end = addDays(request.startDate, request.days - 1);
 
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-ink text-paper lg:-mx-8 lg:-mt-8 lg:rounded-none">
+    <section className="relative overflow-hidden rounded-2xl bg-ink text-white lg:-mx-8 lg:-mt-8 lg:rounded-none">
       {photo ? (
         <>
           {destination ? (
@@ -55,18 +55,18 @@ export function TripCover({
               className="absolute inset-0 size-full object-cover"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/10" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-black/5" />
         </>
       ) : (
         <div className="absolute inset-0 bg-pine-deep paper-grain" />
       )}
-      <div className="relative flex min-h-[380px] flex-col justify-end p-6 sm:min-h-[460px] sm:p-12 lg:p-8">
+      <div className="relative flex min-h-[320px] flex-col justify-end p-6 sm:min-h-[380px] sm:p-12 lg:p-8">
         <p className="font-display text-lg text-white/80">{request.city}</p>
-        <h1 className="mt-2 max-w-5xl font-display text-[clamp(2rem,4.6vw,3.6rem)] lg:text-[2.75rem] leading-[1.15] text-balance text-white">
+        <h1 className="mt-2 max-w-5xl font-display text-3xl sm:text-4xl leading-[1.15] text-balance text-white">
           <Phrases text={trip.title} />
         </h1>
         {trip.subtitle ? (
-          <p className="mt-3 max-w-2xl text-[17px] text-white/85">{trip.subtitle}</p>
+          <p className="mt-3 max-w-2xl text-base text-white/85">{trip.subtitle}</p>
         ) : null}
         <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-white/90">
           <span className="flex items-center gap-1.5">

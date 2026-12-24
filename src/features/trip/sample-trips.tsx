@@ -38,7 +38,7 @@ export function SampleTrips() {
               type="button"
               onClick={() => void open(sample.key)}
               disabled={loading !== null}
-              className="group relative flex min-h-[340px] flex-col justify-end overflow-hidden rounded-2xl bg-ink p-6 text-left text-white disabled:opacity-80 sm:min-h-[420px] sm:p-8"
+              className="group relative flex min-h-[300px] flex-col justify-end overflow-hidden rounded-2xl bg-ink p-6 text-left text-white disabled:opacity-80 sm:min-h-[360px] sm:p-8"
             >
               {photo ? (
                 <Image
@@ -49,15 +49,13 @@ export function SampleTrips() {
                   className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                 />
               ) : null}
-              <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/5" />
+              <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
               <span className="relative">
-                <span className="block font-display text-3xl leading-snug sm:text-4xl">
+                <span className="block font-display text-2xl sm:text-3xl">
                   {sample.title}
                 </span>
-                <span className="mt-2 block text-[15px] text-white/90">
-                  {sample.meta}
-                </span>
-                <span className="mt-5 inline-flex h-11 items-center gap-2 rounded-lg bg-white px-4 text-[15px] font-medium text-ink">
+                <span className="mt-2 block text-sm text-white/90">{sample.meta}</span>
+                <span className="mt-5 inline-flex h-11 items-center gap-2 rounded-lg bg-white px-4 text-sm font-medium text-ink">
                   {loading === sample.key ? (
                     <Loader2 size={16} className="animate-spin" aria-hidden />
                   ) : (

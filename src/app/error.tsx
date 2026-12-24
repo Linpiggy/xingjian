@@ -20,7 +20,7 @@ export default function ErrorPage({
   return (
     <main id="main" className="mx-auto max-w-7xl px-5 pb-24 pt-[18vh] sm:px-8">
       <h1 className="font-display text-4xl text-ink sm:text-6xl">这一页没能打开</h1>
-      <p role="alert" className="mt-4 max-w-md text-[17px] text-ink-soft">
+      <p role="alert" className="mt-4 max-w-md text-base text-ink-soft">
         行程仍保存在这个浏览器里，没有丢失。可以再试一次。
       </p>
       <div className="mt-8 flex flex-wrap gap-3">

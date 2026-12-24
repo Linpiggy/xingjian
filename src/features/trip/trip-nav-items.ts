@@ -7,14 +7,14 @@ import {
   WalletCards,
 } from "lucide-react";
 
-/** panel 为桌面端左侧面板的宽度；null 表示占满，不显示地图 */
+/** map 表示桌面端右侧是否保留常驻地图；保留时各页面板宽度一致 */
 export const TRIP_VIEWS = [
-  { path: "", label: "手册", icon: BookOpen, panel: "600px" },
-  { path: "/preview", label: "预演", icon: Activity, panel: "1040px" },
-  { path: "/live", label: "旅途", icon: Footprints, panel: "600px" },
-  { path: "/ledger", label: "账本", icon: WalletCards, panel: "880px" },
-  { path: "/memoir", label: "回忆", icon: Images, panel: "920px" },
-  { path: "/lab", label: "观测台", icon: Compass, panel: null },
+  { path: "", label: "手册", icon: BookOpen, map: true },
+  { path: "/preview", label: "预演", icon: Activity, map: true },
+  { path: "/live", label: "旅途", icon: Footprints, map: true },
+  { path: "/ledger", label: "账本", icon: WalletCards, map: true },
+  { path: "/memoir", label: "回忆", icon: Images, map: true },
+  { path: "/lab", label: "观测台", icon: Compass, map: false },
 ] as const;
 
 export function viewIndex(pathname: string, id: string): number {

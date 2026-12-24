@@ -47,7 +47,7 @@ export function TripPage({ id }: { id: string }) {
             行程保存在当前浏览器中，可能已被清除或来自其他设备。
           </p>
           <Link
-            href="/"
+            href="/new"
             className="mt-8 inline-flex h-11 items-center rounded-lg bg-pine px-5 text-white"
           >
             重新规划
@@ -118,7 +118,7 @@ function PlanningView({ record }: { record: TripRecord }) {
                   重新生成
                 </Button>
                 <Link
-                  href="/"
+                  href={`/new?city=${encodeURIComponent(request.city)}&days=${request.days}&with=${request.travelerType}&people=${request.travelers}`}
                   className="inline-flex h-11 items-center rounded-lg px-4 text-ink-soft hover:bg-paper-deep"
                 >
                   修改需求
@@ -253,13 +253,6 @@ function TripBook({ record }: { record: TripRecord }) {
   return (
     <>
       <main id="main" className="mx-auto max-w-7xl px-5 pb-48 sm:px-8">
-        {record.sample ? (
-          <p className="no-print mb-4 rounded-lg border border-line bg-card px-4 py-2.5 text-sm text-ink-soft">
-            这是一份示例手册，由行间 Agent 于{" "}
-            {new Date(trip.generatedAt).toLocaleDateString("zh-CN")}{" "}
-            实际生成，日期、天气和营业信息可能已经变化。可以直接在下方对它提出调整，或回到首页规划自己的旅行。
-          </p>
-        ) : null}
         {editor.error ? (
           <p
             role="alert"
@@ -310,7 +303,7 @@ function TripBook({ record }: { record: TripRecord }) {
               aria-current={activeDay === day.day ? "true" : undefined}
               className={`shrink-0 rounded-md px-3 py-1.5 text-sm transition-colors ${
                 activeDay === day.day
-                  ? "bg-ink text-paper"
+                  ? "bg-pine text-on-pine"
                   : "text-ink-soft hover:bg-paper-deep hover:text-ink"
               }`}
             >
@@ -372,7 +365,7 @@ function TripBook({ record }: { record: TripRecord }) {
 
               <div className="no-print mt-10 flex flex-wrap gap-3">
                 <Link
-                  href="/"
+                  href="/new"
                   className="inline-flex h-11 items-center rounded-lg border border-line bg-card px-4 text-ink-soft hover:text-ink"
                 >
                   规划新的旅行

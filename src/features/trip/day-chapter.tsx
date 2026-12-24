@@ -90,7 +90,7 @@ function TrainRow({ text }: { text: string }) {
     <li className="grid grid-cols-[48px_minmax(0,1fr)] gap-3 sm:grid-cols-[72px_minmax(0,1fr)] sm:gap-5">
       <div className="relative flex justify-center">
         <span className="absolute inset-y-0 w-px bg-line" aria-hidden />
-        <span className="relative z-10 mt-2 grid size-7 place-items-center rounded-full bg-ink text-paper ring-4 ring-paper">
+        <span className="relative z-10 mt-2 grid size-7 place-items-center rounded-full bg-pine text-on-pine ring-4 ring-paper">
           <TrainFront size={14} aria-hidden />
         </span>
       </div>
@@ -265,7 +265,7 @@ function StopCard({
           {stop.start}
         </time>
         <span
-          className={`relative z-10 grid size-6 place-items-center rounded-full text-[11px] font-semibold text-white ring-4 ring-paper ${
+          className={`relative z-10 grid size-6 place-items-center rounded-full text-xs font-medium text-white ring-4 ring-paper ${
             meal ? "bg-clay" : "bg-pine"
           }`}
         >
@@ -327,7 +327,7 @@ function StopCard({
                 </span>
               ) : null}
             </p>
-            <p className="mt-3 text-[15px] leading-[1.8] text-ink">{stop.description}</p>
+            <p className="mt-3 text-sm leading-[1.8] text-ink">{stop.description}</p>
 
             {stop.highlights.length ? (
               <ul className="mt-3 flex flex-wrap gap-1.5">
@@ -513,11 +513,8 @@ export function DayChapter({
       data-day={day.day}
       className="print-break animate-rise scroll-mt-24 pt-14"
     >
-      <header className="grid grid-cols-[auto_1fr] items-end gap-x-5 border-b-2 border-ink pb-5">
-        <span
-          className="font-display text-[72px] leading-[0.85] text-pine sm:text-[96px]"
-          aria-hidden
-        >
+      <header className="grid grid-cols-[auto_1fr] items-end gap-x-5 border-b border-line pb-5">
+        <span className="font-display text-5xl leading-none text-pine" aria-hidden>
           {String(day.day).padStart(2, "0")}
         </span>
         <div className="min-w-0">
@@ -527,13 +524,11 @@ export function DayChapter({
               ? ` · ${day.weather.dayWeather} ${day.weather.low}°–${day.weather.high}°`
               : ""}
           </p>
-          <h2 className="mt-1 font-display text-[28px] leading-tight text-ink sm:text-[34px]">
-            {day.theme}
-          </h2>
+          <h2 className="mt-1 font-display text-2xl text-ink sm:text-3xl">{day.theme}</h2>
         </div>
       </header>
       <div className="mt-4 flex items-start justify-between gap-4">
-        <p className="text-[15px] leading-[1.85] text-ink-soft">{day.summary}</p>
+        <p className="text-sm leading-[1.85] text-ink-soft">{day.summary}</p>
         {synthesis && !pending ? (
           <button
             type="button"

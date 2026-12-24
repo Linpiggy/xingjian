@@ -22,6 +22,9 @@ interface MapLine {
 }
 
 /* 最小化的高德 SDK 类型，只声明用到的部分 */
+export interface AMapEvent {
+  lnglat: { getLng(): number; getLat(): number };
+}
 export interface AMapMap {
   add(overlays: unknown[]): void;
   remove(overlays: unknown[]): void;
@@ -37,29 +40,33 @@ export interface AMapMap {
     immediately?: boolean,
     duration?: number,
   ): void;
-  on(event: string, handler: () => void): void;
+  on(event: string, handler: (event: AMapEvent) => void): void;
+  setFeatures(features: string[]): void;
+  getZoom(): number;
+  zoomIn(): void;
+  zoomOut(): void;
+  lngLatToContainer(position: Coordinate): { x: number; y: number };
   destroy(): void;
 }
 export interface AMapSdk {
   Map: new (container: HTMLElement, options: Record<string, unknown>) => AMapMap;
   Marker: new (options: Record<string, unknown>) => {
-    on(event: string, handler: () => void): void;
+    on(event: string, handler: (event: AMapEvent) => void): void;
   };
   Polyline: new (options: Record<string, unknown>) => {
     setPath(path: Coordinate[]): void;
   };
   Scale: new () => unknown;
-  TileLayer: { Satellite: new () => unknown };
 }
 
 const COLORS: Record<MapPoint["tone"], string> = {
-  hotel: "#1a5fa6",
-  station: "#10201b",
-  sight: "#07694c",
-  meal: "#b63d0e",
-  candidate: "#5c6b65",
+  hotel: "#2a68a6",
+  station: "#1d2521",
+  sight: "#1c7557",
+  meal: "#b4471f",
+  candidate: "#666f6a",
 };
-const LINE_COLORS = { walking: "#07694c", transit: "#1a5fa6", taxi: "#b87700" };
+const LINE_COLORS = { walking: "#1c7557", transit: "#2a68a6", taxi: "#b87700" };
 
 const MAP_STYLE = "normal";
 
@@ -92,7 +99,7 @@ const escapeHtml = (text: string) =>
 
 function markerHtml(point: MapPoint, active: boolean, cinematic: boolean): string {
   if (cinematic && active && point.photo) {
-    return `<div style="position:relative;transform:translate(-50%,-100%);padding-bottom:12px"><div style="width:148px;border-radius:14px;overflow:hidden;background:#fff;border:3px solid #fff;box-shadow:0 10px 30px rgba(0,0,0,.35)"><img src="${escapeHtml(point.photo)}" referrerpolicy="no-referrer" alt="" style="display:block;width:100%;height:92px;object-fit:cover"><div style="padding:6px 8px;font:600 13px/1.35 'Noto Sans SC Variable',sans-serif;color:#10201b">${escapeHtml(point.name)}</div></div><div style="position:absolute;left:50%;bottom:0;width:14px;height:14px;transform:translateX(-50%);border-radius:50%;background:${COLORS[point.tone]};border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)"></div></div>`;
+    return `<div style="position:relative;transform:translate(-50%,-100%);padding-bottom:12px"><div style="width:148px;border-radius:14px;overflow:hidden;background:#fff;border:3px solid #fff;box-shadow:0 10px 30px rgba(0,0,0,.35)"><img src="${escapeHtml(point.photo)}" referrerpolicy="no-referrer" alt="" style="display:block;width:100%;height:92px;object-fit:cover"><div style="padding:6px 8px;font:600 13px/1.35 'Noto Sans SC Variable',sans-serif;color:#1d2521">${escapeHtml(point.name)}</div></div><div style="position:absolute;left:50%;bottom:0;width:14px;height:14px;transform:translateX(-50%);border-radius:50%;background:${COLORS[point.tone]};border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)"></div></div>`;
   }
   const color = COLORS[point.tone];
   const size = point.tone === "candidate" ? 10 : active ? 34 : 28;
@@ -201,7 +208,6 @@ export function TripMap({
   className = "",
   framed = true,
   cinematic = false,
-  inset = 0,
 }: {
   days: Day[];
   candidates?: Place[];
@@ -214,8 +220,6 @@ export function TripMap({
   framed?: boolean;
   /** 常驻大地图：路线逐段画出，选中的站点显示实景图 */
   cinematic?: boolean;
-  /** 左侧被面板遮住的宽度，缩放与居中时避开 */
-  inset?: number;
 }) {
   const frame = framed ? "rounded-2xl border border-line" : "";
   const key = process.env.NEXT_PUBLIC_AMAP_JS_KEY;
@@ -366,14 +370,14 @@ export function TripMap({
     }
     const { instance, sdk } = map;
     const target = data.points.find((point) => point.id === activeId);
-    const padding = cinematic ? [150, 190, inset + 60, 60] : [48, 48, 48, 48];
+    const padding = cinematic ? [150, 190, 60, 60] : [48, 48, 48, 48];
     if (target) {
       const focus = new sdk.Marker({ position: target.location });
       instance.setFitView([focus], false, padding, 15);
     } else {
       instance.setFitView(null, false, padding);
     }
-  }, [map, data, activeId, cinematic, inset]);
+  }, [map, data, activeId, cinematic]);
 
   if (failed) {
     return (

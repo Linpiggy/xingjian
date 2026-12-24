@@ -225,7 +225,7 @@ export function ReviseDock({ record }: { record: TripRecord }) {
               turn.role === "user" ? (
                 <p
                   key={index}
-                  className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-pine-soft px-3.5 py-2 text-[15px] text-pine-deep"
+                  className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-pine-soft px-3.5 py-2 text-sm text-pine-deep"
                 >
                   {turn.content}
                 </p>
@@ -350,7 +350,7 @@ export function ReviseDock({ record }: { record: TripRecord }) {
                 ? "想怎么改？比如：第一天下午加个博物馆"
                 : "问点什么？比如：灵隐寺要提前预约吗"
             }
-            className="ml-1 h-11 min-w-0 flex-1 bg-transparent text-[15px] text-ink placeholder:text-ink-faint focus:outline-none disabled:opacity-60"
+            className="ml-1 h-11 min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-ink-faint focus:outline-none disabled:opacity-60"
           />
           <MicButton
             onText={(value, final) => {
@@ -366,7 +366,7 @@ export function ReviseDock({ record }: { record: TripRecord }) {
               type="button"
               onClick={stop}
               aria-label="停止回答"
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-paper hover:bg-pine-deep"
+              className="grid size-10 shrink-0 place-items-center rounded-full bg-pine text-on-pine hover:bg-pine-deep"
             >
               <Square size={14} aria-hidden />
             </button>

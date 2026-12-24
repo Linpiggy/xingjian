@@ -42,19 +42,16 @@ const PACES: { value: Pace; label: string }[] = [
 ];
 
 export function PlannerForm({
-  initialCity = "",
-  initialInterests,
+  initial = {},
 }: {
-  initialCity?: string;
-  /** 从目的地页带来的兴趣；未提供时使用默认值 */
-  initialInterests?: TripRequest["interests"];
+  /** 从首页、目的地页带来的已知条件；未提供的使用默认值 */
+  initial?: Partial<TripRequest>;
 }) {
   const router = useRouter();
   const createTrip = useTrips((state) => state.create);
   const [form, setForm] = useState<TripRequest>(() => ({
     ...defaultRequest(),
-    city: initialCity,
-    ...(initialInterests?.length ? { interests: initialInterests } : {}),
+    ...initial,
   }));
   const [errors, setErrors] = useState<Partial<Record<keyof TripRequest, string>>>({});
   const [notesBase, setNotesBase] = useState("");
@@ -135,7 +132,7 @@ export function PlannerForm({
               onClick={() => set("city", city)}
               className={`rounded-md px-2 py-0.5 text-sm transition-colors ${
                 form.city === city
-                  ? "bg-ink text-paper"
+                  ? "bg-pine text-on-pine"
                   : "text-ink-soft hover:bg-paper-deep hover:text-ink"
               }`}
             >

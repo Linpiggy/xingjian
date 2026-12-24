@@ -1,9 +1,10 @@
 /**
  * 行程各页面的共用外壳。桌面端为“导航 + 面板 + 常驻地图”，窄屏为页头与切换栏。
- * 地图容器大小固定，较宽的面板直接盖在上面，切换页面时地图不必重排。
+ * 各页面板宽度一致，切换时导航、面板与地图都不移动；只有观测台占满整屏。
  */
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
@@ -14,10 +15,13 @@ import { TripRail, TripTabs } from "./trip-nav";
 import { TRIP_VIEWS, viewIndex } from "./trip-nav-items";
 import { TripStage } from "./trip-stage";
 
-const BASE_PANEL = 600;
-/** 面板再宽也给地图留出的宽度 */
-const MIN_MAP = 340;
 const RAIL = 88;
+const PANEL = { min: 600, max: 760, share: 0.54 };
+
+function panelWidth(viewport: number): number {
+  const width = Math.round((viewport - RAIL) * PANEL.share);
+  return Math.max(PANEL.min, Math.min(PANEL.max, width));
+}
 
 /** 桌面端视口宽度；窄屏返回 null，此时不加载常驻地图 */
 function useDesktopWidth(): number | null {
@@ -42,16 +46,19 @@ export function TripShell({ id, children }: { id: string; children: ReactNode })
   const ready = Boolean(hydrated && record?.trip && record.run !== "planning");
   const exists = Boolean(hydrated && record);
 
+  // 换行程，或进入不跟随某一天的页面时，地图回到全程
+  const wholeTrip = ["", "/ledger", "/memoir"].includes(view.path);
   useEffect(() => {
-    useStage.getState().show(0);
-  }, [id]);
+    if (wholeTrip) {
+      useStage.getState().show(0);
+    }
+  }, [id, view.path, wholeTrip]);
 
-  const panel =
-    view.panel === null || !exists
-      ? null
-      : width === null
-        ? BASE_PANEL
-        : Math.max(BASE_PANEL, Math.min(parseInt(view.panel), width - RAIL - MIN_MAP));
+  const panel = view.map && exists ? panelWidth(width ?? 1440) : null;
+  const sample =
+    ready && record?.sample && record.trip
+      ? { request: record.request, trip: record.trip }
+      : null;
 
   return (
     <div
@@ -66,12 +73,22 @@ export function TripShell({ id, children }: { id: string; children: ReactNode })
       {exists && record && width !== null ? (
         <div
           className="no-print fixed inset-y-0 right-0 z-0"
-          style={{ left: RAIL + BASE_PANEL }}
+          style={{ left: RAIL + panelWidth(width) }}
         >
-          <TripStage record={record} inset={(panel ?? BASE_PANEL) - BASE_PANEL} />
+          <TripStage record={record} />
         </div>
       ) : null}
-      <div className="relative z-10 bg-paper lg:min-h-dvh lg:w-[var(--panel)] lg:pt-8 lg:shadow-float lg:transition-[width] lg:duration-500 lg:ease-[cubic-bezier(0.22,1,0.36,1)]">
+      <div className="relative z-10 bg-paper lg:min-h-dvh lg:w-[var(--panel)] lg:border-r lg:border-line lg:pt-8">
+        {sample ? (
+          <p className="no-print mx-5 mb-4 flex flex-wrap items-center justify-between gap-x-6 rounded-lg bg-pine-soft px-4 py-2 text-sm text-pine-deep sm:mx-8 lg:mx-0 lg:-mt-8 lg:mb-8 lg:rounded-none lg:px-8">
+            {sample.request.city}示例行程，
+            {new Date(sample.trip.generatedAt).toLocaleDateString("zh-CN")}{" "}
+            生成，可以随意改动。天气与营业信息可能已变化。
+            <Link href="/new" className="font-medium underline underline-offset-4">
+              规划我自己的
+            </Link>
+          </p>
+        ) : null}
         {children}
       </div>
     </div>

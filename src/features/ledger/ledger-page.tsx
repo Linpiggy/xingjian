@@ -145,11 +145,11 @@ function Ledger({ record }: { record: TripRecord & { trip: Trip } }) {
   return (
     <>
       <main id="main" className="mx-auto max-w-7xl px-5 pb-24 sm:px-8">
-        <h1 className="font-display text-3xl text-ink sm:text-4xl">
+        <h1 className="font-display text-2xl text-ink sm:text-3xl">
           {request.city}旅行账本
         </h1>
 
-        <div className="mt-6 grid gap-10 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div className="mt-6 grid gap-10 lg:grid-cols-[270px_minmax(0,1fr)] lg:gap-8">
           <div className="space-y-6">
             <section aria-label="花费合计" aria-live="polite">
               <p className="text-sm text-ink-soft">人均已花</p>
@@ -159,7 +159,7 @@ function Ledger({ record }: { record: TripRecord & { trip: Trip } }) {
               >
                 {yuan(perPerson)}
               </p>
-              <p className={`text-[15px] ${left < 0 ? "text-danger" : "text-pine"}`}>
+              <p className={`text-sm ${left < 0 ? "text-danger" : "text-pine"}`}>
                 {left < 0
                   ? `比${request.budgetPerPerson === null ? "计划" : "预算"}多花了 ${yuan(-left)}`
                   : `距离${request.budgetPerPerson === null ? "计划" : "预算"} ${yuan(limit)} 还剩 ${yuan(left)}`}
@@ -337,7 +337,7 @@ function Ledger({ record }: { record: TripRecord & { trip: Trip } }) {
                     {transfers.map((item, index) => (
                       <li
                         key={index}
-                        className="flex items-center gap-2 text-[15px] text-ink"
+                        className="flex items-center gap-2 text-sm text-ink"
                       >
                         旅伴 {item.from + 1}
                         <ArrowRight
@@ -373,7 +373,7 @@ function Ledger({ record }: { record: TripRecord & { trip: Trip } }) {
                   {expenses.map((item) => (
                     <li key={item.id} className="flex items-center gap-3 py-3">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[15px] text-ink">{item.title}</p>
+                        <p className="truncate text-sm text-ink">{item.title}</p>
                         <p className="text-xs text-ink-soft">
                           {[
                             item.day ? `第 ${item.day} 天` : "行前或不确定",

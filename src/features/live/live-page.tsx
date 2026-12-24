@@ -227,7 +227,7 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
       <main id="main" className="mx-auto max-w-7xl px-5 pb-24 sm:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4 sm:flex-nowrap">
           <div>
-            <h1 className="font-display text-3xl text-ink">
+            <h1 className="font-display text-2xl text-ink sm:text-3xl">
               <span className="inline-block">{request.city}</span>{" "}
               <span className="inline-block">{day.theme}</span>
             </h1>
@@ -240,7 +240,7 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
                   onClick={() => switchDay(item.day)}
                   className={`h-9 rounded-lg px-3 text-sm ${
                     item.day === day.day
-                      ? "bg-ink text-paper"
+                      ? "bg-pine text-on-pine"
                       : "text-ink-soft hover:bg-paper-deep"
                   }`}
                 >
@@ -294,7 +294,7 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
                     {current.place.name}
                   </h2>
                   <p
-                    className={`mt-2 text-[17px] ${countdown < 0 ? "text-clay" : "text-pine"}`}
+                    className={`mt-2 text-base ${countdown < 0 ? "text-clay" : "text-pine"}`}
                   >
                     {atStop
                       ? countdown >= 0
@@ -330,7 +330,7 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
                           href={navigationUrl(current, leg)}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex h-11 items-center gap-2 rounded-lg border border-line bg-card px-4 text-[15px] font-medium text-ink hover:border-ink-faint"
+                          className="inline-flex h-11 items-center gap-2 rounded-lg border border-line bg-card px-4 text-sm font-medium text-ink hover:border-ink-faint"
                         >
                           <Navigation size={17} aria-hidden />
                           导航
@@ -393,7 +393,7 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
                         type="button"
                         aria-pressed={lateBy === minutes}
                         onClick={() => setLateBy(minutes)}
-                        className={`h-9 rounded-lg px-3 ${lateBy === minutes ? "bg-ink text-paper" : "bg-paper-deep text-ink-soft"}`}
+                        className={`h-9 rounded-lg px-3 ${lateBy === minutes ? "bg-pine text-on-pine" : "bg-paper-deep text-ink-soft"}`}
                       >
                         {minutes} 分钟
                       </button>
@@ -510,7 +510,7 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
                       {done ? <Check size={12} /> : null}
                     </span>
                     <div className={done ? "text-ink-faint" : "text-ink"}>
-                      <p className="text-[15px] font-medium leading-snug">
+                      <p className="text-sm font-medium leading-snug">
                         {stop.place.name}
                       </p>
                       <p className="tabular text-sm text-ink-soft">

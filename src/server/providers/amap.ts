@@ -248,6 +248,33 @@ export class AmapClient {
     return this.parsePois(raw);
   }
 
+  /** 坐标所在的城市；海上或境外返回 null */
+  async locate(location: Coordinate): Promise<{ city: string; district: string } | null> {
+    const raw = await this.request("/v3/geocode/regeo", {
+      location: location.map((value) => value.toFixed(6)).join(","),
+      extensions: "base",
+    });
+    const component = z
+      .object({
+        regeocode: z.object({
+          addressComponent: z.object({
+            country: text,
+            province: text,
+            city: text,
+            district: text,
+          }),
+        }),
+      })
+      .parse(raw).regeocode.addressComponent;
+    if (component.country && component.country !== "中国") {
+      return null;
+    }
+    // 直辖市没有 city，省直辖县级市只有 district
+    const municipality = component.province?.endsWith("市") ? component.province : null;
+    const city = component.city || municipality || component.district;
+    return city ? { city, district: component.district ?? "" } : null;
+  }
+
   private parsePois(raw: unknown): Place[] {
     const parsed = z.object({ pois: z.array(z.unknown()).optional() }).parse(raw);
     return (parsed.pois ?? []).flatMap((item) => {

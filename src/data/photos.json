@@ -1,0 +1,466 @@
+{
+  "covers": {
+    "hangzhou": {
+      "author": "Wanderingchina",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aerial_panorama_of_West_Lake_and_its_surrounding_mountains._December_2023.jpg"
+    },
+    "suzhou": {
+      "author": "Yumeto",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:20240804_Liu_Yuan_(150623).jpg"
+    },
+    "xian": {
+      "author": "源義信",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:2023-10-10_Giant_Wild_Goose_Pagoda_%E5%A4%A7%E9%9B%81%E5%A1%94_02.jpg"
+    },
+    "chengdu": {
+      "author": "Daniel Lu (User:dllu)",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Anshun_Bridge_Jin_River_Chengdu_night_2026_dllu.jpg"
+    },
+    "shanghai": {
+      "author": "Dllu",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Blue_hour_view_of_the_Bund_from_the_Shanghai_World_Financial_Center_dllu.jpg"
+    },
+    "nanjing": {
+      "author": "西安兵马俑",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E5%86%85%E7%A7%A6%E6%B7%AE%E6%B2%B3%E4%B8%9C%E6%AE%B520210920.jpg"
+    },
+    "beijing": {
+      "author": "Reinhold Möller Ermell",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Beijing_Forbidden_City_Hall_of_Central_Harmony_terraces-20071018-RM-143613.jpg"
+    },
+    "chongqing": {
+      "author": "Jonipoon",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chongqing_Night_Yuzhong.jpg"
+    },
+    "guangzhou": {
+      "author": "Tim Wu",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Canton_Tower_20220626_(cropped).jpg"
+    },
+    "xiamen": {
+      "author": "H2v5o68z",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gulangyu_15.jpg"
+    },
+    "changsha": {
+      "author": "Zhangzhugang",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Changsha_Yuelu_Shuyuan_2014.03.04_08-04-21.jpg"
+    },
+    "dali": {
+      "author": "Jonashtand",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:202605_Views_of_Erhai_from_the_Ecological_Corridor_07.jpg"
+    },
+    "lijiang": {
+      "author": "CEphoto, Uwe Aranas",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lijiang_Yunnan_China-Stage-of-Jade-Dragon-Mountain-Theatre-01.jpg"
+    },
+    "guilin": {
+      "author": "chensiyuan",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:1_li_jiang_guilin_yangshuo_2011.jpg"
+    },
+    "qingdao": {
+      "author": "Sprt98",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E4%BB%8E%E4%BF%A1%E5%8F%B7%E5%B1%B1%E6%97%8B%E8%BD%AC%E8%A7%82%E6%99%AF%E6%A5%BC%E7%9C%8B%E6%A0%88%E6%A1%A5.jpg"
+    },
+    "huangshan": {
+      "author": "Xiaotong Gao",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Huangshan_Mountain_-_panoramio.jpg"
+    },
+    "zhangjiajie": {
+      "author": "chensiyuan",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:1_tianzishan_wulingyuan_zhangjiajie_2012.jpg"
+    },
+    "dunhuang": {
+      "author": "N509FZ",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Crescent_Lake_from_the_Singing_Sand_Dunes_(20230918101214).jpg"
+    },
+    "lhasa": {
+      "author": "Ondřej Žváček",
+      "license": "CC BY 2.5",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Potala.jpg"
+    },
+    "harbin": {
+      "author": "Tomskyhaha",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Harbin_Grand_Icy_World_2014-02_10.jpg"
+    },
+    "sanya": {
+      "author": "Steven Sun",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E4%B8%89%E4%BA%9A%E5%A4%AA%E9%98%B3%E6%B9%BE%E5%85%AC%E8%B7%AF%E6%97%81%E6%B5%B7%E6%BB%A9_20260115.jpg"
+    },
+    "quanzhou": {
+      "author": "H2v5o68z",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kaiyuan_Temple,_Quanzhou_16.jpg"
+    },
+    "luoyang": {
+      "author": "xiquinhosilva",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:27407-Luoyang,_Longmen_Grottoes.jpg"
+    },
+    "wuhan": {
+      "author": "Zheng Zhou",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mount_Mo_and_East_Lake,_Wuhan.jpg"
+    },
+    "xining": {
+      "author": "Jonashtand",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:202606_Qinghai_Lake_15.jpg"
+    },
+    "kashgar": {
+      "author": "Radosław Botev",
+      "license": "CC BY 3.0 pl",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/pl/deed.en",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kashgar_Old_City_(crop).jpg"
+    },
+    "jingdezhen": {
+      "author": "Simon Wade",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Taoxichuan_20241019.jpg"
+    },
+    "datong": {
+      "author": "Marcin Białek",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yungang11_2010.JPG"
+    },
+    "weihai": {
+      "author": "Sunyiming",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Naxianghai_in_Weihai_20180711.jpg"
+    }
+  },
+  "galleries": {
+    "beijing": [
+      {
+        "file": "beijing-1.jpg",
+        "caption": "天坛祈年殿",
+        "author": "Fong Chen",
+        "license": "公有领域",
+        "licenseUrl": "",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hall_of_Prayer_for_Good_Harvest.JPG"
+      },
+      {
+        "file": "beijing-2.jpg",
+        "caption": "慕田峪长城",
+        "author": "Velatrix",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Great_Wall_of_China_July_2006.JPG"
+      },
+      {
+        "file": "beijing-3.jpg",
+        "caption": "颐和园万寿山",
+        "author": "xiquinhosilva",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Longevity_Hill_of_the_Summer_Palace.jpg"
+      }
+    ],
+    "shanghai": [
+      {
+        "file": "shanghai-1.jpg",
+        "caption": "豫园",
+        "author": "Zossolino",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:2015-09-26-070617_-_Shanghai,_Yu_Yuan_Garten.jpg"
+      },
+      {
+        "file": "shanghai-2.jpg",
+        "caption": "武康大楼",
+        "author": "N509FZ",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wukang_Mansion_(20191114161507).jpg"
+      },
+      {
+        "file": "shanghai-3.jpg",
+        "caption": "朱家角古镇",
+        "author": "Lloyd Tudor",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Zhujiajiao_ancient_water_town,_Nr._Shanghai,_China_-_1.jpg"
+      }
+    ],
+    "hangzhou": [
+      {
+        "file": "hangzhou-1.jpg",
+        "caption": "灵隐寺",
+        "author": "Tyg728",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lingyin_Temple,_Hangzhou_20161003.jpg"
+      },
+      {
+        "file": "hangzhou-2.jpg",
+        "caption": "雷峰塔",
+        "author": "CatOnMars",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Huanglong_%26_Broken_Bridge_-_Leifeng_Pagoda.jpg"
+      },
+      {
+        "file": "hangzhou-3.jpg",
+        "caption": "龙井茶",
+        "author": "Tyg728",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Longjing_Tea_20161004.jpg"
+      }
+    ],
+    "suzhou": [
+      {
+        "file": "suzhou-1.jpg",
+        "caption": "拙政园",
+        "author": "King of Hearts",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Humble_Administrator%27s_Garden_Suzhou_November_2017_004.jpg"
+      },
+      {
+        "file": "suzhou-2.jpg",
+        "caption": "平江路",
+        "author": "kevinmcgill from Den Bosch, Netherlands",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_stone_arch_bridge_in_Pingjiang_Road,_Suzhou.jpg"
+      },
+      {
+        "file": "suzhou-3.jpg",
+        "caption": "虎丘",
+        "author": "Chainwit.",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:2024-Apr_Suzhou_-_Tiger_Hill_Scenic_Area_(Hu_Qiu)_%E8%99%8E%E4%B8%98_-_img_02.jpg"
+      }
+    ],
+    "nanjing": [
+      {
+        "file": "nanjing-1.jpg",
+        "caption": "玄武湖",
+        "author": "Leiem",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Xuanwu_Hu_Jingse_2.JPG"
+      },
+      {
+        "file": "nanjing-2.jpg",
+        "caption": "明孝陵",
+        "author": "Zhangzhugang",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nanjing_Ming_Xiaoling_2017.11.11_08-10-27.jpg"
+      },
+      {
+        "file": "nanjing-3.jpg",
+        "caption": "中山陵",
+        "author": "Ecelan",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nanjing_-_Sun_Yat-sen_Mausoleum_-_Beiting.jpg"
+      }
+    ],
+    "xian": [
+      {
+        "file": "xian-1.jpg",
+        "caption": "兵马俑一号坑",
+        "author": "Jmhullot",
+        "license": "CC BY 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Terracotta_Army,_View_of_Pit_1.jpg"
+      },
+      {
+        "file": "xian-2.jpg",
+        "caption": "铜车马",
+        "author": "CEphoto, Uwe Aranas",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Xian_China_Terracotta-Army-Museum-04.jpg"
+      },
+      {
+        "file": "xian-3.jpg",
+        "caption": "西安城墙",
+        "author": "Ideophagous",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Xi%27an_city_walls_(16892).jpg"
+      }
+    ],
+    "chengdu": [
+      {
+        "file": "chengdu-1.jpg",
+        "caption": "成都大熊猫繁育研究基地",
+        "author": "Gerd Eichmann",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chengdu-Pandareservat-24-2012-gje.jpg"
+      },
+      {
+        "file": "chengdu-2.jpg",
+        "caption": "锦里",
+        "author": "Zairon",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chengdu_Jinli-Stra%C3%9Fe_05.jpg"
+      },
+      {
+        "file": "chengdu-3.jpg",
+        "caption": "杜甫草堂",
+        "author": "Daderot",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Corridor_-_Du_Fu_Thatched_Cottage_-_Chengdu,_Sichuan,_China_-_DSC04905.jpg"
+      }
+    ],
+    "chongqing": [
+      {
+        "file": "chongqing-1.jpg",
+        "caption": "李子坝轻轨穿楼",
+        "author": "TarnishedPath",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:View_of_Liziba_Station_image_10.jpg"
+      },
+      {
+        "file": "chongqing-2.jpg",
+        "caption": "嘉陵江边",
+        "author": "TarnishedPath",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:View_from_Liziba_Station_2.jpg"
+      },
+      {
+        "file": "chongqing-3.jpg",
+        "caption": "大足宝顶山",
+        "author": "Gerd Eichmann",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dazu-Baoding_Shan-320-Tempel-2012-gje.jpg"
+      }
+    ],
+    "guangzhou": [
+      {
+        "file": "guangzhou-1.jpg",
+        "caption": "陈家祠",
+        "author": "Yumeto",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:20251227_Guangdong_Minjian_Gongyi_Bowuguan_(164052).jpg"
+      },
+      {
+        "file": "guangzhou-2.jpg",
+        "caption": "沙面",
+        "author": "Marvin Wan from Hong Kong, Hong Kong",
+        "license": "CC BY-SA 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:2018.03.31-04.01_Canton_46.jpg"
+      },
+      {
+        "file": "guangzhou-3.jpg",
+        "caption": "早茶点心",
+        "author": "LeonardKong",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chinese_DimSum_(9023590541).jpg"
+      }
+    ],
+    "xiamen": [
+      {
+        "file": "xiamen-1.jpg",
+        "caption": "南普陀寺",
+        "author": "Zhangzhugang",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Xiamen_Nanputuo_20120226-04.jpg"
+      },
+      {
+        "file": "xiamen-2.jpg",
+        "caption": "鼓浪屿小街",
+        "author": "そらみみ",
+        "license": "CC BY-SA 3.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Street_view_on_Gulangyu_Island_1.jpg"
+      },
+      {
+        "file": "xiamen-3.jpg",
+        "caption": "从鸿山看厦大一带",
+        "author": "周流劲火",
+        "license": "CC BY 2.5",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Xiamen_University,_view_from_Hongshan.jpg"
+      }
+    ],
+    "changsha": [
+      {
+        "file": "changsha-1.jpg",
+        "caption": "岳麓书院",
+        "author": "Zhangzhugang",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Changsha_Yuelu_Shuyuan_2014.03.04_08-09-06.jpg"
+      },
+      {
+        "file": "changsha-2.jpg",
+        "caption": "马王堆导引图",
+        "author": "Wellcome Collection",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Daoyin_tu_-_chart_for_leading_and_guiding_people_in_exercise_Wellcome_L0036007_(cropped).jpg"
+      },
+      {
+        "file": "changsha-3.jpg",
+        "caption": "从岳麓山看长沙",
+        "author": "FreeePedia",
+        "license": "CC BY-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mount_Yuelu_top1.jpg"
+      }
+    ]
+  }
+}

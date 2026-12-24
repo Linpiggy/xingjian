@@ -228,13 +228,13 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
     <>
       <main id="main" className="mx-auto max-w-7xl px-5 pb-24 sm:px-8">
         <div className="no-print">
-          <h1 className="font-display text-3xl text-ink sm:text-4xl">旅行回忆录</h1>
+          <h1 className="font-display text-2xl text-ink sm:text-3xl">旅行回忆录</h1>
           <p className="mt-3 max-w-2xl text-ink-soft">
             放进几张照片，行间认出它们拍在哪一站，再和你走过的路线一起写成一篇游记。
           </p>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 gap-12 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8">
+        <div className="mt-8 grid grid-cols-1 gap-12 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-8">
           <section aria-label="素材" className="no-print space-y-5">
             <input
               ref={file}
@@ -326,7 +326,7 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
                 value={memoir.note}
                 placeholder="例如：第一天在寺门口迷了路，第二天日落很好看"
                 onChange={(event) => update({ note: event.target.value })}
-                className="w-full rounded-lg border border-line bg-card px-3.5 py-2.5 text-[15px] text-ink placeholder:text-ink-faint focus:border-pine focus:outline-none"
+                className="w-full rounded-lg border border-line bg-card px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:border-pine focus:outline-none"
               />
             </Field>
             <Button
@@ -351,7 +351,7 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
           {memoir.text ? (
             <article aria-label="游记" className="@container min-w-0 max-w-3xl">
               <div className="flex items-start justify-between gap-4">
-                <h2 className="font-story text-4xl font-bold leading-tight text-ink sm:text-5xl">
+                <h2 className="font-story text-4xl font-medium leading-tight text-ink sm:text-5xl">
                   {memoir.text.title}
                 </h2>
                 <Button
@@ -369,7 +369,7 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
                   导出长图
                 </Button>
               </div>
-              <p className="mt-5 text-[17px] text-ink-soft">{memoir.text.opening}</p>
+              <p className="mt-5 text-base text-ink-soft">{memoir.text.opening}</p>
               {unmatched.map((photo) => (
                 <Figure key={photo.id} src={photoOf(photo)} caption={photo.caption} />
               ))}
@@ -380,7 +380,7 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
                     aria-label={`第 ${chapter.day} 天正文，可直接修改`}
                     value={chapter.text}
                     onChange={(event) => setChapter(chapter.day, event.target.value)}
-                    className="mt-3 [field-sizing:content] min-h-40 w-full resize-none rounded-md bg-transparent font-story text-[18px] leading-loose text-ink focus:bg-card focus:outline-none"
+                    className="mt-3 [field-sizing:content] min-h-40 w-full resize-none rounded-md bg-transparent font-story text-lg leading-loose text-ink focus:bg-card focus:outline-none"
                   />
                   {memoir.photos
                     .filter((photo) => photo.stop?.startsWith(`${chapter.day}-`))
@@ -393,7 +393,7 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
                     ))}
                 </section>
               ))}
-              <p className="mt-10 text-[17px] text-ink-soft">{memoir.text.closing}</p>
+              <p className="mt-10 text-base text-ink-soft">{memoir.text.closing}</p>
             </article>
           ) : (
             <div className="relative flex min-h-[460px] flex-col justify-end overflow-hidden rounded-2xl bg-pine-deep p-7 text-white sm:p-10">
@@ -409,10 +409,10 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
                   <span className="absolute inset-0 bg-gradient-to-t from-black/80 to-black/15" />
                 </>
               ) : null}
-              <p className="relative font-display text-4xl sm:text-5xl">
+              <p className="relative font-display text-2xl sm:text-3xl">
                 {request.city}的故事还没写
               </p>
-              <p className="relative mt-3 max-w-lg text-[17px] text-white/90">
+              <p className="relative mt-3 max-w-lg text-base text-white/90">
                 没有照片也能写，只是会简短一些。写好后可以直接在正文上修改。
               </p>
             </div>

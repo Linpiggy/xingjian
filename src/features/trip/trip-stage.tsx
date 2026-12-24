@@ -9,7 +9,7 @@ import { stationsForDay, TripMap } from "@/features/map/trip-map";
 import { useStage } from "@/store/stage";
 import type { TripRecord } from "@/store/trips";
 
-export function TripStage({ record, inset }: { record: TripRecord; inset: number }) {
+export function TripStage({ record }: { record: TripRecord }) {
   const { day, activeId, show, onDay, onSelect } = useStage();
   const planning = !record.trip || record.run === "planning";
   const trip = planning ? null : record.trip;
@@ -46,13 +46,9 @@ export function TripStage({ record, inset }: { record: TripRecord; inset: number
         onSelect={pickStop}
         framed={false}
         cinematic
-        inset={inset}
         className="h-full"
       />
-      <div
-        className="pointer-events-none absolute right-4 top-4 transition-[left] duration-500"
-        style={{ left: inset + 16 }}
-      >
+      <div className="pointer-events-none absolute inset-x-4 top-4">
         {trip ? (
           <div className="pointer-events-auto max-w-full rounded-2xl bg-card/95 p-1.5 shadow-lift backdrop-blur">
             <div className="flex gap-1" role="group" aria-label="切换地图日程">
@@ -64,7 +60,7 @@ export function TripStage({ record, inset }: { record: TripRecord; inset: number
                   onClick={() => pickDay(value)}
                   className={`h-9 shrink-0 rounded-lg px-3 text-sm transition-colors ${
                     value === (current?.day ?? 0)
-                      ? "bg-ink font-medium text-paper"
+                      ? "bg-pine font-medium text-on-pine"
                       : "text-ink-soft hover:bg-paper-deep hover:text-ink"
                   }`}
                 >
@@ -88,7 +84,7 @@ export function TripStage({ record, inset }: { record: TripRecord; inset: number
                         }`}
                       >
                         <span className="tabular block text-xs">{stop.start}</span>
-                        <span className="block truncate text-[13px] font-medium">
+                        <span className="block truncate text-xs font-medium">
                           {stop.place.name}
                         </span>
                       </button>
@@ -101,7 +97,7 @@ export function TripStage({ record, inset }: { record: TripRecord; inset: number
         ) : record.run === "planning" && record.livePlaces.length ? (
           <p
             aria-live="polite"
-            className="w-fit rounded-xl bg-card/95 px-4 py-2.5 text-[15px] text-ink shadow-lift backdrop-blur"
+            className="w-fit rounded-xl bg-card/95 px-4 py-2.5 text-sm text-ink shadow-lift backdrop-blur"
           >
             已找到 <b className="tabular text-pine">{record.livePlaces.length}</b>{" "}
             个候选地点，排好 <b className="tabular text-pine">{record.liveDays.length}</b>{" "}

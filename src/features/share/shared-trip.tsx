@@ -70,7 +70,7 @@ export function SharedTrip() {
                 {state.message}
               </p>
               <Link
-                href="/"
+                href="/new"
                 className="mt-8 inline-flex h-11 items-center rounded-lg bg-pine px-5 text-white"
               >
                 自己规划一份

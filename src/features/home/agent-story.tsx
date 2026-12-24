@@ -1,6 +1,6 @@
 /**
- * “Agent 怎么做功课”滚动叙事：桌面端整段吸顶，随滚动进度切换 5 个步骤，
- * 右侧舞台演示每一步在做什么（路线一步会随滚动逐段画出）；窄屏退化为逐段淡入的列表。
+ * “Agent 怎么做功课”：左侧点选 5 个步骤，右侧舞台演示这一步在做什么，
+ * 进入视野后自动依次播放，用户点选后停止；窄屏舞台在上、步骤在下。
  */
 "use client";
 
@@ -16,16 +16,15 @@ import {
   Sun,
 } from "lucide-react";
 import {
+  animate,
   AnimatePresence,
   motion,
+  useInView,
   useMotionValue,
-  useMotionValueEvent,
-  useScroll,
-  useTransform,
   type MotionValue,
 } from "motion/react";
-import { useRef, useState } from "react";
-import { Reveal, useMotionReduced } from "./reveal";
+import { useEffect, useRef, useState } from "react";
+import { useMotionReduced } from "./reveal";
 
 const STEPS = [
   {
@@ -109,7 +108,7 @@ function Pins({ withTime = false }: { withTime?: boolean }) {
           }}
         >
           <span
-            className={`grid size-7 place-items-center rounded-full text-xs font-semibold text-white shadow-lift ring-2 ring-card ${
+            className={`grid size-7 place-items-center rounded-full text-xs font-medium text-white shadow-lift ring-2 ring-card ${
               index === 1 || index === 4 ? "bg-clay" : "bg-pine"
             }`}
           >
@@ -295,125 +294,93 @@ function Stage({
 
 export function AgentStory() {
   const ref = useRef<HTMLDivElement>(null);
-  const fullRoute = useMotionValue(1);
+  const visible = useInView(ref, { amount: 0.4 });
   const reduced = useMotionReduced();
   const [step, setStep] = useState(0);
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start start", "end end"],
-  });
-  const routeProgress = useTransform(scrollYProgress, [0.6, 0.78], [0.05, 1]);
-  const bar = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
+  const [auto, setAuto] = useState(true);
+  const route = useMotionValue(1);
 
-  useMotionValueEvent(scrollYProgress, "change", (value) => {
-    setStep(Math.min(STEPS.length - 1, Math.max(0, Math.floor(value * STEPS.length))));
-  });
+  useEffect(() => {
+    if (!visible || !auto || reduced) {
+      return;
+    }
+    const timer = setTimeout(() => setStep((value) => (value + 1) % STEPS.length), 4500);
+    return () => clearTimeout(timer);
+  }, [visible, auto, reduced, step]);
+
+  useEffect(() => {
+    if (step !== 3 || reduced) {
+      return;
+    }
+    route.set(0);
+    const controls = animate(route, 1, { duration: 2, delay: 0.5, ease: "easeInOut" });
+    return () => controls.stop();
+  }, [step, reduced, route]);
 
   return (
     <section
       id="how"
       aria-labelledby="how-title"
-      className="relative border-y border-line bg-paper-deep/50"
+      className="mx-auto max-w-7xl px-5 pt-20 sm:px-8 lg:pt-28"
     >
-      {/* 桌面：吸顶滚动叙事 */}
-      <div ref={ref} className="hidden h-[340vh] lg:block">
-        <div className="sticky top-0 flex h-dvh items-center">
-          <div className="mx-auto grid w-full max-w-7xl grid-cols-[0.9fr_1.1fr] items-center gap-16 px-8">
-            <div>
-              <h2 id="how-title" className="font-display text-4xl leading-tight text-ink">
-                生成一本手册，
-                <br />
-                它要做五件事
-              </h2>
-              <ol className="mt-12 space-y-1">
-                {STEPS.map((item, index) => {
-                  const active = index === step;
-                  return (
-                    <li key={item.title}>
-                      <motion.div
-                        animate={{ opacity: active ? 1 : 0.38 }}
-                        transition={{ duration: 0.4 }}
-                        className="flex gap-5 py-3"
-                      >
-                        <span className="w-8 shrink-0 pt-0.5 font-display text-lg tabular text-pine">
-                          {String(index + 1).padStart(2, "0")}
-                        </span>
-                        <div>
-                          <h3 className="flex items-center gap-2 text-xl font-semibold text-ink">
-                            <item.icon size={20} className="text-pine" aria-hidden />
-                            {item.title}
-                          </h3>
-                          <motion.p
-                            initial={false}
-                            animate={{
-                              height: active ? "auto" : 0,
-                              opacity: active ? 1 : 0,
-                            }}
-                            transition={{
-                              duration: reduced ? 0 : 0.45,
-                              ease: [0.22, 1, 0.36, 1],
-                            }}
-                            className="overflow-hidden text-[15px] leading-relaxed text-ink-soft"
-                          >
-                            <span className="block pt-2">{item.text}</span>
-                          </motion.p>
-                        </div>
-                      </motion.div>
-                    </li>
-                  );
-                })}
-              </ol>
-              <div
-                className="mt-8 h-0.5 w-full max-w-sm overflow-hidden rounded-full bg-line"
-                aria-hidden
-              >
-                <motion.div style={{ width: bar }} className="h-full bg-pine" />
-              </div>
-            </div>
-            <div className="relative aspect-[5/4] rounded-3xl border border-line bg-card shadow-float">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={step}
-                  className="absolute inset-0"
-                  initial={{ opacity: 0, scale: 0.97 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.97 }}
-                  transition={reduced ? { duration: 0 } : { duration: 0.35 }}
+      <h2 id="how-title" className="font-display text-3xl text-ink sm:text-4xl">
+        生成一本手册，它要做五件事
+      </h2>
+      <div
+        ref={ref}
+        className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:gap-14"
+      >
+        <ol className="order-2 lg:order-1">
+          {STEPS.map((item, index) => {
+            const active = index === step;
+            return (
+              <li key={item.title} className="border-b border-line first:border-t">
+                <button
+                  type="button"
+                  aria-expanded={active}
+                  onClick={() => {
+                    setStep(index);
+                    setAuto(false);
+                  }}
+                  className={`flex w-full items-center gap-3 py-4 text-left text-lg transition-colors ${active ? "font-medium text-ink" : "text-ink-soft hover:text-ink"}`}
                 >
-                  <Stage step={step} routeProgress={routeProgress} />
+                  <item.icon
+                    size={19}
+                    className={active ? "text-pine" : "text-ink-faint"}
+                    aria-hidden
+                  />
+                  {item.title}
+                </button>
+                <motion.div
+                  initial={false}
+                  animate={{ height: active ? "auto" : 0, opacity: active ? 1 : 0 }}
+                  transition={{ duration: reduced ? 0 : 0.3 }}
+                  className="overflow-hidden"
+                  aria-hidden={!active}
+                >
+                  <p className="pb-5 pl-8 text-sm text-ink-soft">{item.text}</p>
                 </motion.div>
-              </AnimatePresence>
-              <span className="absolute bottom-3 right-4 text-xs text-ink-faint">
-                界面示意
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 窄屏：逐段淡入 */}
-      <div className="px-5 py-20 sm:px-8 lg:hidden">
-        <h2 className="font-display text-3xl leading-snug text-ink">
-          生成一本手册，它要做五件事
-        </h2>
-        <ol className="mt-10 space-y-12">
-          {STEPS.map((item, index) => (
-            <li key={item.title}>
-              <Reveal>
-                <p className="font-display text-sm text-pine">
-                  {String(index + 1).padStart(2, "0")} / 05
-                </p>
-                <h3 className="mt-1 text-xl font-semibold text-ink">{item.title}</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
-                  {item.text}
-                </p>
-                <div className="relative mt-5 aspect-square rounded-2xl border border-line bg-card sm:aspect-[5/4]">
-                  <Stage step={index} routeProgress={fullRoute} />
-                </div>
-              </Reveal>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ol>
+        <div className="relative order-1 aspect-[5/6] self-start overflow-hidden rounded-2xl border border-line bg-card sm:aspect-[5/4] lg:order-2">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={step}
+              className="absolute inset-0"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reduced ? 0 : 0.25 }}
+            >
+              <Stage step={step} routeProgress={route} />
+            </motion.div>
+          </AnimatePresence>
+          <span className="absolute bottom-3 right-4 text-xs text-ink-faint">
+            界面示意
+          </span>
+        </div>
       </div>
     </section>
   );

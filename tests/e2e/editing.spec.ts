@@ -4,7 +4,7 @@ import { settleAt } from "./helpers";
 
 test.describe("日期选择、示例手册与手动编辑", () => {
   test("日期弹层可用键盘选择，并显示行程范围", async ({ page }) => {
-    await settleAt(page, "/", "#planner");
+    await settleAt(page, "/new", "#field-city");
     const trigger = page.locator("#field-startDate");
     await trigger.click();
     const dialog = page.getByRole("dialog", { name: "选择出发日期" });
@@ -24,7 +24,7 @@ test.describe("日期选择、示例手册与手动编辑", () => {
     await settleAt(page, "/", "#samples");
     await page.getByRole("button", { name: /两天，灵隐听钟/ }).click();
     await page.waitForURL(/\/plan\//);
-    await expect(page.getByText("这是一份示例手册")).toBeVisible();
+    await expect(page.getByText("杭州示例行程")).toBeVisible();
     await expect(page.locator("#day-1")).toBeVisible();
     // 往返车次（高德跨城数据）与 12306 购票入口
     const trains = page.getByRole("region", { name: "往返车次" });
@@ -57,7 +57,7 @@ test.describe("日期选择、示例手册与手动编辑", () => {
       });
     });
 
-    await settleAt(page, "/?city=杭州", "#planner");
+    await settleAt(page, "/new?city=杭州", "#field-city");
     await page.getByRole("button", { name: "生成旅行手册" }).click();
     await expect(page.locator("#day-1")).toBeVisible();
 

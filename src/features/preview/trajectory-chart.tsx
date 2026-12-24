@@ -116,7 +116,7 @@ export function TrajectoryChart({ forecast }: { forecast: DayForecast }) {
               style={{ height: ROW }}
               className="flex flex-col justify-center pr-3"
             >
-              <span className="line-clamp-2 text-[13px] font-medium leading-snug text-ink sm:text-sm">
+              <span className="line-clamp-2 text-xs font-medium leading-snug text-ink sm:text-sm">
                 {row.label}
               </span>
               <span className="tabular text-xs text-ink-soft">{row.note}</span>

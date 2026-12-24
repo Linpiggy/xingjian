@@ -155,7 +155,7 @@ export function MapOverlay({
                         className="flex min-w-0 flex-1 items-start gap-3 text-left"
                       >
                         <span
-                          className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold text-white ${
+                          className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-xs font-medium text-white ${
                             stop.kind === "meal" ? "bg-clay" : "bg-pine"
                           }`}
                         >

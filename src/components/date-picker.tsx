@@ -133,7 +133,7 @@ export function DatePicker({
       >
         <CalendarDays size={17} className="shrink-0 text-pine" aria-hidden />
         <span className="min-w-0 truncate">
-          <span className="text-[15px] text-ink">{formatDateLabel(value)}</span>
+          <span className="text-sm text-ink">{formatDateLabel(value)}</span>
           {span > 1 ? (
             <span className="ml-1.5 text-xs text-ink-faint">
               至 {formatDateLabel(addDays(value, span - 1)).split(" ")[0]}
@@ -158,7 +158,7 @@ export function DatePicker({
             >
               <ChevronLeft size={17} />
             </button>
-            <span className="font-display text-[15px] text-ink" aria-live="polite">
+            <span className="font-display text-sm text-ink" aria-live="polite">
               {view.year} 年 {view.month} 月
             </span>
             <button

@@ -77,7 +77,7 @@ export function GuidePicker({
                   </button>
                 ) : null}
               </div>
-              <p className="max-w-[68ch] text-[16px] leading-loose text-ink">
+              <p className="max-w-[68ch] text-base leading-loose text-ink">
                 {guide.content}
               </p>
             </article>
@@ -107,7 +107,7 @@ export function GuidePicker({
               : "勾选感兴趣的笔记，规划时会优先安排"}
           </p>
           <Link
-            href={`/?${params.toString()}#planner`}
+            href={`/new?${params.toString()}`}
             className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg bg-pine px-5 font-medium text-white hover:bg-pine-deep"
           >
             规划{city}

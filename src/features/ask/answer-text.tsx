@@ -47,7 +47,7 @@ export function AnswerText({
     return caret;
   }
   return (
-    <div className="space-y-2 text-[15px] leading-relaxed text-ink">
+    <div className="space-y-2 text-sm leading-relaxed text-ink">
       {blocks.map((block, index) => {
         const isLast = index === blocks.length - 1;
         return block.type === "ul" ? (

@@ -32,7 +32,7 @@ export function TripGate({
               : "行程保存在当前浏览器中，可能已被清除或来自其他设备。"}
           </p>
           <Link
-            href={record ? `/plan/${id}` : "/"}
+            href={record ? `/plan/${id}` : "/new"}
             className="mt-8 inline-flex h-11 items-center rounded-lg bg-pine px-5 text-white"
           >
             {record ? "查看规划进度" : "重新规划"}

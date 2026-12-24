@@ -79,12 +79,12 @@ export function TimeSelect({
       >
         <Clock size={16} className="shrink-0 text-pine" aria-hidden />
         {value ? (
-          <span className="text-[15px] text-ink">
+          <span className="text-sm text-ink">
             <span className="tabular">{value}</span>
             <span className="ml-1.5 text-xs text-ink-faint">{period(value)}</span>
           </span>
         ) : (
-          <span className="text-[15px] text-ink-faint">{placeholder}</span>
+          <span className="text-sm text-ink-faint">{placeholder}</span>
         )}
       </button>
       {open ? (

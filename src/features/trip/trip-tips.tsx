@@ -12,13 +12,13 @@ export function TripTips({
 }) {
   return (
     <>
-      <h2 className="border-b border-ink pb-4 font-display text-[28px] text-ink">
+      <h2 className="border-b border-ink pb-4 font-display text-3xl text-ink">
         贴士与准备
       </h2>
       <div className="mt-6 grid gap-8 md:grid-cols-[1.4fr_1fr]">
         <ol className="space-y-3">
           {trip.tips.map((tip, index) => (
-            <li key={index} className="flex gap-3 text-[15px] leading-relaxed text-ink">
+            <li key={index} className="flex gap-3 text-sm leading-relaxed text-ink">
               <span className="font-display text-pine tabular">{index + 1}.</span>
               <span>
                 {tip.text}

@@ -22,7 +22,7 @@ export function RecentTrips({ full = false }: { full?: boolean }) {
       <div className="rounded-2xl border border-dashed border-line px-6 py-16 text-center">
         <p className="text-ink-soft">还没有行程。</p>
         <Link
-          href="/#planner"
+          href="/new"
           className="mt-4 inline-flex h-11 items-center rounded-lg bg-pine px-5 text-white"
         >
           规划第一次旅行

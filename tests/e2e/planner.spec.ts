@@ -19,7 +19,7 @@ test.describe("规划主流程（fixture 回放）", () => {
   });
 
   test("表单校验后生成手册，可调整并撤销", async ({ page, isMobile }) => {
-    await settleAt(page, "/", "#planner");
+    await settleAt(page, "/new", "#field-city");
     await page.getByRole("button", { name: "生成旅行手册" }).click();
     await expect(page.getByText("请填写目的地")).toBeVisible();
     await expect(page.locator("#field-city")).toBeFocused();
@@ -94,7 +94,7 @@ test.describe("规划主流程（fixture 回放）", () => {
         }),
       }),
     );
-    await settleAt(page, "/?city=杭州", "#planner");
+    await settleAt(page, "/new?city=杭州", "#field-city");
     await page.getByRole("button", { name: "生成旅行手册" }).click();
     await expect(page.getByRole("main").getByRole("alert")).toContainText(
       "服务端未配置大模型密钥",

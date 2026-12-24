@@ -104,7 +104,7 @@ test.describe("问答、分享与拍照识景", () => {
         }),
       }),
     );
-    await settleAt(page, "/", "#planner");
+    await settleAt(page, "/new", "#field-city");
     await page
       .getByLabel("上传旅行照片")
       .setInputFiles({ name: "lake.png", mimeType: "image/png", buffer: PIXEL });
@@ -119,7 +119,7 @@ test.describe("问答、分享与拍照识景", () => {
   });
 
   test("拍照识景未开启时提示清楚", async ({ page }) => {
-    await settleAt(page, "/", "#planner");
+    await settleAt(page, "/new", "#field-city");
     await page
       .getByLabel("上传旅行照片")
       .setInputFiles({ name: "lake.png", mimeType: "image/png", buffer: PIXEL });
