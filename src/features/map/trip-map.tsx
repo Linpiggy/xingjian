@@ -42,10 +42,11 @@ export interface AMapMap {
   ): void;
   on(event: string, handler: (event: AMapEvent) => void): void;
   setFeatures(features: string[]): void;
+  setPitch(pitch: number, immediately?: boolean): void;
+  setRotation(rotation: number, immediately?: boolean): void;
   getZoom(): number;
   zoomIn(): void;
   zoomOut(): void;
-  lngLatToContainer(position: Coordinate): { x: number; y: number };
   destroy(): void;
 }
 export interface AMapSdk {
@@ -57,6 +58,7 @@ export interface AMapSdk {
     setPath(path: Coordinate[]): void;
   };
   Scale: new () => unknown;
+  TileLayer: { Satellite: new () => unknown };
 }
 
 const COLORS: Record<MapPoint["tone"], string> = {

@@ -3,6 +3,7 @@ import { AgentStory } from "@/features/home/agent-story";
 import { DestinationGallery } from "@/features/home/destination-gallery";
 import { FeatureShowcase } from "@/features/home/feature-showcase";
 import { Hero } from "@/features/home/hero";
+import { MapPicker } from "@/features/home/map-picker";
 import { SampleTrips } from "@/features/trip/sample-trips";
 import { showcaseData } from "@/server/showcase";
 
@@ -12,6 +13,13 @@ export default function HomePage() {
     <>
       <main id="main" className="pb-24">
         <Hero />
+        <section className="mx-auto max-w-7xl px-5 pt-16 sm:px-8 lg:pt-20">
+          <h2 className="font-display text-3xl text-ink sm:text-4xl">在地图上选</h2>
+          <p className="mb-8 mt-2 text-ink-soft">
+            拖动地图，点一座城市，或者在任意位置落一枚图钉。
+          </p>
+          <MapPicker />
+        </section>
         <FeatureShowcase data={showcaseData()} />
         <AgentStory />
         <section id="samples" className={section}>

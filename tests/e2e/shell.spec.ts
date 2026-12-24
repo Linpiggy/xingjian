@@ -48,7 +48,7 @@ test.describe("首页入口与行程切换栏", () => {
     expect(days).toBe(2);
   });
 
-  test("飞镖随机选出目的地，图钉识别所在城市后可直接生成", async ({ page }) => {
+  test("照片墙与飞镖都能选出目的地，并直接开始规划", async ({ page }) => {
     await page.route("**/api/agent", (route) =>
       route.fulfill({
         headers: { "Content-Type": "application/x-ndjson" },
@@ -57,17 +57,24 @@ test.describe("首页入口与行程切换栏", () => {
     );
     await page.goto("/");
     await page.waitForLoadState("networkidle");
-    await page.getByRole("button", { name: "看海" }).click();
-    await page.getByRole("button", { name: "扔飞镖" }).click();
-    const city = page.getByTestId("picked-city");
-    await expect(city).toHaveText(/厦门|青岛|三亚|泉州|威海/);
+    // 照片墙持续转动，直接派发点击
+    await page.getByRole("button", { name: "桂林", exact: true }).dispatchEvent("click");
+    await expect(page.getByLabel("去哪座城市")).toHaveValue("桂林");
+
+    await page.getByRole("button", { name: /扔个飞镖/ }).click();
+    const dialog = page.getByRole("dialog", { name: "扔飞镖选目的地" });
+    const city = dialog.getByTestId("picked-city");
+    await expect(city).toBeVisible({ timeout: 20_000 });
     const first = (await city.textContent()) ?? "";
-    await expect(page.getByLabel("去哪座城市")).toHaveValue(first);
-    // 连续两次不会落在同一座城市
-    await page.getByRole("button", { name: "再扔一次" }).click();
-    await expect(city).toBeVisible();
+    await dialog.getByRole("button", { name: "看海" }).click();
+    await dialog.getByRole("button", { name: "再扔一次" }).click();
+    await expect(city).toHaveText(/厦门|青岛|三亚|泉州|威海/, { timeout: 20_000 });
     await expect(city).not.toHaveText(first);
-    await page.getByRole("button", { name: /就去这里/ }).click();
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await page.getByRole("button", { name: /扔个飞镖/ }).click();
+    await dialog.getByRole("button", { name: /就去这里/ }).click({ timeout: 20_000 });
     await page.waitForURL(/\/plan\//);
   });
 

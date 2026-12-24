@@ -1,28 +1,21 @@
 /**
- * 首屏地图：可拖动缩放；点任意位置落下图钉并识别所在城市，图钉可再拖动；
- * 也可以扔飞镖，由它随机决定去哪。地图不可用时以照片作底，飞镖仍可使用。
+ * 选点地图：可拖动缩放；点任意位置落下图钉并识别所在城市，图钉可再拖动。
+ * 地图不可用时以照片作底，列出可选城市。
  */
 "use client";
 
 import { Minus, Plus, Scan } from "lucide-react";
-import { animate } from "motion/react";
 import Image from "next/image";
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { useEffect, useRef, useState } from "react";
 import { loadSdk, type AMapMap, type AMapSdk } from "@/features/map/trip-map";
 import { DESTINATIONS, destinationFor, QUICK_CITIES } from "@/lib/destinations";
 import type { Coordinate } from "@/lib/schema";
-import { DART_SVG, DART_TIP } from "./dart";
 import { useMotionReduced } from "./reveal";
 
 export interface Picked {
   city: string;
   location: Coordinate;
-  via: "city" | "pin" | "dart";
-}
-
-export interface HeroMapHandle {
-  /** 播放投掷动画，命中后返回 */
-  throwAt: (location: Coordinate) => Promise<void>;
+  via: "city" | "pin";
 }
 
 /** 密集区域的照片气泡相对城市点错开（像素），避免互相遮挡 */
@@ -80,27 +73,19 @@ function dot(city: string, labelled: boolean): string {
 }
 
 const PIN = `<div style="position:relative;width:0;height:0;cursor:grab"><svg width="36" height="46" viewBox="0 0 36 46" style="position:absolute;left:-18px;top:-45px;filter:drop-shadow(0 4px 5px rgb(29 37 33 / .3))"><path d="M18 45C18 45 34 28 34 17A16 16 0 1 0 2 17C2 28 18 45 18 45Z" fill="#b4471f" stroke="#fff" stroke-width="2"/><circle cx="18" cy="17" r="6" fill="#fff"/></svg></div>`;
-const STUCK_DART = `<div style="position:relative;width:0;height:0"><div style="position:absolute;left:${-DART_TIP[0]}px;top:${-DART_TIP[1]}px;pointer-events:none">${DART_SVG}</div></div>`;
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function HeroMap({
-  ref,
   picked,
   onCity,
   onPin,
 }: {
-  ref?: Ref<HeroMapHandle>;
   picked: Picked | null;
   onCity: (city: string) => void;
   onPin: (location: Coordinate) => void;
 }) {
   const key = process.env.NEXT_PUBLIC_AMAP_JS_KEY;
   const reduced = useMotionReduced();
-  const frame = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
-  const dart = useRef<HTMLDivElement>(null);
-  const ring = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<{ instance: AMapMap; sdk: AMapSdk } | null>(null);
   const zoomed = useRef(false);
   const handlers = useRef({ onCity, onPin });
@@ -189,23 +174,20 @@ export function HeroMap({
     };
   }, [map]);
 
-  // 图钉或命中的飞镖
+  // 图钉
   useEffect(() => {
-    if (!map || !picked || picked.via === "city") {
+    if (!map || picked?.via !== "pin") {
       return;
     }
-    const pin = picked.via === "pin";
     const marker = new map.sdk.Marker({
       position: picked.location,
-      content: pin ? PIN : STUCK_DART,
+      content: PIN,
       zIndex: 60,
-      draggable: pin,
+      draggable: true,
     });
-    if (pin) {
-      marker.on("dragend", (event) =>
-        handlers.current.onPin([event.lnglat.getLng(), event.lnglat.getLat()]),
-      );
-    }
+    marker.on("dragend", (event) =>
+      handlers.current.onPin([event.lnglat.getLng(), event.lnglat.getLat()]),
+    );
     map.instance.add([marker]);
     return () => {
       try {
@@ -216,7 +198,7 @@ export function HeroMap({
     };
   }, [map, picked]);
 
-  // 视野：选城市或命中后推近，关闭后回到全国；手动落点时不移动，避免打断继续挑选
+  // 视野：选城市后推近，关闭后回到全国；手动落点时不移动，避免打断继续挑选
   useEffect(() => {
     if (!map) {
       return;
@@ -230,70 +212,11 @@ export function HeroMap({
     }
   }, [map, picked, reduced]);
 
-  useImperativeHandle(ref, () => ({
-    async throwAt(location) {
-      const box = frame.current;
-      const node = dart.current;
-      const mark = ring.current;
-      if (reduced || !box || !node || !mark) {
-        return;
-      }
-      if (map) {
-        showAll(map, true);
-        await wait(260);
-      }
-      const { width, height } = box.getBoundingClientRect();
-      const toPixel = (point: Coordinate) => {
-        const at = map?.instance.lngLatToContainer(point);
-        return at ? { x: at.x, y: at.y } : { x: width / 2, y: height * 0.42 };
-      };
-
-      // 先在各地之间游移瞄准，逐渐变慢
-      mark.style.opacity = "1";
-      const stops = map
-        ? [...DESTINATIONS].sort(() => Math.random() - 0.5).slice(0, 7)
-        : [];
-      for (const [index, item] of stops.entries()) {
-        const at = toPixel(item.location);
-        void animate(mark, { x: at.x, y: at.y }, { duration: 0.09 });
-        await wait(80 + index * 18);
-      }
-      const target = toPixel(location);
-      await animate(mark, { x: target.x, y: target.y }, { duration: 0.22 });
-
-      // 从右下方掷出：横向匀速、纵向带弧线，由近及远变小
-      const start = { x: width * 0.92, y: height + 40 };
-      const lift = Math.min(start.y, target.y) - 40;
-      node.style.opacity = "1";
-      await Promise.all([
-        animate(node, { x: [start.x, target.x] }, { duration: 0.6, ease: "linear" }),
-        animate(
-          node,
-          { y: [start.y, (start.y + lift) / 2 - 60, target.y] },
-          { duration: 0.6, times: [0, 0.5, 1], ease: ["easeOut", "easeIn"] },
-        ),
-        animate(
-          node,
-          { scale: [3, 1], rotate: [28, -4] },
-          { duration: 0.6, ease: "easeIn" },
-        ),
-      ]);
-
-      // 命中：镖身颤动、地图轻震、涟漪扩散
-      void animate(node, { rotate: [-4, 9, -6, 3, 0] }, { duration: 0.45 });
-      void animate(box, { x: [0, -5, 4, -2, 0] }, { duration: 0.28 });
-      void animate(mark, { scale: [1, 3.4], opacity: [1, 0] }, { duration: 0.6 });
-      await wait(700);
-      node.style.opacity = "0";
-      void animate(mark, { scale: 1 }, { duration: 0 });
-    },
-  }));
-
   const photo = destinationFor(picked?.city ?? "")?.photo ?? DESTINATIONS[0].photo;
   const tool =
     "grid size-10 place-items-center text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink";
   return (
-    <div ref={frame} className="absolute inset-0 bg-paper-deep">
+    <div className="absolute inset-0 bg-paper-deep">
       {map ? null : (
         <>
           <Image
@@ -363,33 +286,16 @@ export function HeroMap({
           </button>
         </div>
       ) : null}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-        <div ref={ring} className="absolute left-0 top-0 size-0 opacity-0">
-          <span className="absolute -left-5 -top-5 size-10 rounded-full border-2 border-clay" />
-          <span className="absolute -left-1 -top-1 size-2 rounded-full bg-clay" />
-        </div>
-        <div
-          ref={dart}
-          className="absolute left-0 top-0 size-0 opacity-0"
-          style={{ transformOrigin: "0 0" }}
-        >
-          <span
-            className="absolute"
-            style={{ left: -DART_TIP[0], top: -DART_TIP[1] }}
-            dangerouslySetInnerHTML={{ __html: DART_SVG }}
-          />
-        </div>
-      </div>
     </div>
   );
 }
 
-/** 把全部目的地收进画面，边距含气泡尺寸与底部的飞镖栏 */
+/** 把全部目的地收进画面，边距含气泡尺寸 */
 function showAll({ instance, sdk }: { instance: AMapMap; sdk: AMapSdk }, now: boolean) {
   instance.setFitView(
     DESTINATIONS.map((item) => new sdk.Marker({ position: item.location })),
     now,
-    [40, 96, 40, 60],
+    [50, 40, 60, 70],
     6,
   );
 }
