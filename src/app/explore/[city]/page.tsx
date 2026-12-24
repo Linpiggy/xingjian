@@ -36,7 +36,7 @@ export default async function CityPage({ params }: Props) {
   return (
     <>
       <SiteHeader />
-      <main id="main" className="mx-auto max-w-6xl px-4 pb-32 sm:px-8">
+      <main id="main" className="mx-auto max-w-7xl px-5 pb-32 sm:px-8">
         <header
           className={`relative flex min-h-[280px] flex-col justify-end overflow-hidden rounded-2xl p-6 text-white sm:min-h-[380px] sm:p-10 ${destination ? "bg-ink" : "paper-grain bg-pine-deep"}`}
         >
@@ -47,7 +47,7 @@ export default async function CityPage({ params }: Props) {
                 alt={`${city}风光`}
                 fill
                 priority
-                sizes="(min-width: 1152px) 1088px, 100vw"
+                sizes="(min-width: 1280px) 1216px, 100vw"
                 className="object-cover"
               />
               <span className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/75 to-transparent" />

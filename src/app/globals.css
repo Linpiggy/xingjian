@@ -16,6 +16,7 @@
   --color-pine: #1f5a47;
   --color-pine-deep: #153f32;
   --color-pine-soft: #dbe8e0;
+  --color-on-pine: #ffffff;
   --color-clay: #b0512a;
   --color-clay-soft: #f4e2d6;
   --color-sky: #2d5b78;
@@ -63,11 +64,18 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     scroll-behavior: smooth;
+    /* 始终预留滚动条位置，长短页面切换时内容不会左右跳动 */
+    scrollbar-gutter: stable;
   }
   body {
     min-height: 100dvh;
     font-size: 15px;
     line-height: 1.7;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
   ::selection {
     background: var(--color-pine-soft);
@@ -92,6 +100,27 @@
   }
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+  /* 夜色面板：只改写颜色变量，内部组件无需另写一套深色样式 */
+  .night {
+    --color-paper: #0f211b;
+    --color-paper-deep: #1f3a30;
+    --color-card: #183329;
+    --color-ink: #f5efe2;
+    --color-ink-soft: #b9c6bd;
+    --color-ink-faint: #8fa196;
+    --color-line: #35524a;
+    --color-line-soft: #29443a;
+    --color-pine: #74cba6;
+    --color-pine-deep: #a3e0c6;
+    --color-pine-soft: #234a3c;
+    --color-on-pine: #0f211b;
+    --color-clay: #f0905f;
+    --color-danger: #ff9b86;
+    --color-amber: #e8b75f;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    color-scheme: dark;
   }
   /* 纸张纹理：极淡的噪点，避免大面积纯色显得廉价 */
   .paper-grain {

@@ -91,7 +91,7 @@ export function SharedTrip() {
   return (
     <>
       <SiteHeader />
-      <main id="main" className="mx-auto max-w-7xl px-4 pb-24 sm:px-8">
+      <main id="main" className="mx-auto max-w-7xl px-5 pb-24 sm:px-8">
         <div className="no-print mb-4 flex flex-col gap-3 rounded-lg border border-line bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-ink-soft">
             这是朋友分享给你的旅行手册（只读）。存到自己的行程后，可以修改、锁定或让 AI

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { SiteHeader } from "@/components/site-header";
 import type { Trip } from "@/lib/schema";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useTrips, type TripRecord } from "@/store/trips";
@@ -18,12 +17,11 @@ export function TripGate({
   const hydrated = useHydrated();
   const record = useTrips((state) => state.records[id]);
   if (!hydrated) {
-    return <SiteHeader />;
+    return null;
   }
   if (!record?.trip) {
     return (
       <>
-        <SiteHeader />
         <main id="main" className="mx-auto max-w-xl px-5 py-24 text-center">
           <h1 className="font-display text-3xl">
             {record ? "行程还没有生成" : "找不到这份行程"}

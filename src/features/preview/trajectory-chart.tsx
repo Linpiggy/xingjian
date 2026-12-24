@@ -5,12 +5,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { percent } from "@/lib/format";
 import type { DayForecast } from "@/lib/simulate";
 import { ASSUMPTIONS } from "@/lib/simulate";
 import { toClock } from "@/lib/time";
 
 const ROW = 68;
-const percent = (value: number) => `${Math.round(value * 100)}%`;
 
 export function TrajectoryChart({ forecast }: { forecast: DayForecast }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -52,7 +52,7 @@ export function TrajectoryChart({ forecast }: { forecast: DayForecast }) {
     if (!node || !context) {
       return;
     }
-    const styles = getComputedStyle(document.documentElement);
+    const styles = getComputedStyle(node);
     const good = styles.getPropertyValue("--color-pine");
     const bad = styles.getPropertyValue("--color-clay");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;

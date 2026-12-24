@@ -23,7 +23,7 @@ export default async function ExplorePage({
   return (
     <>
       <SiteHeader />
-      <main id="main" className="mx-auto max-w-6xl px-4 pb-24 pt-4 sm:px-8">
+      <main id="main" className="mx-auto max-w-7xl px-5 pb-24 pt-4 sm:px-8">
         <h1 className="font-display text-3xl text-ink sm:text-4xl">还没想好去哪？</h1>
         <p className="mt-3 text-ink-soft">说说想要什么体验，从城市笔记里帮你找。</p>
         <form action="/explore" className="mt-6 flex max-w-xl gap-2">

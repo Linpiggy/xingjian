@@ -5,8 +5,8 @@
 "use client";
 
 import { Download, ImagePlus, Loader2, PenLine, X } from "lucide-react";
+import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { SiteHeader } from "@/components/site-header";
 import { Button, Field } from "@/components/ui";
 import { compressImage } from "@/features/media/compress";
 import {
@@ -16,8 +16,8 @@ import {
   savePhoto,
 } from "@/features/media/photo-store";
 import { TripGate } from "@/features/trip/trip-gate";
-import { TripNav } from "@/features/trip/trip-nav";
 import type { Memoir, MemoirPhoto, MemoirText, WriteInput } from "@/lib/companion";
+import { destinationFor } from "@/lib/destinations";
 import type { Trip } from "@/lib/schema";
 import { formatDateLabel } from "@/lib/time";
 import { useTrips, type TripRecord } from "@/store/trips";
@@ -45,6 +45,7 @@ export function MemoirPage({ id }: { id: string }) {
 
 function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
   const { id, trip, request } = record;
+  const destination = destinationFor(request.city);
   const setMemoir = useTrips((state) => state.setMemoir);
   const memoir = record.memoir ?? EMPTY;
   const [images, setImages] = useState<Map<string, string>>(new Map());
@@ -225,9 +226,7 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
 
   return (
     <>
-      <SiteHeader />
-      <main id="main" className="mx-auto max-w-6xl px-4 pb-24 sm:px-8">
-        <TripNav id={id} current="memoir" />
+      <main id="main" className="mx-auto max-w-7xl px-5 pb-24 sm:px-8">
         <div className="no-print">
           <h1 className="font-display text-3xl text-ink sm:text-4xl">旅行回忆录</h1>
           <p className="mt-3 max-w-2xl text-ink-soft">
@@ -350,7 +349,7 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
           </section>
 
           {memoir.text ? (
-            <article aria-label="游记" className="min-w-0 max-w-2xl">
+            <article aria-label="游记" className="min-w-0 max-w-3xl">
               <div className="flex items-start justify-between gap-4">
                 <h2 className="font-display text-4xl leading-tight text-ink sm:text-5xl">
                   {memoir.text.title}
@@ -397,8 +396,25 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
               <p className="mt-10 text-[17px] text-ink-soft">{memoir.text.closing}</p>
             </article>
           ) : (
-            <div className="flex min-h-64 items-center justify-center rounded-xl border border-dashed border-line px-6 text-center text-ink-soft">
-              没有照片也能写，只是会简短一些。写好后可以直接在正文上修改。
+            <div className="relative flex min-h-[460px] flex-col justify-end overflow-hidden rounded-2xl bg-pine-deep p-7 text-white sm:p-10">
+              {destination ? (
+                <>
+                  <Image
+                    src={destination.photo}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1024px) 65vw, 100vw"
+                    className="object-cover"
+                  />
+                  <span className="absolute inset-0 bg-gradient-to-t from-black/80 to-black/15" />
+                </>
+              ) : null}
+              <p className="relative font-display text-4xl sm:text-5xl">
+                {request.city}的故事还没写
+              </p>
+              <p className="relative mt-3 max-w-lg text-[17px] text-white/90">
+                没有照片也能写，只是会简短一些。写好后可以直接在正文上修改。
+              </p>
             </div>
           )}
         </div>

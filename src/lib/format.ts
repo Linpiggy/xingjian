@@ -136,3 +136,7 @@ export function tripToMarkdown(trip: Trip, request: TripRequest): string {
   lines.push("—— 由「行间」AI 旅行规划 Agent 生成，出行前请核实开放与预约信息。");
   return lines.join("\n");
 }
+
+/** 只有全部成功才显示 100%，避免四舍五入夸大结果 */
+export const percent = (value: number) =>
+  `${value < 1 ? Math.min(99, Math.round(value * 100)) : 100}%`;

@@ -2,9 +2,8 @@
 
 import { Check, Copy, Map as MapIcon, Printer, RotateCcw, Share2, X } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui";
-import { SiteHeader } from "@/components/site-header";
 import { AgentTrace } from "@/features/agent/agent-trace";
 import { cancelAgent, isRunning, startAgent } from "@/features/agent/agent-client";
 import { MapOverlay } from "@/features/map/map-overlay";
@@ -18,7 +17,6 @@ import { useTrips, type TripRecord } from "@/store/trips";
 import { DayChapter } from "./day-chapter";
 import { ReviseDock } from "./revise-dock";
 import { TripCover } from "./trip-cover";
-import { TripNav } from "./trip-nav";
 import { SwapDialog } from "./swap-dialog";
 import { TripOverview } from "./trip-overview";
 import { TripTips } from "./trip-tips";
@@ -36,12 +34,11 @@ export function TripPage({ id }: { id: string }) {
   }, [hydrated, record, id]);
 
   if (!hydrated) {
-    return <SiteHeader />;
+    return null;
   }
   if (!record) {
     return (
       <>
-        <SiteHeader />
         <main id="main" className="mx-auto max-w-xl px-5 py-24 text-center">
           <h1 className="font-display text-3xl">找不到这份行程</h1>
           <p className="mt-3 text-ink-soft">
@@ -74,7 +71,6 @@ function PlanningView({ record }: { record: TripRecord }) {
 
   return (
     <>
-      <SiteHeader />
       <main
         id="main"
         className="mx-auto grid max-w-7xl gap-8 px-5 pb-16 sm:px-8 lg:grid-cols-[380px_minmax(0,1fr)]"
@@ -237,34 +233,7 @@ function TripBook({ record }: { record: TripRecord }) {
 
   return (
     <>
-      <SiteHeader>
-        <button
-          type="button"
-          onClick={copy}
-          className="hidden items-center gap-1.5 rounded-md px-3 py-2 text-ink-soft hover:bg-paper-deep hover:text-ink sm:flex"
-        >
-          {copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
-          {copied ? "已复制" : "复制文本"}
-        </button>
-        <button
-          type="button"
-          onClick={() => setShareOpen(true)}
-          className="flex items-center gap-1.5 rounded-md px-3 py-2 text-ink-soft hover:bg-paper-deep hover:text-ink"
-        >
-          <Share2 size={15} aria-hidden />
-          分享
-        </button>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="hidden items-center gap-1.5 rounded-md px-3 py-2 text-ink-soft hover:bg-paper-deep hover:text-ink sm:flex"
-        >
-          <Printer size={15} aria-hidden />
-          打印 / PDF
-        </button>
-      </SiteHeader>
-
-      <main id="main" className="mx-auto max-w-7xl px-4 pb-48 sm:px-8">
+      <main id="main" className="mx-auto max-w-7xl px-5 pb-48 sm:px-8">
         {record.sample ? (
           <p className="no-print mb-4 rounded-lg border border-line bg-card px-4 py-2.5 text-sm text-ink-soft">
             这是一份示例手册，由行间 Agent 于{" "}
@@ -280,12 +249,34 @@ function TripBook({ record }: { record: TripRecord }) {
             {editor.error}
           </p>
         ) : null}
-        <TripNav id={record.id} current="book" />
-        <TripCover trip={trip} request={request} />
+        <TripCover
+          trip={trip}
+          request={request}
+          actions={
+            <>
+              <CoverAction onClick={() => setShareOpen(true)}>
+                <Share2 size={16} aria-hidden />
+                分享
+              </CoverAction>
+              <CoverAction onClick={() => void copy()} wide>
+                {copied ? (
+                  <Check size={16} aria-hidden />
+                ) : (
+                  <Copy size={16} aria-hidden />
+                )}
+                {copied ? "已复制" : "复制文本"}
+              </CoverAction>
+              <CoverAction onClick={() => window.print()} wide>
+                <Printer size={16} aria-hidden />
+                打印 / PDF
+              </CoverAction>
+            </>
+          }
+        />
 
         <nav
           aria-label="章节"
-          className="no-print sticky top-0 z-20 -mx-4 mt-6 flex gap-1 overflow-x-auto border-b border-line bg-paper/95 px-4 py-2 backdrop-blur sm:-mx-8 sm:px-8"
+          className="no-print sticky top-0 z-20 -mx-5 mt-6 flex gap-1 overflow-x-auto border-b border-line bg-paper/95 px-5 py-2 backdrop-blur sm:-mx-8 sm:px-8"
         >
           <a
             href="#overview"
@@ -405,5 +396,26 @@ function TripBook({ record }: { record: TripRecord }) {
       />
       <ReviseDock record={record} />
     </>
+  );
+}
+
+/** 封面上的操作；wide 表示窄屏放不下时省略 */
+function CoverAction({
+  onClick,
+  wide = false,
+  children,
+}: {
+  onClick: () => void;
+  wide?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`h-10 items-center gap-1.5 rounded-lg border border-white/45 bg-black/25 px-3.5 text-sm text-white transition-colors hover:bg-white hover:text-ink ${wide ? "hidden sm:flex" : "flex"}`}
+    >
+      {children}
+    </button>
   );
 }

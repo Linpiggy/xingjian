@@ -1,6 +1,6 @@
-import { SiteHeader } from "@/components/site-header";
 import { AgentStory } from "@/features/home/agent-story";
 import { DestinationRail } from "@/features/home/destination-rail";
+import { FeatureShowcase } from "@/features/home/feature-showcase";
 import { Hero } from "@/features/home/hero";
 import { Reveal } from "@/features/home/reveal";
 import { PlannerForm } from "@/features/planner/planner-form";
@@ -8,6 +8,7 @@ import { RecentTrips } from "@/features/trip/recent-trips";
 import { SampleTrips } from "@/features/trip/sample-trips";
 import { DESTINATIONS } from "@/lib/destinations";
 import { INTERESTS } from "@/lib/schema";
+import { showcaseData } from "@/server/showcase";
 
 export default async function HomePage({
   searchParams,
@@ -23,10 +24,12 @@ export default async function HomePage({
 
   return (
     <>
-      <SiteHeader />
       <main id="main">
         <Hero />
 
+        <FeatureShowcase data={showcaseData()} />
+
+        <div className="h-24 lg:h-32" />
         <AgentStory />
 
         <section

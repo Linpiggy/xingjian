@@ -13,6 +13,7 @@ import {
   Stepper,
 } from "@/components/ui";
 import { DatePicker } from "@/components/date-picker";
+import { defaultRequest } from "./default-request";
 import { PhotoInspiration, type PhotoApply } from "./photo-inspiration";
 import { TimeSelect } from "@/components/time-select";
 import { QUICK_CITIES } from "@/lib/destinations";
@@ -51,22 +52,9 @@ export function PlannerForm({
   const router = useRouter();
   const createTrip = useTrips((state) => state.create);
   const [form, setForm] = useState<TripRequest>(() => ({
+    ...defaultRequest(),
     city: initialCity,
-    startDate: addDays(todayInShanghai(), 1),
-    days: 3,
-    travelers: 2,
-    travelerType: "couple",
-    budgetPerPerson: null,
-    pace: "balanced",
-    interests: initialInterests?.length ? initialInterests : ["历史文化", "地道美食"],
-    mustSee: "",
-    foodPreference: "",
-    notes: "",
-    accessibility: false,
-    arrivalTime: null,
-    departureTime: null,
-    hotelName: "",
-    origin: "",
+    ...(initialInterests?.length ? { interests: initialInterests } : {}),
   }));
   const [errors, setErrors] = useState<Partial<Record<keyof TripRequest, string>>>({});
   const [notesBase, setNotesBase] = useState("");

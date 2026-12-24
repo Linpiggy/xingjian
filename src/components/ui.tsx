@@ -12,7 +12,7 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    "bg-pine text-white hover:bg-pine-deep disabled:bg-ink-faint shadow-[0_1px_0_rgb(0_0_0/0.15)]",
+    "bg-pine text-on-pine hover:bg-pine-deep disabled:bg-ink-faint shadow-[0_1px_0_rgb(0_0_0/0.15)]",
   secondary: "bg-card text-ink border border-line hover:border-ink-faint hover:bg-paper",
   ghost: "text-ink-soft hover:bg-paper-deep hover:text-ink",
   danger: "bg-card text-danger border border-line hover:border-danger",

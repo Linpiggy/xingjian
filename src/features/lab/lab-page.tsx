@@ -5,8 +5,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { SiteHeader } from "@/components/site-header";
-import { TripNav } from "@/features/trip/trip-nav";
 import evaluation from "@/data/evaluation.json";
 import recorded from "@/data/runs/recorded.json";
 import { runStats } from "@/lib/run-stats";
@@ -76,17 +74,13 @@ export function LabPage({ tripId }: { tripId: string | null }) {
 
   return (
     <>
-      <SiteHeader />
-      <main id="main" className="mx-auto max-w-6xl px-4 pb-24 sm:px-8">
-        {tripId && hydrated && records[tripId] ? (
-          <TripNav id={tripId} current="lab" />
-        ) : null}
+      <main id="main" className="mx-auto max-w-7xl px-5 pb-24 sm:px-8">
         <h1 className="pt-3 font-display text-3xl text-ink sm:text-4xl">Agent 观测台</h1>
         <p className="mt-3 max-w-2xl text-ink-soft">
           一份行程背后，模型想了几轮、调了哪些工具、哪一次被校验退回，都在这里。
         </p>
 
-        <section aria-label="调用链" className="mt-8">
+        <section aria-label="调用链" className="night mt-8 rounded-2xl p-5 sm:p-10">
           <div className="flex flex-wrap items-center gap-3">
             <label htmlFor="run-select" className="text-sm font-medium text-ink">
               运行记录

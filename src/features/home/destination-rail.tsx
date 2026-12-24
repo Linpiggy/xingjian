@@ -84,7 +84,7 @@ export function DestinationRail() {
   return (
     <section aria-label="目的地">
       {/* 桌面：纵向滚动驱动横向长廊 */}
-      <div ref={section} className="relative hidden h-[300vh] lg:block">
+      <div ref={section} className="relative hidden h-[240vh] lg:block">
         <div className="sticky top-0 flex h-dvh items-center overflow-hidden">
           <motion.div
             ref={track}

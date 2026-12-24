@@ -19,11 +19,9 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { PlacePhoto } from "@/components/place-photo";
-import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui";
 import { requestReschedule } from "@/features/trip/reschedule-client";
 import { TripGate } from "@/features/trip/trip-gate";
-import { TripNav } from "@/features/trip/trip-nav";
 import {
   INCIDENT_TEXT,
   planRemedies,
@@ -220,9 +218,7 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
 
   return (
     <>
-      <SiteHeader />
-      <main id="main" className="mx-auto max-w-5xl px-4 pb-24 sm:px-8">
-        <TripNav id={id} current="live" />
+      <main id="main" className="mx-auto max-w-7xl px-5 pb-24 sm:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display text-3xl text-ink">
@@ -280,7 +276,7 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
                   <PlacePhoto
                     src={current.place.photos[0]}
                     alt={current.place.name}
-                    className="h-44 w-full object-cover sm:h-56"
+                    className="h-52 w-full object-cover sm:h-64"
                   />
                 ) : null}
                 <div className="p-5 sm:p-6">

@@ -99,8 +99,8 @@ export function GuidePicker({
         </div>
       </section>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card px-4 py-3 shadow-float">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 sm:px-4">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card px-5 py-3 shadow-float sm:px-8">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 sm:px-8">
           <p className="min-w-0 truncate text-sm text-ink-soft" aria-live="polite">
             {interests.length
               ? `会带上：${interests.join("、")}`

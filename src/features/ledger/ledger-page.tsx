@@ -3,11 +3,9 @@
 
 import { ArrowRight, Download, Loader2, ReceiptText, Trash2 } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
-import { SiteHeader } from "@/components/site-header";
 import { Button, Field, inputClass } from "@/components/ui";
 import { compressImage } from "@/features/media/compress";
 import { TripGate } from "@/features/trip/trip-gate";
-import { TripNav } from "@/features/trip/trip-nav";
 import {
   CATEGORY_TEXT,
   dayOfDate,
@@ -146,9 +144,7 @@ function Ledger({ record }: { record: TripRecord & { trip: Trip } }) {
 
   return (
     <>
-      <SiteHeader />
-      <main id="main" className="mx-auto max-w-6xl px-4 pb-24 sm:px-8">
-        <TripNav id={id} current="ledger" />
+      <main id="main" className="mx-auto max-w-7xl px-5 pb-24 sm:px-8">
         <h1 className="font-display text-3xl text-ink sm:text-4xl">
           {request.city}旅行账本
         </h1>

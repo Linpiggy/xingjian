@@ -316,14 +316,14 @@ export function AgentStory() {
       className="relative border-y border-line bg-paper-deep/50"
     >
       {/* 桌面：吸顶滚动叙事 */}
-      <div ref={ref} className="hidden h-[460vh] lg:block">
+      <div ref={ref} className="hidden h-[340vh] lg:block">
         <div className="sticky top-0 flex h-dvh items-center">
           <div className="mx-auto grid w-full max-w-7xl grid-cols-[0.9fr_1.1fr] items-center gap-16 px-8">
             <div>
               <h2 id="how-title" className="font-display text-4xl leading-tight text-ink">
-                不是一段聊天回复，
+                生成一本手册，
                 <br />
-                而是一套做功课的流程
+                它要做五件事
               </h2>
               <ol className="mt-12 space-y-1">
                 {STEPS.map((item, index) => {
@@ -394,7 +394,7 @@ export function AgentStory() {
       {/* 窄屏：逐段淡入 */}
       <div className="px-5 py-20 sm:px-8 lg:hidden">
         <h2 className="font-display text-3xl leading-snug text-ink">
-          不是一段聊天回复，而是一套做功课的流程
+          生成一本手册，它要做五件事
         </h2>
         <ol className="mt-10 space-y-12">
           {STEPS.map((item, index) => (
