@@ -1,36 +1,36 @@
 @import "tailwindcss";
 
 /*
- * 行间设计系统：暖纸 + 墨色 + 松绿，衬线标题营造“旅行手册”的杂志感。
+ * 行间设计系统：冷白 + 墨色 + 深绿，黑体标题；地图与实景图承担主要视觉。
  * 颜色、字体、阴影只在这里定义，组件里通过 Tailwind 语义类使用。
  */
 @theme {
-  --color-paper: #f6f1e7;
-  --color-paper-deep: #ece4d4;
-  --color-card: #fffdf8;
-  --color-ink: #1d1914;
-  --color-ink-soft: #5c5348;
-  --color-ink-faint: #6f6557;
-  --color-line: #ddd2bf;
-  --color-line-soft: #e9e1d2;
-  --color-pine: #1f5a47;
-  --color-pine-deep: #153f32;
-  --color-pine-soft: #dbe8e0;
+  --color-paper: #f4f7f5;
+  --color-paper-deep: #e6ecea;
+  --color-card: #ffffff;
+  --color-ink: #10201b;
+  --color-ink-soft: #45544e;
+  --color-ink-faint: #5c6b65;
+  --color-line: #d3dcd8;
+  --color-line-soft: #e4eae8;
+  --color-pine: #07694c;
+  --color-pine-deep: #044a35;
+  --color-pine-soft: #d6ebe2;
   --color-on-pine: #ffffff;
-  --color-clay: #a04720;
-  --color-clay-soft: #f4e2d6;
-  --color-sky: #2d5b78;
-  --color-sky-soft: #dde8ef;
-  --color-amber: #9a6512;
-  --color-amber-soft: #f6e8c8;
-  --color-danger: #a33a2a;
+  --color-clay: #b63d0e;
+  --color-clay-soft: #fde8dc;
+  --color-sky: #1a5fa6;
+  --color-sky-soft: #deeafa;
+  --color-amber: #855600;
+  --color-amber-soft: #fcefc9;
+  --color-danger: #b42318;
 
   --font-sans:
     "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-serif: "Noto Serif SC Variable", "Songti SC", "STSong", serif;
 
-  --shadow-lift: 0 1px 2px rgb(29 25 20 / 0.06), 0 12px 32px -12px rgb(29 25 20 / 0.18);
-  --shadow-float: 0 2px 4px rgb(29 25 20 / 0.06), 0 24px 48px -16px rgb(29 25 20 / 0.28);
+  --shadow-lift: 0 1px 2px rgb(16 32 27 / 0.06), 0 12px 32px -12px rgb(16 32 27 / 0.18);
+  --shadow-float: 0 2px 4px rgb(16 32 27 / 0.06), 0 24px 48px -16px rgb(16 32 27 / 0.28);
 
   --animate-rise: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-pulse-dot: pulse-dot 1.4s ease-in-out infinite;
@@ -94,9 +94,13 @@
 
 @layer components {
   .font-display {
+    font-family: var(--font-sans);
+    font-weight: 750;
+    letter-spacing: -0.01em;
+  }
+  /* 游记等叙事性文字使用宋体，与界面文字区分 */
+  .font-story {
     font-family: var(--font-serif);
-    font-weight: 600;
-    letter-spacing: 0;
   }
   .tabular {
     font-variant-numeric: tabular-nums;
@@ -124,7 +128,7 @@
   }
   /* 纸张纹理：极淡的噪点，避免大面积纯色显得廉价 */
   .paper-grain {
-    background-image: radial-gradient(rgb(29 25 20 / 0.035) 1px, transparent 1px);
+    background-image: radial-gradient(rgb(16 32 27 / 0.035) 1px, transparent 1px);
     background-size: 3px 3px;
   }
 }

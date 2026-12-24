@@ -3,6 +3,7 @@
 import { Check, Copy, Map as MapIcon, Printer, RotateCcw, Share2, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { LazyMount } from "@/components/lazy-mount";
 import { Button } from "@/components/ui";
 import { AgentTrace } from "@/features/agent/agent-trace";
 import { cancelAgent, isRunning, startAgent } from "@/features/agent/agent-client";
@@ -13,6 +14,7 @@ import { tripToMarkdown } from "@/lib/format";
 import type { Citation } from "@/lib/schema";
 import { formatDateLabel, addDays } from "@/lib/time";
 import { useHydrated } from "@/lib/use-hydrated";
+import { useStage, useStageHandlers } from "@/store/stage";
 import { useTrips, type TripRecord } from "@/store/trips";
 import { DayChapter } from "./day-chapter";
 import { ReviseDock } from "./revise-dock";
@@ -73,14 +75,14 @@ function PlanningView({ record }: { record: TripRecord }) {
     <>
       <main
         id="main"
-        className="mx-auto grid max-w-7xl gap-8 px-5 pb-16 sm:px-8 lg:grid-cols-[380px_minmax(0,1fr)]"
+        className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-5 pb-16 sm:px-8"
       >
-        <aside className="h-[44vh] rounded-2xl border border-line bg-card p-4 lg:sticky lg:top-4 lg:h-[calc(100dvh-6rem)]">
+        <aside className="order-2 h-[52vh] rounded-2xl border border-line bg-card p-4">
           <AgentTrace trace={record.trace} live={!failed} startedAt={startedAt} />
         </aside>
 
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="contents">
+          <div className="order-1 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-sm text-ink-soft">
                 {formatDateLabel(request.startDate)} 出发 · {request.days} 天 ·{" "}
@@ -105,7 +107,7 @@ function PlanningView({ record }: { record: TripRecord }) {
           {failed ? (
             <div
               role="alert"
-              className="mt-6 rounded-xl border border-danger/30 bg-card p-5"
+              className="order-1 rounded-xl border border-danger/30 bg-card p-5"
             >
               <p className="text-ink">{record.error}</p>
               <div className="mt-4 flex gap-2">
@@ -125,45 +127,51 @@ function PlanningView({ record }: { record: TripRecord }) {
             </div>
           ) : null}
 
-          <TripMap
-            days={record.liveDays}
-            candidates={record.livePlaces}
-            activeId={activeId}
-            onSelect={setActiveId}
-            className="mt-6 h-[300px] sm:h-[380px]"
-          />
-          <p className="mt-2 text-xs text-ink-faint">
-            灰点是 Agent 搜到的候选地点，编号点是已经排进行程的站点。
-          </p>
+          <div className="order-1 lg:hidden">
+            <LazyMount placeholder={<div className="h-[260px]" />}>
+              <TripMap
+                days={record.liveDays}
+                candidates={record.livePlaces}
+                activeId={activeId}
+                onSelect={setActiveId}
+                className="h-[260px]"
+              />
+            </LazyMount>
+            <p className="mt-2 text-xs text-ink-faint">
+              灰点是 Agent 搜到的候选地点，编号点是已经排进行程的站点。
+            </p>
+          </div>
 
-          {record.liveDays.map((day) => (
-            <DayChapter
-              key={day.day}
-              day={day}
-              citations={new Map()}
-              activeId={activeId}
-              onFocus={setActiveId}
-              pending
-            />
-          ))}
-          {!failed
-            ? pendingDays.map((day) => (
-                <div
-                  key={day}
-                  className="mt-10 rounded-xl border border-dashed border-line px-5 py-8"
-                >
-                  <p className="font-display text-xl text-ink-faint">第 {day} 天</p>
-                  <p className="mt-1 text-sm text-ink-faint">
-                    {formatDateLabel(addDays(request.startDate, day - 1))} · 等待 Agent
-                    编排
-                  </p>
-                  <div className="mt-4 space-y-2" aria-hidden>
-                    <div className="h-3 w-2/3 animate-pulse rounded bg-paper-deep" />
-                    <div className="h-3 w-1/2 animate-pulse rounded bg-paper-deep" />
+          <div className="order-3 min-w-0">
+            {record.liveDays.map((day) => (
+              <DayChapter
+                key={day.day}
+                day={day}
+                citations={new Map()}
+                activeId={activeId}
+                onFocus={setActiveId}
+                pending
+              />
+            ))}
+            {!failed
+              ? pendingDays.map((day) => (
+                  <div
+                    key={day}
+                    className="mt-10 rounded-xl border border-dashed border-line px-5 py-8"
+                  >
+                    <p className="font-display text-xl text-ink-faint">第 {day} 天</p>
+                    <p className="mt-1 text-sm text-ink-faint">
+                      {formatDateLabel(addDays(request.startDate, day - 1))} · 等待 Agent
+                      编排
+                    </p>
+                    <div className="mt-4 space-y-2" aria-hidden>
+                      <div className="h-3 w-2/3 animate-pulse rounded bg-paper-deep" />
+                      <div className="h-3 w-1/2 animate-pulse rounded bg-paper-deep" />
+                    </div>
                   </div>
-                </div>
-              ))
-            : null}
+                ))
+              : null}
+          </div>
         </div>
       </main>
     </>
@@ -173,8 +181,8 @@ function PlanningView({ record }: { record: TripRecord }) {
 function TripBook({ record }: { record: TripRecord }) {
   const trip = record.trip!;
   const { request } = record;
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [activeDay, setActiveDay] = useState(1);
+  const activeId = useStage((state) => state.activeId);
+  const activeDay = useStage((state) => state.day);
   const [copied, setCopied] = useState(false);
   const [mapDay, setMapDay] = useState<number | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
@@ -191,6 +199,8 @@ function TripBook({ record }: { record: TripRecord }) {
     [trip],
   );
   const observer = useRef<IntersectionObserver | null>(null);
+  /** 点选引发的平滑滚动会经过其他天，在此时刻之前忽略滚动联动 */
+  const holdUntil = useRef(0);
 
   // 滚动联动：当前阅读到哪一天，地图就显示哪一天
   useEffect(() => {
@@ -198,10 +208,11 @@ function TripBook({ record }: { record: TripRecord }) {
     observer.current = new IntersectionObserver(
       (entries) => {
         const visible = entries.filter((entry) => entry.isIntersecting);
-        if (visible.length) {
+        if (visible.length && performance.now() > holdUntil.current) {
           const day = Number((visible[0].target as HTMLElement).dataset.day);
-          if (day) {
-            setActiveDay(day);
+          const stage = useStage.getState();
+          if (day !== stage.day) {
+            stage.show(day);
           }
         }
       },
@@ -218,12 +229,20 @@ function TripBook({ record }: { record: TripRecord }) {
     if (!day) {
       return;
     }
-    setActiveId(id);
-    setActiveDay(day);
+    holdUntil.current = performance.now() + 1200;
+    useStage.getState().show(day, id);
     document
       .getElementById(`stop-${id}`)
       ?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, []);
+
+  const openDay = useCallback((day: number) => {
+    holdUntil.current = performance.now() + 1200;
+    document
+      .getElementById(day ? `day-${day}` : "overview")
+      ?.scrollIntoView({ behavior: "smooth" });
+  }, []);
+  useStageHandlers({ onDay: openDay, onSelect: focusStop });
 
   const copy = async () => {
     await navigator.clipboard.writeText(tripToMarkdown(trip, request));
@@ -308,7 +327,9 @@ function TripBook({ record }: { record: TripRecord }) {
 
         <div className="mx-auto mt-8 max-w-[960px]">
           <div className="min-w-0">
-            <TripOverview trip={trip} request={request} />
+            <div data-day={0}>
+              <TripOverview trip={trip} request={request} />
+            </div>
             {trip.days.map((day) => (
               <DayChapter
                 key={day.day}
@@ -322,6 +343,7 @@ function TripBook({ record }: { record: TripRecord }) {
                 editor={editor}
                 onSwap={(day, index) => setSwapTarget({ day, index })}
                 onExpandMap={setMapDay}
+                inlineMapClass="lg:hidden"
               />
             ))}
             <SwapDialog
@@ -369,9 +391,9 @@ function TripBook({ record }: { record: TripRecord }) {
       </main>
       <button
         type="button"
-        onClick={() => setMapDay(activeDay)}
-        className="no-print fixed bottom-[132px] right-4 z-30 flex h-12 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-paper shadow-float transition-colors hover:bg-pine-deep sm:bottom-8 sm:right-8"
-        aria-label={`打开第 ${activeDay} 天全屏地图`}
+        onClick={() => setMapDay(activeDay || 1)}
+        className="no-print fixed bottom-[132px] right-4 z-30 flex h-12 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-paper shadow-float transition-colors hover:bg-pine-deep lg:hidden"
+        aria-label={`打开第 ${activeDay || 1} 天全屏地图`}
       >
         <MapIcon size={18} aria-hidden />
         地图

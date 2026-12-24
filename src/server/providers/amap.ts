@@ -635,6 +635,9 @@ function walkPolylines(value: unknown, path: Coordinate[]) {
       if (typeof inner === "string") {
         path.push(...parsePolyline(inner));
       }
+    } else if (key === "buslines" && Array.isArray(child)) {
+      // 同一段路的多条可选线路，只画实际采用的第一条，否则会来回折返
+      walkPolylines(child[0], path);
     } else {
       walkPolylines(child, path);
     }

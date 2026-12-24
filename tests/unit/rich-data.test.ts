@@ -316,6 +316,35 @@ describe("中转车次", () => {
     expect(trainFare({ ...train, date: "2026-11-20" })).toBe(490);
   });
 
+  it("市内公交有多条可选线路时，只画采用的那一条", async () => {
+    const line = (name: string, polyline: string) => ({
+      name,
+      polyline: { polyline },
+    });
+    const amap = new AmapClient(
+      "key",
+      transport([
+        {
+          walking: { steps: [{ polyline: { polyline: "118.0,24.0;118.1,24.0" } }] },
+          bus: {
+            buslines: [
+              line("1路(甲--乙)", "118.1,24.0;118.2,24.0"),
+              line("2路(甲--乙)", "118.1,24.0;118.15,24.1;118.2,24.0"),
+            ],
+          },
+        },
+      ]),
+    );
+    const route = await amap.transit([118, 24], [118.2, 24], "0592");
+    expect(route?.summary).toBe("1路");
+    expect(route?.path).toEqual([
+      [118, 24],
+      [118.1, 24],
+      [118.1, 24],
+      [118.2, 24],
+    ]);
+  });
+
   it("运行超过 24 小时的车次也能算出正确到达日", async () => {
     const amap = new AmapClient(
       "key",

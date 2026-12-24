@@ -2,7 +2,7 @@
 
 import { Loader2, ShieldCheck, Sparkles, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Segmented } from "@/components/ui";
 import { startAgent } from "@/features/agent/agent-client";
 import { requestReschedule } from "@/features/trip/reschedule-client";
@@ -18,6 +18,7 @@ import {
   type Condition,
   type DayForecast,
 } from "@/lib/simulate";
+import { useStage, useStageHandlers } from "@/store/stage";
 import { useTrips, type TripRecord } from "@/store/trips";
 import { TrajectoryChart } from "./trajectory-chart";
 
@@ -77,6 +78,12 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
   const riskiest = [...forecast.days].sort((a, b) => a.success - b.success)[0];
   const active =
     forecast.days.find((day) => day.day === selected) ?? riskiest ?? forecast.days[0];
+  const activeDay = active.day;
+  useEffect(() => {
+    useStage.getState().show(activeDay);
+  }, [activeDay]);
+  const pickDay = useCallback((day: number) => setSelected(day || null), []);
+  useStageHandlers({ onDay: pickDay });
   const risky = forecast.days.filter((day) => day.success < 0.9);
 
   const fortify = async () => {
@@ -121,11 +128,13 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
   return (
     <>
       <main id="main" className="mx-auto max-w-7xl px-5 pb-24 sm:px-8">
-        <div className="night rounded-2xl p-5 sm:p-10">
+        <div className="night rounded-2xl p-5 sm:p-8">
           <div className="grid gap-8 border-b border-line pb-8 lg:grid-cols-[1fr_auto] lg:items-end">
             <div>
               <h1 className="font-display text-3xl text-ink sm:text-4xl">
-                出发前，先把{request.city}走上 {RUNS} 遍
+                出发前，
+                <br />
+                先把{request.city}走上 {RUNS} 遍
               </h1>
               <p className="mt-3 max-w-2xl text-ink-soft">
                 每一遍都随机遇到堵车、排队和晚出门，看看计划在哪里最容易断。
@@ -146,7 +155,7 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
             <div className="lg:text-right" aria-live="polite">
               <p
                 data-testid="success-rate"
-                className={`tabular font-display text-8xl leading-none sm:text-[9rem] ${forecast.success >= 0.9 ? "text-pine" : "text-clay"}`}
+                className={`tabular font-display text-8xl leading-none sm:text-[8rem] ${forecast.success >= 0.9 ? "text-pine" : "text-clay"}`}
               >
                 {percent(forecast.success)}
               </p>
@@ -184,7 +193,7 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
             </section>
           ) : null}
 
-          <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_230px] lg:gap-6">
             <section aria-label="模拟轨迹" className="min-w-0">
               <div className="mb-4 flex gap-2 overflow-x-auto" role="tablist">
                 {forecast.days.map((day) => (

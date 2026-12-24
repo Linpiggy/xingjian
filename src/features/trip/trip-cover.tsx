@@ -3,6 +3,7 @@
 import { CalendarDays, Footprints, Users } from "lucide-react";
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
+import { Phrases } from "@/components/ui";
 import { PlacePhoto } from "@/components/place-photo";
 import { destinationFor } from "@/lib/destinations";
 import { PACE_TEXT, TRAVELER_TEXT } from "@/lib/format";
@@ -34,7 +35,7 @@ export function TripCover({
   const end = addDays(request.startDate, request.days - 1);
 
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-ink text-paper">
+    <section className="relative overflow-hidden rounded-2xl bg-ink text-paper lg:-mx-8 lg:-mt-8 lg:rounded-none">
       {photo ? (
         <>
           {destination ? (
@@ -43,7 +44,7 @@ export function TripCover({
               alt=""
               fill
               priority
-              sizes="(min-width: 1280px) 1216px, 100vw"
+              sizes="(min-width: 1024px) 600px, 100vw"
               className="object-cover"
             />
           ) : (
@@ -59,10 +60,10 @@ export function TripCover({
       ) : (
         <div className="absolute inset-0 bg-pine-deep paper-grain" />
       )}
-      <div className="relative flex min-h-[380px] flex-col justify-end p-6 sm:min-h-[460px] sm:p-12">
+      <div className="relative flex min-h-[380px] flex-col justify-end p-6 sm:min-h-[460px] sm:p-12 lg:p-8">
         <p className="font-display text-lg text-white/80">{request.city}</p>
-        <h1 className="mt-2 max-w-5xl font-display text-[clamp(2rem,4.6vw,3.6rem)] leading-[1.15] text-balance text-white">
-          {trip.title}
+        <h1 className="mt-2 max-w-5xl font-display text-[clamp(2rem,4.6vw,3.6rem)] lg:text-[2.75rem] leading-[1.15] text-balance text-white">
+          <Phrases text={trip.title} />
         </h1>
         {trip.subtitle ? (
           <p className="mt-3 max-w-2xl text-[17px] text-white/85">{trip.subtitle}</p>

@@ -13,6 +13,7 @@ interface MapPoint {
   location: Coordinate;
   label: string;
   tone: "sight" | "meal" | "candidate" | "hotel" | "station";
+  photo?: string;
 }
 
 interface MapLine {
@@ -21,38 +22,50 @@ interface MapLine {
 }
 
 /* 最小化的高德 SDK 类型，只声明用到的部分 */
-interface AMapMap {
+export interface AMapMap {
   add(overlays: unknown[]): void;
   remove(overlays: unknown[]): void;
   setFitView(
     overlays?: unknown[] | null,
     immediately?: boolean,
     padding?: number[],
+    maxZoom?: number,
+  ): void;
+  setZoomAndCenter(
+    zoom: number,
+    center: Coordinate,
+    immediately?: boolean,
+    duration?: number,
   ): void;
   on(event: string, handler: () => void): void;
   destroy(): void;
 }
-interface AMapSdk {
+export interface AMapSdk {
   Map: new (container: HTMLElement, options: Record<string, unknown>) => AMapMap;
   Marker: new (options: Record<string, unknown>) => {
     on(event: string, handler: () => void): void;
   };
-  Polyline: new (options: Record<string, unknown>) => unknown;
+  Polyline: new (options: Record<string, unknown>) => {
+    setPath(path: Coordinate[]): void;
+  };
   Scale: new () => unknown;
+  TileLayer: { Satellite: new () => unknown };
 }
 
 const COLORS: Record<MapPoint["tone"], string> = {
-  hotel: "#2d5b78",
-  station: "#1d1914",
-  sight: "#1f5a47",
-  meal: "#b0512a",
-  candidate: "#8d8274",
+  hotel: "#1a5fa6",
+  station: "#10201b",
+  sight: "#07694c",
+  meal: "#b63d0e",
+  candidate: "#5c6b65",
 };
-const LINE_COLORS = { walking: "#1f5a47", transit: "#2d5b78", taxi: "#9a6512" };
+const LINE_COLORS = { walking: "#07694c", transit: "#1a5fa6", taxi: "#b87700" };
+
+const MAP_STYLE = "normal";
 
 let sdkPromise: Promise<AMapSdk> | null = null;
 
-function loadSdk(key: string): Promise<AMapSdk> {
+export function loadSdk(key: string): Promise<AMapSdk> {
   if (!sdkPromise) {
     (window as unknown as { _AMapSecurityConfig: unknown })._AMapSecurityConfig = {
       serviceHost: `${window.location.origin}/_AMapService`,
@@ -70,13 +83,23 @@ function loadSdk(key: string): Promise<AMapSdk> {
   return sdkPromise;
 }
 
-function markerHtml(point: MapPoint, active: boolean): string {
+const escapeHtml = (text: string) =>
+  text.replace(
+    /[&<>"']/g,
+    (char) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!,
+  );
+
+function markerHtml(point: MapPoint, active: boolean, cinematic: boolean): string {
+  if (cinematic && active && point.photo) {
+    return `<div style="position:relative;transform:translate(-50%,-100%);padding-bottom:12px"><div style="width:148px;border-radius:14px;overflow:hidden;background:#fff;border:3px solid #fff;box-shadow:0 10px 30px rgba(0,0,0,.35)"><img src="${escapeHtml(point.photo)}" referrerpolicy="no-referrer" alt="" style="display:block;width:100%;height:92px;object-fit:cover"><div style="padding:6px 8px;font:600 13px/1.35 'Noto Sans SC Variable',sans-serif;color:#10201b">${escapeHtml(point.name)}</div></div><div style="position:absolute;left:50%;bottom:0;width:14px;height:14px;transform:translateX(-50%);border-radius:50%;background:${COLORS[point.tone]};border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)"></div></div>`;
+  }
   const color = COLORS[point.tone];
   const size = point.tone === "candidate" ? 10 : active ? 34 : 28;
   if (point.tone === "candidate") {
     return `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transform:translate(-50%,-50%)"></div>`;
   }
-  return `<div style="transform:translate(-50%,-50%);display:grid;place-items:center;width:${size}px;height:${size}px;border-radius:50%;background:${color};color:#fff;font:600 13px/1 'Noto Sans SC Variable',sans-serif;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)">${point.label}</div>`;
+  return `<div style="transform:translate(-50%,-50%);display:grid;place-items:center;min-width:${size}px;height:${size}px;padding:0 ${point.label.length > 2 ? 6 : 0}px;box-sizing:border-box;border-radius:${size}px;background:${color};color:#fff;font:600 ${point.label.length > 2 ? 12 : 13}px/1 'Noto Sans SC Variable',sans-serif;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)">${point.label}</div>`;
 }
 
 export function buildMapData(
@@ -95,6 +118,7 @@ export function buildMapData(
         location: stop.place.location,
         label: days.length > 1 ? `${day.day}·${index + 1}` : String(index + 1),
         tone: stop.kind === "meal" ? "meal" : "sight",
+        photo: stop.place.photos[0],
       });
     });
     for (const leg of [
@@ -140,6 +164,15 @@ export function buildMapData(
   return { points, lines };
 }
 
+/** 卸载时地图实例可能已先被销毁，此时无需也无法再移除覆盖物 */
+function release(instance: AMapMap, overlays: unknown[]) {
+  try {
+    instance.remove(overlays);
+  } catch {
+    // ignore
+  }
+}
+
 /** 某一天地图上需要显示的车站：第一天的到达站、最后一天的出发站 */
 export function stationsForDay(
   day: number,
@@ -167,6 +200,8 @@ export function TripMap({
   onSelect,
   className = "",
   framed = true,
+  cinematic = false,
+  inset = 0,
 }: {
   days: Day[];
   candidates?: Place[];
@@ -177,6 +212,10 @@ export function TripMap({
   className?: string;
   /** 是否带圆角边框（全屏时关闭） */
   framed?: boolean;
+  /** 常驻大地图：路线逐段画出，选中的站点显示实景图 */
+  cinematic?: boolean;
+  /** 左侧被面板遮住的宽度，缩放与居中时避开 */
+  inset?: number;
 }) {
   const frame = framed ? "rounded-2xl border border-line" : "";
   const key = process.env.NEXT_PUBLIC_AMAP_JS_KEY;
@@ -207,7 +246,7 @@ export function TripMap({
         instance = new sdk.Map(container.current, {
           zoom: 12,
           viewMode: "2D",
-          mapStyle: "amap://styles/whitesmoke",
+          mapStyle: `amap://styles/${MAP_STYLE}`,
         });
         instance.add([new sdk.Scale()]);
         instance.on("complete", () => {
@@ -235,19 +274,20 @@ export function TripMap({
     };
   }, [key]);
 
+  // 路线
   useEffect(() => {
     if (!map) {
       return;
     }
     const { instance, sdk } = map;
-    const overlays: unknown[] = [];
-    for (const line of data.lines) {
-      overlays.push(
+    const lines = data.lines.map((line) => ({
+      path: line.path,
+      shapes: [
         new sdk.Polyline({
           path: line.path,
           strokeColor: "#ffffff",
-          strokeWeight: 8,
-          strokeOpacity: 0.9,
+          strokeWeight: cinematic ? 10 : 8,
+          strokeOpacity: 0.95,
           lineJoin: "round",
           lineCap: "round",
           zIndex: 10,
@@ -255,8 +295,8 @@ export function TripMap({
         new sdk.Polyline({
           path: line.path,
           strokeColor: LINE_COLORS[line.mode],
-          strokeWeight: 4.5,
-          strokeOpacity: 0.95,
+          strokeWeight: cinematic ? 6 : 4.5,
+          strokeOpacity: 1,
           strokeStyle: line.mode === "walking" ? "dashed" : "solid",
           strokeDasharray: [8, 6],
           lineJoin: "round",
@@ -264,36 +304,76 @@ export function TripMap({
           showDir: line.mode !== "walking",
           zIndex: 11,
         }),
-      );
+      ],
+    }));
+    const overlays = lines.flatMap((line) => line.shapes);
+    instance.add(overlays);
+    let frame = 0;
+    const total = lines.reduce((sum, line) => sum + line.path.length, 0);
+    if (cinematic && total && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const startedAt = performance.now();
+      const draw = (now: number) => {
+        const progress = Math.min(1, Math.max(0, (now - startedAt) / 1400));
+        let left = Math.ceil(total * progress);
+        for (const line of lines) {
+          const count = Math.min(line.path.length, Math.max(0, left));
+          left -= line.path.length;
+          // 至少两个点才能成线，尚未画到的先收在起点
+          const path =
+            count >= 2 ? line.path.slice(0, count) : [line.path[0], line.path[0]];
+          line.shapes.forEach((shape) => shape.setPath(path));
+        }
+        if (progress < 1) {
+          frame = requestAnimationFrame(draw);
+        }
+      };
+      frame = requestAnimationFrame(draw);
     }
-    for (const point of data.points) {
+    return () => {
+      cancelAnimationFrame(frame);
+      release(instance, overlays);
+    };
+  }, [map, data, cinematic]);
+
+  // 站点
+  useEffect(() => {
+    if (!map) {
+      return;
+    }
+    const { instance, sdk } = map;
+    const overlays = data.points.map((point) => {
+      const active = point.id === activeId;
       const marker = new sdk.Marker({
         position: point.location,
-        content: markerHtml(point, point.id === activeId),
+        content: markerHtml(point, active, cinematic),
         title: point.name,
-        zIndex: point.tone === "candidate" ? 20 : point.id === activeId ? 40 : 30,
+        zIndex: point.tone === "candidate" ? 20 : active ? 40 : 30,
         anchor: "center",
       });
-      if (
-        point.tone !== "candidate" &&
-        point.tone !== "hotel" &&
-        point.tone !== "station"
-      ) {
+      if (point.tone === "sight" || point.tone === "meal") {
         marker.on("click", () => select.current?.(point.id));
       }
-      overlays.push(marker);
-    }
+      return marker;
+    });
     instance.add(overlays);
-    instance.setFitView(null, false, [48, 48, 48, 48]);
-    return () => {
-      // 卸载时地图实例可能已先被销毁，此时无需也无法再移除覆盖物
-      try {
-        instance.remove(overlays);
-      } catch {
-        // ignore
-      }
-    };
-  }, [map, data, activeId]);
+    return () => release(instance, overlays);
+  }, [map, data, activeId, cinematic]);
+
+  // 视野：选中某站时推近，否则显示全部
+  useEffect(() => {
+    if (!map) {
+      return;
+    }
+    const { instance, sdk } = map;
+    const target = data.points.find((point) => point.id === activeId);
+    const padding = cinematic ? [150, 190, inset + 60, 60] : [48, 48, 48, 48];
+    if (target) {
+      const focus = new sdk.Marker({ position: target.location });
+      instance.setFitView([focus], false, padding, 15);
+    } else {
+      instance.setFitView(null, false, padding);
+    }
+  }, [map, data, activeId, cinematic, inset]);
 
   if (failed) {
     return (
@@ -320,7 +400,7 @@ export function TripMap({
           地图加载中…
         </div>
       ) : null}
-      <Legend />
+      {cinematic ? null : <Legend />}
     </div>
   );
 }
@@ -457,7 +537,7 @@ function SchematicMap({
           );
         })}
       </svg>
-      <span className="absolute right-3 top-3 rounded bg-card/90 px-2 py-0.5 text-xs text-ink-faint">
+      <span className="absolute bottom-3 right-3 rounded bg-card/90 px-2 py-0.5 text-xs text-ink-faint">
         路线示意 · 未加载底图
       </span>
     </div>

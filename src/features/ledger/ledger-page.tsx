@@ -149,7 +149,7 @@ function Ledger({ record }: { record: TripRecord & { trip: Trip } }) {
           {request.city}旅行账本
         </h1>
 
-        <div className="mt-6 grid gap-10 lg:grid-cols-[340px_minmax(0,1fr)]">
+        <div className="mt-6 grid gap-10 lg:grid-cols-[320px_minmax(0,1fr)]">
           <div className="space-y-6">
             <section aria-label="花费合计" aria-live="polite">
               <p className="text-sm text-ink-soft">人均已花</p>

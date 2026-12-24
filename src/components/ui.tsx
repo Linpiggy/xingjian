@@ -213,3 +213,15 @@ export function MicButton({
     </button>
   );
 }
+
+/** 标题按标点分组换行，避免把词语从中间断开 */
+export function Phrases({ text }: { text: string }) {
+  return text
+    .split(/(?<=[，。：；、！？])/u)
+    .filter(Boolean)
+    .map((part, index) => (
+      <span key={index} className="inline-block">
+        {part}
+      </span>
+    ));
+}

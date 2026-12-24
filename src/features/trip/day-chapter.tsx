@@ -274,13 +274,24 @@ function StopCard({
       </div>
       <article
         onClick={() => onFocus(id)}
-        className={`my-2 cursor-pointer overflow-hidden rounded-xl border bg-card transition-all duration-200 ${
-          active ? "border-pine shadow-lift" : "border-line hover:border-ink-faint"
+        className={`my-2 cursor-pointer overflow-hidden rounded-2xl border bg-card transition-all duration-200 ${
+          active ? "border-pine shadow-float" : "border-line hover:border-ink-faint"
         }`}
       >
-        <div
-          className={`grid grid-cols-1 ${photo ? "sm:grid-cols-[minmax(0,1fr)_200px]" : ""}`}
-        >
+        <div>
+          {photo ? (
+            <div className="relative h-48 bg-paper-deep sm:h-56">
+              <PlacePhoto
+                src={photo}
+                alt={stop.place.name}
+                onUnavailable={() => setPhotoFailed(true)}
+                className="absolute inset-0 size-full object-cover"
+              />
+              <span className="absolute bottom-1.5 right-2 text-xs text-white/80 drop-shadow">
+                图片：高德地图
+              </span>
+            </div>
+          ) : null}
           <div className="p-4 sm:p-5">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
               <span
@@ -448,19 +459,6 @@ function StopCard({
               })}
             </div>
           </div>
-          {photo ? (
-            <div className="relative h-44 bg-paper-deep sm:h-auto">
-              <PlacePhoto
-                src={photo}
-                alt={stop.place.name}
-                onUnavailable={() => setPhotoFailed(true)}
-                className="absolute inset-0 size-full object-cover"
-              />
-              <span className="absolute bottom-1.5 right-2 text-xs text-white/80 drop-shadow">
-                图片：高德地图
-              </span>
-            </div>
-          ) : null}
         </div>
         {toolbar}
       </article>
@@ -480,6 +478,7 @@ export function DayChapter({
   onExpandMap,
   intercity = null,
   totalDays = 0,
+  inlineMapClass = "",
 }: {
   day: Day;
   citations: Map<string, Citation>;
@@ -493,6 +492,8 @@ export function DayChapter({
   onExpandMap?: (day: number) => void;
   intercity?: Intercity | null;
   totalDays?: number;
+  /** 有常驻大地图时，用它隐藏章节内的小地图 */
+  inlineMapClass?: string;
 }) {
   const busy = editor?.busyDay === day.day;
   // 乘车抵达/离开的那天，起终点是车站而不是住处
@@ -512,7 +513,7 @@ export function DayChapter({
       data-day={day.day}
       className="print-break animate-rise scroll-mt-24 pt-14"
     >
-      <header className="grid grid-cols-[auto_1fr] items-end gap-x-5 border-b border-ink pb-5">
+      <header className="grid grid-cols-[auto_1fr] items-end gap-x-5 border-b-2 border-ink pb-5">
         <span
           className="font-display text-[72px] leading-[0.85] text-pine sm:text-[96px]"
           aria-hidden
@@ -551,7 +552,7 @@ export function DayChapter({
       </div>
 
       {onExpandMap ? (
-        <div className="no-print relative mt-6">
+        <div className={`no-print relative mt-6 ${inlineMapClass}`}>
           <LazyMount
             placeholder={
               <div className="h-[260px] rounded-2xl bg-paper-deep sm:h-[340px]" />

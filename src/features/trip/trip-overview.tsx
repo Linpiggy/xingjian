@@ -43,9 +43,7 @@ export function TripOverview({ trip, request }: { trip: Trip; request: TripReque
 
   return (
     <section id="overview" className="scroll-mt-24">
-      <p className="text-[17px] leading-[1.95] text-ink first-letter:float-left first-letter:mr-2 first-letter:font-display first-letter:text-[3.4rem] first-letter:leading-[0.95] first-letter:text-pine">
-        {trip.overview}
-      </p>
+      <p className="text-[17px] leading-[1.9] text-ink">{trip.overview}</p>
 
       <dl className="mt-8 grid grid-cols-3 divide-x divide-line border-y border-line py-4 text-center">
         <div>

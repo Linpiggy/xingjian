@@ -101,7 +101,7 @@ export function ReviseDock({ record }: { record: TripRecord }) {
   const disabled = mode === "revise" ? revising : asking;
 
   return (
-    <div className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-3 sm:px-6 sm:pb-5">
+    <div className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-3 sm:px-6 sm:pb-5 lg:left-[calc(88px+var(--panel,0px))] lg:px-5">
       <div className="pointer-events-auto mx-auto max-w-3xl rounded-2xl border border-line bg-card/97 p-3 shadow-float backdrop-blur sm:p-4">
         <div className="mb-2 flex items-center justify-between gap-2">
           <div

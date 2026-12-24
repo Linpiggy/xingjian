@@ -1,26 +1,27 @@
 /**
- * 首屏：全幅目的地照片，右侧城市名可切换；照片以擦除方式过渡，并自动轮换，
- * 用户一旦操作或按下暂停就停止。下方可以直接填城市开始规划。
+ * 首屏：桌面端是可以飞入城市的中国地图，下方直接填城市开始规划。
+ * 窄屏或地图不可用时显示目的地照片。
  */
 "use client";
 
-import { ArrowRight, Loader2, Pause, Play } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { AnimatePresence, motion, useScroll, useTransform } from "motion/react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useCallback, useRef, useState, type FormEvent } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { defaultRequest } from "@/features/planner/default-request";
 import { useOpenSample } from "@/features/trip/use-open-sample";
-import { DESTINATIONS } from "@/lib/destinations";
+import { DESTINATIONS, destinationFor } from "@/lib/destinations";
 import { tripRequestSchema, type Traveler } from "@/lib/schema";
 import { useTrips } from "@/store/trips";
+import { HeroMap } from "./hero-map";
 import { useMotionReduced } from "./reveal";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const LINES = ["说出想去的地方，", "功课交给 AI 来做"];
-const INTERVAL = 6500;
-/** 首屏从夜色中的上海开始，其余城市按原顺序轮换 */
+/** 未选城市时的背景照片 */
 const FIRST = Math.max(
   0,
   DESTINATIONS.findIndex((item) => item.city === "上海"),
@@ -49,15 +50,13 @@ export function Hero() {
   const reduced = useMotionReduced();
   const section = useRef<HTMLElement>(null);
   const cityInput = useRef<HTMLInputElement>(null);
-  const [active, setActive] = useState(FIRST);
-  const [playing, setPlaying] = useState(true);
+  const [picked, setPicked] = useState<string | null>(null);
   const [city, setCity] = useState("");
   const [days, setDays] = useState(3);
   const [companion, setCompanion] = useState<Traveler>("couple");
   const [error, setError] = useState<string | null>(null);
   const { open, loading, error: sampleError } = useOpenSample();
-  const rotating = playing && !reduced;
-  const slide = DESTINATIONS[active];
+  const slide = destinationFor(picked ?? "") ?? DESTINATIONS[FIRST];
 
   const { scrollYProgress } = useScroll({
     target: section,
@@ -65,17 +64,11 @@ export function Hero() {
   });
   const drift = useTransform(scrollYProgress, [0, 1], ["0%", reduced ? "0%" : "14%"]);
 
-  useEffect(() => {
-    if (!rotating) {
-      return;
-    }
-    const timer = setInterval(() => {
-      if (!document.hidden) {
-        setActive((index) => (index + 1) % DESTINATIONS.length);
-      }
-    }, INTERVAL);
-    return () => clearInterval(timer);
-  }, [rotating]);
+  const choose = useCallback((name: string) => {
+    setPicked(name);
+    setCity(name);
+    setError(null);
+  }, []);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -119,7 +112,7 @@ export function Hero() {
               src={slide.photo}
               alt=""
               fill
-              priority={active === FIRST}
+              priority={!picked}
               quality={75}
               sizes="100vw"
               className="object-cover"
@@ -127,15 +120,16 @@ export function Hero() {
           </motion.div>
         </AnimatePresence>
       </motion.div>
+      <HeroMap city={picked} onPick={choose} />
       <div
-        className="absolute inset-0 bg-[linear-gradient(to_right,rgb(0_0_0/0.5),transparent_65%),linear-gradient(to_bottom,rgb(0_0_0/0.5),rgb(0_0_0/0.12)_26%,rgb(0_0_0/0.35)_55%,rgb(0_0_0/0.85))]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgb(6_16_24/0.8),rgb(6_16_24/0.4)_38%,transparent_60%),linear-gradient(to_bottom,rgb(6_16_24/0.55),transparent_22%,transparent_52%,rgb(6_16_24/0.92)_92%)]"
         aria-hidden
       />
 
-      <div className="relative mx-auto flex w-full max-w-7xl flex-1 flex-col justify-end px-5 pb-8 pt-28 sm:px-8 sm:pb-10">
+      <div className="pointer-events-none relative mx-auto flex w-full max-w-7xl flex-1 flex-col justify-end px-5 pb-8 pt-28 sm:px-8 sm:pb-10 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_form]:pointer-events-auto">
         <div className="grid grid-cols-1 items-end gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div>
-            <h1 className="font-display text-[clamp(2.5rem,6.6vw,6.25rem)] leading-[1.12]">
+            <h1 className="font-display text-[clamp(2.4rem,5.4vw,5.25rem)] leading-[1.12]">
               {LINES.map((line, index) => (
                 <span key={line} className="block overflow-hidden whitespace-nowrap">
                   <motion.span
@@ -158,51 +152,63 @@ export function Hero() {
             </p>
           </div>
 
-          <div className="flex min-w-0 items-end gap-4 lg:flex-col lg:items-end">
-            <ul className="flex min-w-0 items-baseline overflow-x-auto [scrollbar-width:none] lg:flex-col lg:items-end lg:gap-0">
-              {DESTINATIONS.map((item, index) => (
-                <li key={item.city}>
+          {picked ? (
+            <div
+              key={picked}
+              className="hidden w-[320px] animate-rise overflow-hidden rounded-2xl bg-card text-ink shadow-float lg:block"
+            >
+              {destinationFor(picked) ? (
+                <span className="relative block h-44">
+                  <Image
+                    src={slide.photo}
+                    alt={`${picked}风光`}
+                    fill
+                    sizes="320px"
+                    className="object-cover"
+                  />
+                </span>
+              ) : null}
+              <div className="p-5">
+                <p className="font-display text-3xl">{picked}</p>
+                <p className="mt-1 text-[15px] text-ink-soft">
+                  {destinationFor(picked)?.tagline ?? "已收录当地玩法与美食笔记"}
+                </p>
+                <div className="mt-4 flex items-center justify-between text-[15px]">
+                  <Link
+                    href={`/explore/${encodeURIComponent(picked)}`}
+                    className="font-medium text-pine underline underline-offset-4"
+                  >
+                    怎么玩
+                  </Link>
                   <button
                     type="button"
-                    aria-label={`背景换成${item.city}`}
-                    aria-pressed={index === active}
                     onClick={() => {
-                      setActive(index);
-                      setPlaying(false);
-                      setCity(item.city);
-                      setError(null);
+                      setPicked(null);
+                      setCity("");
                     }}
-                    className={`flex items-baseline gap-3 whitespace-nowrap px-1.5 py-1 sm:px-2 font-display transition-all duration-500 ${
-                      index === active
-                        ? "text-2xl text-white sm:text-3xl lg:text-4xl"
-                        : "text-base text-white/80 sm:text-xl hover:text-white"
-                    }`}
+                    className="text-ink-soft hover:text-ink"
                   >
-                    {index === active ? (
-                      <span className="hidden font-sans text-sm font-normal text-white/90 lg:inline">
-                        {item.tagline}
-                      </span>
-                    ) : null}
-                    {item.city}
+                    回到全国
                   </button>
-                </li>
-              ))}
-            </ul>
-            {reduced ? null : (
-              <button
-                type="button"
-                aria-label={playing ? "暂停轮换背景" : "继续轮换背景"}
-                onClick={() => setPlaying((value) => !value)}
-                className="grid size-9 shrink-0 place-items-center rounded-full border border-white/50 text-white transition-colors hover:bg-white/20"
-              >
-                {playing ? (
-                  <Pause size={14} aria-hidden />
-                ) : (
-                  <Play size={14} aria-hidden />
-                )}
-              </button>
-            )}
-          </div>
+                </div>
+              </div>
+            </div>
+          ) : null}
+          <ul className="flex min-w-0 items-baseline gap-1 overflow-x-auto [scrollbar-width:none] lg:hidden">
+            {DESTINATIONS.map((item) => (
+              <li key={item.city}>
+                <button
+                  type="button"
+                  aria-label={`背景换成${item.city}`}
+                  aria-pressed={item.city === slide.city}
+                  onClick={() => choose(item.city)}
+                  className={`whitespace-nowrap px-1.5 py-1 font-display transition-all duration-500 ${item.city === slide.city ? "text-2xl text-white" : "text-base text-white/80"}`}
+                >
+                  {item.city}
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
 
         <form
@@ -221,7 +227,6 @@ export function Hero() {
               placeholder="例如：杭州"
               aria-invalid={Boolean(error)}
               aria-describedby={error ? "hero-error" : undefined}
-              onFocus={() => setPlaying(false)}
               onChange={(event) => {
                 setCity(event.target.value);
                 setError(null);

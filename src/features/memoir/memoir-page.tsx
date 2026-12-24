@@ -234,7 +234,7 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
           </p>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 gap-12 lg:grid-cols-[360px_minmax(0,1fr)]">
+        <div className="mt-8 grid grid-cols-1 gap-12 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8">
           <section aria-label="素材" className="no-print space-y-5">
             <input
               ref={file}
@@ -349,9 +349,9 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
           </section>
 
           {memoir.text ? (
-            <article aria-label="游记" className="min-w-0 max-w-3xl">
+            <article aria-label="游记" className="@container min-w-0 max-w-3xl">
               <div className="flex items-start justify-between gap-4">
-                <h2 className="font-display text-4xl leading-tight text-ink sm:text-5xl">
+                <h2 className="font-story text-4xl font-bold leading-tight text-ink sm:text-5xl">
                   {memoir.text.title}
                 </h2>
                 <Button
@@ -380,7 +380,7 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
                     aria-label={`第 ${chapter.day} 天正文，可直接修改`}
                     value={chapter.text}
                     onChange={(event) => setChapter(chapter.day, event.target.value)}
-                    className="mt-3 [field-sizing:content] min-h-40 w-full resize-none rounded-md bg-transparent text-[17px] leading-loose text-ink focus:bg-card focus:outline-none"
+                    className="mt-3 [field-sizing:content] min-h-40 w-full resize-none rounded-md bg-transparent font-story text-[18px] leading-loose text-ink focus:bg-card focus:outline-none"
                   />
                   {memoir.photos
                     .filter((photo) => photo.stop?.startsWith(`${chapter.day}-`))

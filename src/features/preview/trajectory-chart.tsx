@@ -108,7 +108,7 @@ export function TrajectoryChart({ forecast }: { forecast: DayForecast }) {
 
   return (
     <figure>
-      <div className="grid grid-cols-[minmax(92px,28%)_minmax(0,1fr)_56px] sm:grid-cols-[200px_minmax(0,1fr)_72px]">
+      <div className="grid grid-cols-[minmax(92px,28%)_minmax(0,1fr)_56px] sm:grid-cols-[140px_minmax(0,1fr)_56px]">
         <ol>
           {rows.map((row, index) => (
             <li

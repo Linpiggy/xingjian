@@ -31,6 +31,7 @@ import {
 } from "@/lib/contingency";
 import type { Leg, Stop, Trip } from "@/lib/schema";
 import { toClock, todayInShanghai, toMinutes } from "@/lib/time";
+import { useStage } from "@/store/stage";
 import { useTrips, type Journey, type TripRecord } from "@/store/trips";
 
 const INCIDENTS: { key: Incident; icon: LucideIcon }[] = [
@@ -104,6 +105,11 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
     const timer = setInterval(() => setRealClock(shanghaiClock()), 15_000);
     return () => clearInterval(timer);
   }, [real]);
+
+  const stopIndex = Math.min(doneCount, day.stops.length - 1);
+  useEffect(() => {
+    useStage.getState().show(day.day, `${day.day}-${stopIndex}`);
+  }, [day.day, stopIndex]);
 
   const clock = real ? realClock : demoClock;
   const now = toMinutes(clock) ?? 0;
@@ -219,10 +225,11 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
   return (
     <>
       <main id="main" className="mx-auto max-w-7xl px-5 pb-24 sm:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-4 sm:flex-nowrap">
           <div>
             <h1 className="font-display text-3xl text-ink">
-              {request.city} · {day.theme}
+              <span className="inline-block">{request.city}</span>{" "}
+              <span className="inline-block">{day.theme}</span>
             </h1>
             <div className="mt-3 flex gap-1.5" role="group" aria-label="选择天数">
               {trip.days.map((item) => (
@@ -242,7 +249,7 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
               ))}
             </div>
           </div>
-          <div className="sm:text-right">
+          <div className="shrink-0 sm:text-right">
             <p className="tabular font-display text-4xl text-ink" data-testid="clock">
               {clock}
             </p>
@@ -265,7 +272,7 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
           />
         )}
 
-        <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="mt-6 grid gap-8 ">
           <div className="min-w-0 space-y-6">
             {current ? (
               <section
