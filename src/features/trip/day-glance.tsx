@@ -1,6 +1,7 @@
 /** 随读卡片里的站点表：看全程时列出每天的主题，看某一天时列出当天各站 */
 "use client";
 
+import { dayColor } from "@/features/map/map-data";
 import { shortPlace } from "@/lib/format";
 import type { Trip } from "@/lib/schema";
 
@@ -30,9 +31,16 @@ export function DayGlance({
             <button
               type="button"
               onClick={() => onDay(item.day)}
-              className={`${ROW} grid-cols-[52px_minmax(0,1fr)_auto] hover:bg-paper-deep`}
+              className={`${ROW} grid-cols-[72px_minmax(0,1fr)_auto] hover:bg-paper-deep`}
             >
-              <span className="text-ink-soft">第 {item.day} 天</span>
+              <span className="flex items-center gap-2 text-ink-soft">
+                <span
+                  className="size-2.5 rounded-full"
+                  style={{ background: dayColor(item.day) }}
+                  aria-hidden
+                />
+                第 {item.day} 天
+              </span>
               <span className="truncate text-ink">{item.theme}</span>
               <span className="tabular text-xs text-ink-soft">
                 {item.stops.length} 站

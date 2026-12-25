@@ -159,7 +159,8 @@ export function simulateDay(
   trip: TripFrame,
   request: TripRequest,
   condition: Condition = "auto",
-  { runs = RUNS, traced = true } = {},
+  /** startAt：计划比默认更早出门时，从几点（分钟）开始 */
+  { runs = RUNS, traced = true, startAt = Infinity } = {},
 ): DayForecast {
   const { stops, legs, startLeg = day.startLeg, endLeg = day.endLeg } = route;
   const parents = condition === "parents" ? ASSUMPTIONS.parents : null;
@@ -177,7 +178,7 @@ export function simulateDay(
   const arrivalText = day.day === 1 ? (outbound?.arrive ?? request.arrivalTime) : null;
   const arrival = arrivalText ? toMinutes(arrivalText) : null;
   const settle = outbound && trip.intercity?.arrivalStation ? 20 : 60;
-  const dayStart = toMinutes(DAY_START[request.pace]) ?? 540;
+  const dayStart = Math.min(toMinutes(DAY_START[request.pace]) ?? 540, startAt);
   const base = arrival === null ? dayStart : Math.max(dayStart, arrival + settle);
 
   const departText = isLast

@@ -20,6 +20,10 @@ export const INCIDENT_TEXT: Record<Incident, string> = {
   tired: "走不动了",
 };
 
+/** 户外站点最少停留；室内场馆待得太短等于没去 */
+const SHORT_STAY_MIN = 30;
+const INDOOR_STAY_MIN = 60;
+
 /** 去掉一站的理由，按同行人说 */
 const LIGHTER: Partial<Record<TripRequest["travelerType"], string>> = {
   elderly: "少走一站，爸妈能多歇会儿。",
@@ -59,27 +63,25 @@ function sameVenue(a: Place, b: Place): boolean {
   );
 }
 
-/** 距离近且评分高的候选；已经用过的地点不重复 */
-function nearest(
+/** 距离近且评分高的候选，最合适的在前；已经用过的地点不重复 */
+function nearby(
   stop: Stop,
   candidates: Place[],
   used: Map<string, Place>,
   accept: (place: Place) => boolean,
-): Place | null {
+): Place[] {
   const cost = (place: Place) =>
     distanceMeters(stop.place.location, place.location) - (place.rating ?? 3.5) * 800;
-  return (
-    candidates
-      .filter(
-        (place) =>
-          !used.has(place.id) &&
-          ![...used.values()].some((other) => sameVenue(place, other)) &&
-          !NOT_VISITABLE.test(`${place.name}${place.type ?? ""}`) &&
-          accept(place) &&
-          distanceMeters(stop.place.location, place.location) < 15_000,
-      )
-      .sort((a, b) => cost(a) - cost(b))[0] ?? null
-  );
+  return candidates
+    .filter(
+      (place) =>
+        !used.has(place.id) &&
+        ![...used.values()].some((other) => sameVenue(place, other)) &&
+        !NOT_VISITABLE.test(`${place.name}${place.type ?? ""}`) &&
+        accept(place) &&
+        distanceMeters(stop.place.location, place.location) < 15_000,
+    )
+    .sort((a, b) => cost(a) - cost(b));
 }
 
 /** 用已有路线（缺的按距离估算）快速推演剩余行程 */
@@ -186,36 +188,63 @@ export function planRemedies(input: {
 
   if (incident === "rain") {
     const outdoor = optional.filter(({ stop }) => !isIndoor(stop.place));
-    const names: string[] = [];
-    const swapped = rest.map((stop, index) => {
-      if (!outdoor.some((item) => item.index === index)) {
-        return stop;
+    // 逐站换成那个时刻还开着的室内场馆；找不到就去掉这一站，不冒雨也不白跑
+    const problems = (stops: Stop[]) =>
+      estimateRest(trip, request, day, [...done, ...stops], doneCount, now).conflicts
+        .length;
+    let indoor = rest;
+    const swaps: string[] = [];
+    const dropped: string[] = [];
+    for (const { stop } of outdoor) {
+      const at = indoor.indexOf(stop);
+      const without = indoor.toSpliced(at, 1);
+      const limit = without.length ? problems(without) : 0;
+      const swap = nearby(stop, trip.candidates, used, isIndoor)
+        .slice(0, 6)
+        .map((place) => ({
+          ...replacementStop(stop, place, "因下雨改去的室内"),
+          durationMin: Math.max(INDOOR_STAY_MIN, stop.durationMin),
+        }))
+        .find((item) => problems(indoor.with(at, item)) <= limit);
+      if (swap) {
+        used.set(swap.place.id, swap.place);
+        swaps.push(`${shortPlace(stop.place.name)} → ${shortPlace(swap.place.name)}`);
+        indoor = indoor.with(at, swap);
+      } else if (without.length) {
+        dropped.push(shortPlace(stop.place.name));
+        indoor = without;
       }
-      const place = nearest(stop, trip.candidates, used, isIndoor);
-      if (!place) {
-        return stop;
-      }
-      used.set(place.id, place);
-      names.push(`${shortPlace(stop.place.name)} → ${shortPlace(place.name)}`);
-      return replacementStop(stop, place, "因下雨改去的室内");
-    });
-    if (names.length) {
-      add("indoor", "户外换成附近室内", names.join("；"), swapped);
     }
-    if (outdoor.length) {
+    if (swaps.length) {
+      add(
+        "indoor",
+        "户外换成附近室内",
+        [...swaps, dropped.length ? `去掉${dropped.join("、")}` : ""]
+          .filter(Boolean)
+          .join("；"),
+        indoor,
+      );
+    }
+    const long = outdoor.filter(({ stop }) => stop.durationMin > SHORT_STAY_MIN);
+    if (long.length) {
       add(
         "shorten",
         "户外站点缩短一半",
-        outdoor.map(({ stop }) => shortPlace(stop.place.name)).join("、"),
+        long.map(({ stop }) => shortPlace(stop.place.name)).join("、"),
         rest.map((stop, index) =>
-          outdoor.some((item) => item.index === index)
+          long.some((item) => item.index === index)
             ? {
                 ...stop,
-                durationMin: Math.max(30, Math.round(stop.durationMin / 10) * 5),
+                durationMin: Math.max(
+                  SHORT_STAY_MIN,
+                  Math.round(stop.durationMin / 10) * 5,
+                ),
               }
             : stop,
         ),
       );
+    }
+    if (outdoor.length) {
       const kept = rest.filter(
         (_, index) => !outdoor.some((item) => item.index === index),
       );
@@ -228,7 +257,7 @@ export function planRemedies(input: {
 
   if (incident === "closed") {
     const [next, ...others] = rest;
-    const same = nearest(
+    const [same] = nearby(
       next,
       trip.candidates,
       used,

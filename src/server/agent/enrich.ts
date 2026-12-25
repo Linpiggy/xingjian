@@ -28,7 +28,7 @@ import type { AgentSession, DayDraft } from "./session";
 
 const WALK_LIMIT_METERS = 1300;
 
-function computeLeg(session: AgentSession, from: Place, to: Place): Promise<Leg> {
+export function computeLeg(session: AgentSession, from: Place, to: Place): Promise<Leg> {
   const key = `${from.id}>${to.id}`;
   const cached = session.legs.get(key);
   if (cached) {

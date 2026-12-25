@@ -34,7 +34,7 @@ export function createPin(point: MapPoint, size: PinSize, order: number): HTMLEl
     };
     body.append(image);
   }
-  if (point.label) {
+  if (point.label && size !== "mini") {
     const badge = document.createElement("span");
     badge.className = "pin-badge";
     badge.textContent = point.label;

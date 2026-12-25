@@ -103,6 +103,23 @@ describe("旅途突发应对", () => {
     }
   });
 
+  it("下雨时只换成到时还开着的室内场馆", () => {
+    const swapped = (hours: string) => {
+      const changed = structuredClone(trip);
+      changed.candidates.push({
+        ...lastDay.stops[0].place,
+        id: "museum",
+        name: "城市博物馆",
+        openTime: hours,
+      });
+      return planRemedies({ ...base, trip: changed, incident: "rain" }).some(
+        (item) => item.id === "indoor",
+      );
+    };
+    expect(swapped("09:00-21:00")).toBe(true);
+    expect(swapped("09:00-11:00")).toBe(false);
+  });
+
   it("锁定的站点不会被放弃或压缩", () => {
     const day = structuredClone(lastDay);
     day.stops.forEach((stop) => (stop.locked = true));

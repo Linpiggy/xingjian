@@ -242,6 +242,12 @@
     height: 10px;
     opacity: 0.7;
   }
+  /* 小卡片里已排进行程的站点；候选没有名称 */
+  .pin[data-size="mini"]:has(.pin-label) .pin-body {
+    width: 13px;
+    height: 13px;
+    opacity: 1;
+  }
   .pin[data-size="photo"] .pin-body {
     width: 50px;
     height: 50px;
@@ -338,7 +344,7 @@
     transform: translateY(-50%);
     text-align: right;
   }
-  .pin[data-side="none"] .pin-label {
+  .pin[data-side="none"]:not(:hover) .pin-label {
     opacity: 0;
   }
   .pin[data-size="card"] .pin-body {

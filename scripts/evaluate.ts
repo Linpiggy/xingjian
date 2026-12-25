@@ -8,9 +8,12 @@
  * 再放进同一个预演模拟器。不使用 Agent 自己报告的结果，也不考虑住处接驳，三组口径一致。
  *
  * 运行：npm run evaluate（读取 .env.local，会真实调用模型与高德接口，约 30 分钟）
- * 已完成的用例会缓存，中断后可继续；加 --fresh 重新开始。
+ * 每份行程和高德的返回都会存下来，中断后可继续，重新打分不再消耗额度；加 --fresh 重新开始。
+ * 改了核对规则后用 --rescore，只给已有的行程重新打分。
+ * 高德的搜索额度较少，--searches=350 表示最多发起 350 次搜索，到了就停。
  * 输出：docs/evaluation.md 与 src/data/evaluation.json
  */
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { distanceMeters } from "@/lib/geo";
 import { openWindows, windowAt } from "@/lib/opening";
@@ -18,7 +21,7 @@ import { tripRequestSchema, type Place, type Trip, type TripRequest } from "@/li
 import { requiredMeals } from "@/lib/schedule";
 import { PASS_RATE, simulateDay } from "@/lib/simulate";
 import { addDays, formatDateLabel, toMinutes } from "@/lib/time";
-import { buildDay } from "@/server/agent/enrich";
+import { buildDay, computeLeg } from "@/server/agent/enrich";
 import { runAgent } from "@/server/agent/run-agent";
 import { AppError } from "@/server/errors";
 import { AgentSession } from "@/server/agent/session";
@@ -46,6 +49,12 @@ interface Metrics {
   seconds: number;
 }
 
+/** 一组交出的行程；days 为 null 表示没有交付 */
+interface Plan {
+  days: PlanStop[][] | null;
+  seconds: number;
+}
+
 const GROUPS = [
   { key: "baseline", name: "直接问大模型" },
   { key: "ablation", name: "Agent，关闭预演闭环" },
@@ -64,6 +73,11 @@ const CHECKS = [
 const CACHE = "node_modules/.cache/xingjian-evaluation";
 /** 午餐、晚餐开始的合理时段（分钟） */
 const MEAL_HOURS = { lunch: [630, 870], dinner: [990, 1290] } as const;
+const isMeal = (meal: keyof typeof MEAL_HOURS, start: number) =>
+  start >= MEAL_HOURS[meal][0] && start <= MEAL_HOURS[meal][1];
+/** 按开始时刻判断是哪一餐；早餐和下午茶不必等正餐开餐 */
+const mealAt = (start: number) =>
+  isMeal("lunch", start) ? "lunch" : isMeal("dinner", start) ? "dinner" : "snack";
 
 const CASES: { label: string; request: Partial<TripRequest> }[] = [
   {
@@ -218,8 +232,8 @@ async function askModel(request: TripRequest): Promise<PlanStop[][]> {
           `节奏：${request.pace}`,
           `兴趣：${request.interests.join("、") || "综合"}`,
           `必去：${request.mustSee || "无"}`,
-          `第一天抵达：${request.arrivalTime ?? "不限"}`,
-          `最后一天返程：${request.departureTime ?? "不限"}`,
+          `第一天抵达：${request.arrivalTime ? `${request.arrivalTime} 到站` : "不限"}`,
+          `最后一天返程：${request.departureTime ? `${request.departureTime} 发车` : "不限"}`,
         ].join("；"),
       },
     ],
@@ -255,6 +269,9 @@ async function askAgent(request: TripRequest, rehearse: boolean): Promise<PlanSt
   );
 }
 
+/** 有的方案会把车站也写成一站 */
+const isStation = (place: Place) => /火车站|机场|汽车站/.test(place.type ?? "");
+
 const normalize = (name: string) => name.replace(/[（(].*?[）)]/g, "").replace(/\s/g, "");
 
 async function findPlace(
@@ -262,7 +279,7 @@ async function findPlace(
   city: string,
   name: string,
 ): Promise<Place | null> {
-  const results = await amap.searchText(city, name, 5).catch(() => []);
+  const results = await amap.searchText(city, name).catch(() => []);
   const exact = results.find((place) => place.name === name);
   const target = normalize(name);
   return (
@@ -302,9 +319,8 @@ async function measure(
       request.arrivalTime,
       request.departureTime,
     )) {
-      const [from, to] = MEAL_HOURS[meal];
       metrics.meals[1] += 1;
-      if (eaten.some((time) => time >= from && time <= to)) {
+      if (eaten.some((time) => isMeal(meal, time))) {
         metrics.meals[0] += 1;
       }
     }
@@ -350,6 +366,13 @@ async function measure(
       const place = places[i];
       return place ? [{ stop, place }] : [];
     });
+    // 开头的到达站不算游览；结尾的出发站是终点，按去车站的真实路程计算
+    if (index === 0 && found[0] && isStation(found[0].place)) {
+      found.shift();
+    }
+    const last = found.at(-1);
+    const station =
+      index === days.length - 1 && last && isStation(last.place) ? found.pop()! : null;
     if (!found.length) {
       metrics.success = 0;
       continue;
@@ -362,8 +385,7 @@ async function measure(
       stops: found.map(({ stop, place }) => ({
         placeId: place.id,
         kind: stop.kind === "meal" ? "meal" : "sight",
-        mealType:
-          stop.kind === "meal" ? (startOf(stop) < 900 ? "lunch" : "dinner") : null,
+        mealType: stop.kind === "meal" ? mealAt(startOf(stop)) : null,
         durationMin: Math.max(15, endOf(stop) - startOf(stop)),
         title: "",
         description: "",
@@ -376,10 +398,20 @@ async function measure(
       })),
     });
     metrics.success *= simulateDay(
-      day,
-      day,
+      {
+        ...day,
+        stops: day.stops.map((stop, i) => ({ ...stop, start: found[i].stop.start })),
+      },
+      station
+        ? {
+            ...day,
+            endLeg: await computeLeg(session, found.at(-1)!.place, station.place),
+          }
+        : day,
       { days: { length: request.days }, intercity: null, hotel: null },
       request,
+      "auto",
+      { startAt: startOf(found[0].stop) },
     ).success;
   }
   return metrics;
@@ -395,29 +427,69 @@ const FAILED = (seconds: number): Metrics => ({
   seconds,
 });
 
-async function runCase(
-  amap: AmapClient,
-  request: TripRequest,
-): Promise<Record<GroupKey, Metrics>> {
-  const run = async (plan: () => Promise<PlanStop[][]>) => {
-    const startedAt = Date.now();
-    const seconds = () => (Date.now() - startedAt) / 1000;
-    try {
-      const days = await plan();
-      return await measure(amap, request, days, seconds());
-    } catch (error) {
-      // 欠费、限流、断网不是方案的失败：中止评测，不计分也不覆盖已有报告，恢复后可续跑
-      if (error instanceof AppError && error.code !== "ai_invalid") {
-        throw error;
-      }
-      console.error("  未交付：", error instanceof Error ? error.message : error);
-      return FAILED(seconds());
+const PLANNERS: Record<GroupKey, (request: TripRequest) => Promise<PlanStop[][]>> = {
+  baseline: (request) => askModel(request).catch(() => askModel(request)),
+  ablation: (request) => askAgent(request, false),
+  agent: (request) => askAgent(request, true),
+};
+
+async function makePlan(group: GroupKey, request: TripRequest): Promise<Plan> {
+  const startedAt = Date.now();
+  const seconds = () => (Date.now() - startedAt) / 1000;
+  calls.timed = true;
+  try {
+    return { days: await PLANNERS[group](request), seconds: seconds() };
+  } catch (error) {
+    // 欠费、限流、断网不是方案的失败：中止评测，不计分也不覆盖已有报告，恢复后可续跑
+    if (error instanceof AppError && error.code !== "ai_invalid") {
+      throw error;
     }
-  };
-  return {
-    baseline: await run(() => askModel(request).catch(() => askModel(request))),
-    ablation: await run(() => askAgent(request, false)),
-    agent: await run(() => askAgent(request, true)),
+    console.error("  未交付：", error instanceof Error ? error.message : error);
+    return { days: null, seconds: seconds() };
+  } finally {
+    calls.timed = false;
+  }
+}
+
+/**
+ * 相同的高德查询只发一次：三组会搜到许多相同的地点，重新打分也不必再问。
+ * 规划时命中也按原来的耗时返回，不影响各组用时的比较。
+ */
+const calls = { searches: 0, others: 0, timed: false };
+function saveAmapCalls(budget: number) {
+  const send = globalThis.fetch;
+  mkdirSync(`${CACHE}/amap`, { recursive: true });
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    if (url.hostname !== "restapi.amap.com") {
+      return send(input, init);
+    }
+    const search = url.pathname.startsWith("/v5/place");
+    const known = new URL(url);
+    known.searchParams.delete("key");
+    const file = `${CACHE}/amap/${createHash("sha1").update(known.href).digest("hex")}.json`;
+    if (existsSync(file)) {
+      const saved = JSON.parse(readFileSync(file, "utf8")) as {
+        ms: number;
+        body: string;
+      };
+      if (calls.timed) {
+        await new Promise((resolve) => setTimeout(resolve, saved.ms));
+      }
+      return new Response(saved.body);
+    }
+    if (search && calls.searches >= budget) {
+      console.error(`已用满 ${budget} 次搜索，先停在这里；再次运行会接着做`);
+      process.exit(1);
+    }
+    calls[search ? "searches" : "others"] += 1;
+    const startedAt = Date.now();
+    const response = await send(input, init);
+    const body = await response.text();
+    if (response.ok && (JSON.parse(body) as { status?: string }).status === "1") {
+      writeFileSync(file, JSON.stringify({ ms: Date.now() - startedAt, body }));
+    }
+    return new Response(body, { status: response.status });
   };
 }
 
@@ -448,17 +520,40 @@ async function main() {
   if (process.argv.includes("--fresh")) {
     rmSync(CACHE, { recursive: true, force: true });
   }
-  mkdirSync(CACHE, { recursive: true });
+  const budget = process.argv.find((item) => item.startsWith("--searches="));
+  saveAmapCalls(budget ? Number(budget.split("=")[1]) : Infinity);
   const amap = amapFromEnv();
   const results: { label: string; metrics: Record<GroupKey, Metrics> }[] = [];
   for (const [index, item] of CASES.entries()) {
     const file = `${CACHE}/${index}.json`;
-    if (!existsSync(file)) {
-      console.error(`== ${item.label}`);
-      const metrics = await runCase(amap, buildRequest(item.request));
-      writeFileSync(file, JSON.stringify(metrics));
+    const saved = (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {}) as {
+      request?: TripRequest;
+      plans?: Partial<Record<GroupKey, Plan>>;
+      metrics?: Partial<Record<GroupKey, Metrics>>;
+    };
+    const request = (saved.request ??= buildRequest(item.request));
+    const plans = (saved.plans ??= {});
+    const metrics = (saved.metrics ??= {}) as Record<GroupKey, Metrics>;
+    if (process.argv.includes("--rescore")) {
+      for (const { key } of GROUPS) {
+        if (plans[key]) {
+          delete saved.metrics[key];
+        }
+      }
     }
-    const metrics = JSON.parse(readFileSync(file, "utf8")) as Record<GroupKey, Metrics>;
+    for (const { key, name } of GROUPS) {
+      if (metrics[key]) {
+        continue;
+      }
+      console.error(`== ${item.label}：${name}`);
+      const plan = (plans[key] ??= await makePlan(key, request));
+      writeFileSync(file, JSON.stringify(saved));
+      metrics[key] = plan.days
+        ? await measure(amap, request, plan.days, plan.seconds)
+        : FAILED(plan.seconds);
+      writeFileSync(file, JSON.stringify(saved));
+      console.error(`   累计 ${calls.searches} 次搜索，${calls.others} 次其他查询`);
+    }
     results.push({ label: item.label, metrics });
     console.error(
       `${item.label}：${GROUPS.map(({ key, name }) => `${name} ${rate(metrics[key].success)} ${Math.round(metrics[key].seconds)}s`).join(" | ")}`,
@@ -546,8 +641,8 @@ async function main() {
     "- **地点可核实**：名称能否在该城市的高德检索结果中找到。找不到的地点不参与其余各项。",
     "- **路上时间不够**：相邻两站预留的时间少于真实路线耗时（1.3 公里内按步行，其余按驾车）。",
     "- **关门或闭馆**：按行程日期判断，当天不开放、早于开门到达或超过关门 10 分钟以上仍未离开。只统计高德写明了营业时间的地点。",
-    "- **正餐有着落**：按抵达和返程时间，当天应该吃的午餐（10:30–14:30 开始）和晚餐（16:30–21:30 开始）是否安排了。",
-    "- 三组都不计住处接驳。用例数量有限，模型输出有随机性，结果说明方法差异，不代表统计显著性。",
+    "- **正餐有着落**：按抵达和返程时间，当天应该吃的午餐（10:30–14:30 开始）和晚餐（16:30–21:30 开始）是否安排了。其他时段的早餐、下午茶不算正餐，模拟时也不要求等到饭点。",
+    "- 计划比默认时间更早出门的，从计划的时刻开始模拟；把车站写成最后一站的，按去车站的真实路程计算，其余按 60 分钟估计。三组都不计住处接驳。用例数量有限，模型输出有随机性，结果说明方法差异，不代表统计显著性。",
     "",
   ].join("\n");
   writeFileSync("docs/evaluation.md", doc, "utf8");

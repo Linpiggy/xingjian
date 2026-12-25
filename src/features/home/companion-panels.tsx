@@ -21,6 +21,7 @@ const INCIDENT_ICON = {
 const STATE = {
   done: { label: "已走完", style: "bg-pine text-on-pine" },
   keep: { label: "照原计划", style: "bg-card text-ink" },
+  short: { label: "缩短", style: "bg-amber-soft text-amber" },
   new: { label: "新换", style: "bg-sky text-white" },
   drop: { label: "去掉", style: "bg-clay text-white" },
 };

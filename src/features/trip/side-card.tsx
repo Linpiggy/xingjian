@@ -8,7 +8,7 @@ import { useHydrated } from "@/store/use-hydrated";
 import { useLayout } from "@/store/layout";
 
 /** 右上角有“展开地图”按钮，路线从它下方开始 */
-const INSET: Inset = [66, 40, 44, 44];
+const INSET: Inset = [62, 44, 36, 36];
 
 export function SideCard({
   title,

@@ -41,14 +41,15 @@ export function RunPanel({ run }: { run: ShowcaseData["run"] }) {
         </dl>
         <ul className="mt-8 space-y-3 border-t border-line-soft pt-6 text-sm">
           {run.reviews.map(({ day, rates }) => (
-            <li key={day} className="flex items-center gap-2.5">
+            <li
+              key={day}
+              className="flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap"
+            >
               <span className="text-ink">第 {day} 天</span>
               {rates.map((rate, index) => (
                 <CheckBadge key={index} check={rate} />
               ))}
-              <span className="text-ink-soft">
-                {rates.length > 1 ? "退回后改通" : "一次通过"}
-              </span>
+              {rates.length > 1 ? null : <span className="text-ink-soft">一次通过</span>}
             </li>
           ))}
         </ul>

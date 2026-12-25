@@ -230,7 +230,7 @@ function InsightView({
             >
               <Sparkle size={13} aria-hidden />去{item.city}
               <span
-                className={`hidden text-xs sm:inline ${applied === item.city ? "text-white/80" : "text-ink-faint"}`}
+                className={`hidden text-xs sm:inline ${applied === item.city ? "text-pine-deep" : "text-ink-faint"}`}
               >
                 {item.reason}
               </span>

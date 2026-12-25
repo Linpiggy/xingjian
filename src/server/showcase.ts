@@ -79,7 +79,9 @@ function build() {
       return [];
     }
     const kept = new Set(remedy.stops.map((stop) => stop.place.id));
-    const planned = new Set(liveDay.stops.map((stop) => stop.place.id));
+    const planned = new Map(
+      liveDay.stops.map((stop) => [stop.place.id, stop.durationMin]),
+    );
     return [
       {
         key: incident,
@@ -93,9 +95,11 @@ function build() {
             state:
               index < doneCount
                 ? ("done" as const)
-                : planned.has(stop.place.id)
-                  ? ("keep" as const)
-                  : ("new" as const),
+                : !planned.has(stop.place.id)
+                  ? ("new" as const)
+                  : stop.durationMin < (planned.get(stop.place.id) ?? 0)
+                    ? ("short" as const)
+                    : ("keep" as const),
           })),
           ...liveDay.stops
             .filter((stop) => !kept.has(stop.place.id))

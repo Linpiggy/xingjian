@@ -46,7 +46,7 @@ export interface MapTarget {
 const COUNTRY = { zoom: 4.3, center: [104.5, 35.5] as Coordinate };
 const CITY_ZOOM = 11.6;
 const PLAIN_INSET: Inset = [48, 48, 48, 48];
-/** 宽度够大才用照片标记与倾斜视角，小卡片里只画编号 */
+/** 宽度够大才用照片标记与倾斜视角；小卡片里只画编号，站名看旁边的列表 */
 const RICH_WIDTH = 520;
 /** 一屏里最多几张候选照片，其余画成小圆点 */
 const CANDIDATE_PHOTOS = 16;
@@ -123,6 +123,7 @@ export function TripMap({
     };
   }, [failed]);
   const rich = cinematic && size[0] >= RICH_WIDTH;
+  const compact = cinematic && !rich;
 
   // 用 layout effect：离开页面时要赶在容器移除之前销毁，否则 SDK 的动画帧会拿到 0×0 的容器而报错
   useLayoutEffect(() => {
@@ -265,7 +266,7 @@ export function TripMap({
       seen.add(point.id);
       const active = point.id === activeId;
       const candidate = point.tone === "candidate";
-      let look: PinSize = candidate ? "mini" : "dot";
+      let look: PinSize = candidate || (compact && days.length > 1) ? "mini" : "dot";
       if (rich && active && point.photo) {
         look = "card";
       } else if (rich && point.photo && days.length < 2) {
@@ -325,7 +326,7 @@ export function TripMap({
 
     // 挨得太近时，后面的照片缩成圆点，名称放不下就收起
     const declutter = () =>
-      quietly(() => container.current && arrange(stage, container.current));
+      quietly(() => container.current && arrange(stage, container.current, compact));
     declutter();
     const later = setTimeout(declutter, 900);
     instance.on("zoomend", declutter);
@@ -337,15 +338,14 @@ export function TripMap({
         instance.off("moveend", declutter);
       });
     };
-  }, [stage, data, activeId, rich, days.length]);
+  }, [stage, data, activeId, rich, compact, days.length]);
 
   // 视野：选中某站时推近，否则收进全部站点；小卡片里始终显示整天，选中项只加重标记
   const moved = useRef(false);
   const fitted = useRef<[number, number] | null>(null);
-  const focus =
-    cinematic && !rich
-      ? null
-      : (data.points.find((point) => point.id === activeId) ?? null);
+  const focus = compact
+    ? null
+    : (data.points.find((point) => point.id === activeId) ?? null);
   useEffect(() => {
     if (!stage) {
       return;
@@ -473,8 +473,12 @@ const SIDES = ["below", "right", "left", "above"] as const;
 const overlaps = (a: Box, b: Box) =>
   a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
-/** 挨得太近的照片缩成编号圆点；名称依次尝试下、右、左、上，都放不下就收起 */
-function arrange({ instance, pins }: Stage, { clientWidth, clientHeight }: HTMLElement) {
+/** 挨得太近的照片缩成编号圆点；名称依次尝试下、右、左、上，都放不下就收起，悬停时再显示 */
+function arrange(
+  { instance, pins }: Stage,
+  { clientWidth, clientHeight }: HTMLElement,
+  compact: boolean,
+) {
   const ordered = [...pins.values()]
     .map((pin) => {
       const pixel = instance.lngLatToContainer(pin.point.location);
@@ -518,8 +522,13 @@ function arrange({ instance, pins }: Stage, { clientWidth, clientHeight }: HTMLE
       left: { left: x - gap - w, right: x - gap, top: y - h / 2, bottom: y + h / 2 },
       above: { left: x - w / 2, right: x + w / 2, top: y - gap - h, bottom: y - gap },
     };
-    const side =
-      pin.size === "card"
+    const named =
+      !compact ||
+      pin.point.tone === "station" ||
+      (pin.size === "dot" && pin.element.dataset.active === "true");
+    const side = !named
+      ? undefined
+      : pin.size === "card"
         ? "below"
         : SIDES.find((option) => {
             const box = boxes[option];
