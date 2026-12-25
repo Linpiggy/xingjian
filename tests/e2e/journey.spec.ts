@@ -29,16 +29,18 @@ test.describe("预演、旅途与观测台", () => {
     await mockReschedule(page, seen);
     await openTrip(page);
     await page.getByRole("link", { name: "预演" }).click();
+    // 数字随动画变化，最终值写在 data-final 上
     const rate = page.getByTestId("success-rate");
+    const final = async () => parseInt((await rate.getAttribute("data-final")) ?? "0");
     await expect(rate).toBeVisible();
-    const before = parseInt((await rate.textContent()) ?? "0");
+    const before = await final();
     expect(before).toBeLessThan(90);
     await page.getByRole("button", { name: "一键加固" }).click();
     await expect(page.getByLabel("加固结果")).toBeVisible();
-    expect(parseInt((await rate.textContent()) ?? "0")).toBeGreaterThan(before);
+    await expect.poll(final).toBeGreaterThan(before);
     expect(seen.length).toBeGreaterThan(0);
     await page.getByRole("button", { name: "撤销加固" }).click();
-    await expect(rate).toHaveText(`${before}%`);
+    await expect(rate).toHaveAttribute("data-final", `${before}%`);
   });
 
   test("旅途：到站、离站、突发重排与撤销，刷新后进度仍在", async ({ page }) => {

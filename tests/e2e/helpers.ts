@@ -18,7 +18,7 @@ export async function settleAt(page: Page, path: string, selector: string) {
 /** 放入一份自己的行程（今天出发）并打开手册，返回它的地址 */
 export async function openTrip(page: Page): Promise<string> {
   const { request, trip } = JSON.parse(
-    readFileSync("src/data/samples/hangzhou.json", "utf8"),
+    readFileSync("tests/fixtures/risky-trip.json", "utf8"),
   );
   const today = todayInShanghai();
   request.startDate = today;

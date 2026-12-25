@@ -140,3 +140,11 @@ export function tripToMarkdown(trip: Trip, request: TripRequest): string {
 /** 只有全部成功才显示 100%，避免四舍五入夸大结果 */
 export const percent = (value: number) =>
   `${value < 1 ? Math.min(99, Math.round(value * 100)) : 100}%`;
+
+/** 地点简称：去掉分店等括号内容，“景区-景点”只取后半，过长时截断 */
+export function shortPlace(name: string, limit = 14): string {
+  const base = name.replace(/[（(].*$/u, "").trim() || name;
+  const tail = base.split(/[-—]/u).at(-1)?.trim() ?? "";
+  const text = tail.length >= 2 ? tail : base;
+  return text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
+}

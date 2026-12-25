@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AgentEvent, Place, Trip, TripRequest } from "@/lib/schema";
 import { computeBudget } from "@/server/agent/enrich";
 import { AgentSession } from "@/server/agent/session";
+import { relabelMeals } from "@/server/agent/enrich";
 import { tools, toolSpecs } from "@/server/agent/tools";
 import { executeTool } from "@/server/agent/run-agent";
 import { AmapClient, type RouteResult } from "@/server/providers/amap";
@@ -244,7 +245,7 @@ describe("agent tools", () => {
   it("relabels a lunch that starts after 15:00 as an afternoon snack", async () => {
     const { s } = session();
     const longSight = { ...stop("s1", "sight"), durationMin: 360 };
-    await tools.save_day_plan.run(
+    const outcome = await tools.save_day_plan.run(
       tools.save_day_plan.schema.parse({
         day: 1,
         theme: "长线",
@@ -253,7 +254,9 @@ describe("agent tools", () => {
       }),
       s,
     );
-    const lunch = s.days.get(1)!.stops[1];
+    // 规划途中仍按午餐处理：太晚会被退回，交付时才改标
+    expect(outcome.check?.issues.join()).toContain("才吃上");
+    const lunch = relabelMeals(s.days.get(1)!).stops[1];
     expect(lunch.mealType).toBe("snack");
     expect(lunch.warnings.join()).toContain("下午点心");
   });

@@ -70,7 +70,7 @@ test.describe("账本、回忆录与目的地", () => {
     await page.getByLabel("添加旅行照片").setInputFiles(PHOTO);
     await expect(page.getByLabel("照片 1 的图说")).toHaveValue("湖心小岛");
     await expect(page.getByRole("button", { name: /照片 1 的拍摄地点/ })).toHaveText(
-      "第 1 天 灵隐寺",
+      "灵隐寺（第 1 天）",
     );
     await page.getByRole("button", { name: "写成游记" }).click();
     await expect(page.getByRole("heading", { name: "两天杭州" })).toBeVisible();

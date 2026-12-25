@@ -106,9 +106,9 @@ export function labelOf(call: ToolCall, session: AgentSession): string {
       );
     }
   } catch {
-    // 参数不完整时退回工具名
+    // 参数不是合法 JSON，与校验不通过同样处理
   }
-  return call.name;
+  return "参数有误，重新提交";
 }
 
 export async function runAgent(

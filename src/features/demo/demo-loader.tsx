@@ -4,14 +4,25 @@
 import { Loader2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui";
+import type { Memoir } from "@/lib/companion";
 import { tripRequestSchema, tripSchema } from "@/lib/schema";
 import { demoId } from "@/lib/trip-path";
-import { useTrips } from "@/store/trips";
+import { useTrips, type AgentRun } from "@/store/trips";
 import { DEMO_EXPENSES, type DemoKey } from "./demos";
 
-const LOADERS: Record<DemoKey, () => Promise<{ default: unknown }>> = {
-  hangzhou: () => import("@/data/samples/hangzhou.json"),
-  chengdu: () => import("@/data/samples/chengdu.json"),
+const LOADERS: Record<DemoKey, () => Promise<{ default: unknown }[]>> = {
+  hangzhou: () =>
+    Promise.all([
+      import("@/data/samples/hangzhou.json"),
+      import("@/data/runs/hangzhou.json"),
+      import("@/data/memoirs/hangzhou.json"),
+    ]),
+  chengdu: () =>
+    Promise.all([
+      import("@/data/samples/chengdu.json"),
+      import("@/data/runs/chengdu.json"),
+      import("@/data/memoirs/chengdu.json"),
+    ]),
 };
 
 export function DemoLoader({ demo, children }: { demo: DemoKey; children: ReactNode }) {
@@ -26,14 +37,14 @@ export function DemoLoader({ demo, children }: { demo: DemoKey; children: ReactN
       return;
     }
     LOADERS[demo]()
-      .then((module) => {
-        const data = module.default as { request: unknown; trip: unknown };
-        loadDemo(
-          id,
-          tripRequestSchema.parse(data.request),
-          tripSchema.parse(data.trip),
-          DEMO_EXPENSES[demo],
-        );
+      .then(([sample, run, memoir]) => {
+        const data = sample.default as { request: unknown; trip: unknown };
+        const { startedAt, spans } = run.default as Pick<AgentRun, "startedAt" | "spans">;
+        loadDemo(id, tripRequestSchema.parse(data.request), tripSchema.parse(data.trip), {
+          expenses: DEMO_EXPENSES[demo],
+          memoir: memoir.default as Memoir,
+          runs: [{ id: "recorded", mode: "plan", startedAt, spans }],
+        });
       })
       .catch(() => setFailed(true));
   }, [loaded, demo, id, loadDemo, attempt]);

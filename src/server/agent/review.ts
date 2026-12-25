@@ -5,15 +5,13 @@
  */
 import { fortifyDay, overtime, shortName, type FortifyPlan } from "@/lib/fortify";
 import { percent } from "@/lib/format";
-import { isBlocking, needsSight, requiredMeals } from "@/lib/schedule";
+import { dayLimits, isBlocking, needsSight, requiredMeals } from "@/lib/schedule";
 import type { Day, DayCheck, StopKind } from "@/lib/schema";
-import { simulateDay, weakestLink, type TripFrame } from "@/lib/simulate";
+import { describeWeakest, PASS_RATE, simulateDay, type TripFrame } from "@/lib/simulate";
 import { buildDay, dayToDraft } from "./enrich";
 import { fail, ok, type ToolOutcome } from "./outcome";
 import type { AgentSession, DayDraft } from "./session";
 
-/** 预演成功率达到这个水平才算通过 */
-const PASS_RATE = 0.85;
 /** 同一天最多提交几次，之后交给算法兜底，避免死循环 */
 const MAX_DAY_ATTEMPTS = 3;
 const MAX_SIGHTS: Record<string, number> = { relaxed: 3, balanced: 4, packed: 6 };
@@ -23,6 +21,14 @@ const frameOf = (session: AgentSession): TripFrame => ({
   intercity: session.intercity,
   hotel: session.hotel,
 });
+
+/** 把排好的一天推给前端 */
+export const announce = (session: AgentSession, day: Day) =>
+  session.emit({
+    type: "day",
+    day,
+    frame: { intercity: session.intercity, hotel: session.hotel },
+  });
 
 export function reviewDay(
   session: AgentSession,
@@ -41,13 +47,9 @@ export function reviewDay(
   ];
   issues.push(...overtime(day.stops, forecast).issues);
   const passed = !issues.length && forecast.success >= PASS_RATE;
-  const weakest = weakestLink(forecast);
+  const weakest = describeWeakest(forecast);
   if (!passed && !issues.length && weakest) {
-    issues.push(
-      weakest.reason === "train"
-        ? `赶上 ${weakest.name}的概率只有 ${percent(weakest.probability)}`
-        : `${weakest.name}关门前玩到的概率只有 ${percent(weakest.probability)}`,
-    );
+    issues.push(weakest);
   }
   const plan = passed
     ? null
@@ -108,6 +110,17 @@ export function validateDay(
       `这一天需要包含 ${missing.map((meal) => (meal === "lunch" ? "午餐（lunch）" : "晚餐（dinner）")).join("和")} 的 meal 站点`,
     );
   }
+  // 返程前赶不上晚市的那天，硬排晚餐只会误车
+  if (
+    day === days &&
+    departure &&
+    meals.has("dinner") &&
+    !requiredMeals(day, days, arrival, departure).includes("dinner")
+  ) {
+    errors.push(
+      `这一天 ${departure} 返程，来不及吃晚餐，请去掉 dinner（${dayLimits(day, days, arrival, departure)}）`,
+    );
+  }
   const elsewhere = new Set(
     [...session.claims].flatMap(([other, ids]) => (other === day ? [] : ids)),
   );
@@ -145,7 +158,7 @@ export async function submitDay(
   const day = await buildDay(session, draft);
   session.setDay(day);
   session.release(previous, day);
-  session.emit({ type: "day", day });
+  announce(session, day);
   const last = attempt >= MAX_DAY_ATTEMPTS;
   const conflicts = [
     ...day.warnings,
@@ -166,6 +179,22 @@ export async function submitDay(
     );
   }
   const { check, plan } = reviewDay(session, day, attempt);
+  // 已经走得通的一天，不被走不通的新方案替换
+  if (previous && !check.passed && session.passed.has(draft.day)) {
+    session.setDay(previous);
+    announce(session, previous);
+    return ok(
+      {
+        status: "kept",
+        reason: check.issues,
+        note: "新方案走不通，已保留之前通过的安排。这一天不要再改，请继续下一步。",
+      },
+      "新方案走不通，保留已通过的安排",
+    );
+  }
+  if (check.passed) {
+    session.passed.add(draft.day);
+  }
   return {
     ok: check.passed,
     content: JSON.stringify({
@@ -199,7 +228,9 @@ export async function submitDay(
     }),
     summary: check.passed
       ? `通过：${day.stops.length} 站，预演成功率 ${percent(check.success)}`
-      : `退回：预演成功率 ${percent(check.success)}，${check.issues.length} 处走不通`,
+      : check.success >= PASS_RATE
+        ? `退回：${check.issues[0]}`
+        : `退回：预演成功率 ${percent(check.success)}，${check.issues.length} 处走不通`,
     check,
   };
 }
@@ -209,7 +240,7 @@ export async function repairDays(session: AgentSession): Promise<string[]> {
   if (!session.rehearse) {
     return [];
   }
-  const notes: string[] = [];
+  const notes = new Map<number, { before: number; after: number }>();
   for (const { day: number } of [...session.days.values()]) {
     // 改动后的真实路线可能与估算有出入，最多修两遍
     for (let round = 0; round < 2; round += 1) {
@@ -236,9 +267,14 @@ export async function repairDays(session: AgentSession): Promise<string[]> {
       }
       session.setDay(rebuilt);
       session.release(current, rebuilt);
-      session.emit({ type: "day", day: rebuilt });
-      notes.push(`第 ${number} 天 ${percent(check.success)} → ${percent(plan.after)}`);
+      announce(session, rebuilt);
+      notes.set(number, {
+        before: notes.get(number)?.before ?? check.success,
+        after: plan.after,
+      });
     }
   }
-  return notes;
+  return [...notes].map(
+    ([day, { before, after }]) => `第 ${day} 天 ${percent(before)} → ${percent(after)}`,
+  );
 }

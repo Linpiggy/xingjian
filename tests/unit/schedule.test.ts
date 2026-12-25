@@ -75,6 +75,26 @@ describe("scheduleDay", () => {
     expect(slots[0].start).toBe("09:30");
   });
 
+  it("ends the visit when the place closes", () => {
+    const { slots } = scheduleDay(
+      "balanced",
+      [sight("Temple", 480, "07:30-16:30"), sight("B", 30)],
+      [{ minutes: 20 }],
+      on,
+    );
+    expect(slots[0]).toMatchObject({ end: "16:30", warnings: [] });
+    expect(slots[1].start).toBe(toClock(16 * 60 + 30 + 20 + TRANSFER_BUFFER_MIN));
+
+    const late = scheduleDay(
+      "balanced",
+      [sight("A", 360), sight("Museum", 120, "09:00-16:30")],
+      [{ minutes: 20 }],
+      on,
+    );
+    expect(late.slots[1].end).toBe("16:30");
+    expect(late.slots[1].warnings.join()).toContain("仅剩 60 分钟");
+  });
+
   it("uses a labelled estimate for unknown legs", () => {
     const { slots, warnings } = scheduleDay(
       "balanced",

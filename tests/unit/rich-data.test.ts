@@ -4,7 +4,12 @@ import { computeBudget } from "@/server/agent/enrich";
 import { trainFare } from "@/lib/train";
 import { AgentSession } from "@/server/agent/session";
 import { tools } from "@/server/agent/tools";
-import { AmapClient, groupSeats, parseSignatureDishes } from "@/server/providers/amap";
+import {
+  AmapClient,
+  correctTrip,
+  groupSeats,
+  parseSignatureDishes,
+} from "@/server/providers/amap";
 import { isOfficialSource, webSearch } from "@/server/providers/websearch";
 
 const request: TripRequest = {
@@ -79,6 +84,14 @@ describe("高德数据解析", () => {
       parseSignatureDishes("东坡肉,精品西湖醋鱼,特色菜,鸡肉,单人餐,东坡肉,龙井虾仁"),
     ).toEqual(["东坡肉", "西湖醋鱼", "龙井虾仁"]);
     expect(parseSignatureDishes(null)).toEqual([]);
+  });
+
+  it("按席别改回标错的动车组字头", () => {
+    const seats = (...names: string[]) => names.map((name) => ({ name }));
+    expect(correctTrip("T1899", seats("二等座", "一等座", "商务座"))).toBe("G1899");
+    expect(correctTrip("K876", seats("二等座", "动卧下铺"))).toBe("D876");
+    expect(correctTrip("T109", seats("硬座", "软卧下铺"))).toBe("T109");
+    expect(correctTrip("G260", seats("二等座", "商务座"))).toBe("G260");
   });
 
   it("同一席别合并为价格区间，无座排在最后", () => {

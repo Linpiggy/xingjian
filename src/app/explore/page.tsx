@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
-import { DestinationCard } from "@/features/home/destination-gallery";
+import { DestinationCard } from "@/features/explore/destination-card";
+import { MapPicker } from "@/features/explore/map-picker";
 import { DESTINATIONS } from "@/lib/destinations";
 import { discoverCities, guideCities } from "@/server/rag/retriever";
 import { inputClass } from "@/components/styles";
@@ -101,12 +102,26 @@ export default async function ExplorePage({
           </section>
         ) : null}
 
+        {query ? null : (
+          <section className="mt-12">
+            <h2 className="font-display text-2xl text-ink">在地图上选</h2>
+            <p className="mb-5 mt-1 text-ink-soft">
+              点一座城市，或者在任意位置落一枚图钉。
+            </p>
+            <MapPicker />
+          </section>
+        )}
+
         <section className="mt-14">
           <h2 className="font-display text-2xl text-ink">有玩法笔记的城市</h2>
           <ul className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {DESTINATIONS.filter((item) => guided.has(item.city)).map((item) => (
-              <li key={item.city}>
-                <DestinationCard item={item} className="aspect-[4/3]" />
+            {DESTINATIONS.filter((item) => guided.has(item.city)).map((item, index) => (
+              <li key={item.city} className={index === 0 ? "col-span-2" : ""}>
+                <DestinationCard
+                  item={item}
+                  className="h-36 sm:h-52 lg:h-56"
+                  sizes={index === 0 ? "(min-width: 1024px) 50vw, 100vw" : undefined}
+                />
               </li>
             ))}
           </ul>
@@ -116,10 +131,14 @@ export default async function ExplorePage({
           <p className="mt-1 text-ink-soft">
             这些地方暂时没有笔记，规划时直接查询高德实时数据。
           </p>
-          <ul className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
             {DESTINATIONS.filter((item) => !guided.has(item.city)).map((item) => (
               <li key={item.city}>
-                <DestinationCard item={item} className="aspect-[4/3]" />
+                <DestinationCard
+                  item={item}
+                  className="h-36 sm:h-52 lg:h-56"
+                  sizes="(min-width: 640px) 33vw, 50vw"
+                />
               </li>
             ))}
           </ul>

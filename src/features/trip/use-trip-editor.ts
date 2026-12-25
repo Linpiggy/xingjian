@@ -7,6 +7,7 @@
 import { useCallback, useState } from "react";
 import { replacementStop } from "@/lib/replacement";
 import type { Place, Stop, Trip } from "@/lib/schema";
+import { stayMinutes } from "@/lib/time";
 import { useTrips, type TripRecord } from "@/store/trips";
 import { requestReschedule } from "./reschedule-client";
 
@@ -89,7 +90,8 @@ export function useTripEditor(record: TripRecord): DayEditor {
       }),
     resize: (day, index, delta) =>
       withDay(day, (stops) => {
-        const next = Math.min(480, Math.max(15, stops[index].durationMin + delta));
+        // 以页面显示的停留为准：因为关门而缩短的站点，按实际能停留的时间增减
+        const next = Math.min(480, Math.max(15, stayMinutes(stops[index]) + delta));
         if (next === stops[index].durationMin) {
           return null;
         }

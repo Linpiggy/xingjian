@@ -587,9 +587,21 @@ function buildLegs(
       }
     }
     previousArrival = arriveAbsolute;
+    const seats = groupSeats(
+      (rail.spaces ?? [])
+        .filter(
+          (seat): seat is { code: string; cost: number } =>
+            seat.cost !== null && seat.cost > 0,
+        )
+        .map((seat) => ({
+          name: seat.code.replace(/^火车/, ""),
+          price: Math.round(seat.cost),
+        })),
+    );
+    const trip = correctTrip(rail.trip, seats);
     legs.push({
-      trip: rail.trip,
-      type: rail.type ?? "火车",
+      trip,
+      type: trip === rail.trip ? (rail.type ?? "火车") : "动车组",
       from: rail.departure_stop.name,
       to: rail.arrival_stop.name,
       depart,
@@ -597,20 +609,22 @@ function buildLegs(
       departDayOffset: Math.floor(departAbsolute / 1440),
       arriveDayOffset: Math.floor(arriveAbsolute / 1440),
       minutes: arriveAbsolute - departAbsolute,
-      seats: groupSeats(
-        (rail.spaces ?? [])
-          .filter(
-            (seat): seat is { code: string; cost: number } =>
-              seat.cost !== null && seat.cost > 0,
-          )
-          .map((seat) => ({
-            name: seat.code.replace(/^火车/, ""),
-            price: Math.round(seat.cost),
-          })),
-      ),
+      seats,
     });
   }
   return legs.length ? legs : null;
+}
+
+/**
+ * 高德有时把动车组的车次字头标错：同一趟车会以 T1899 和 G1899 各出现一次。
+ * 普速列车没有二等座和商务座，据此改回正确的字头，否则用户在 12306 上查不到这趟车。
+ */
+export function correctTrip(trip: string, seats: { name: string }[]): string {
+  const has = (name: string) => seats.some((seat) => seat.name === name);
+  if (!/^[TKZ]\d/.test(trip) || !has("二等座")) {
+    return trip;
+  }
+  return `${has("商务座") ? "G" : "D"}${trip.slice(1)}`;
 }
 
 /** 同一席别合并为价格区间；无座排在最后，其余按最低价排序 */

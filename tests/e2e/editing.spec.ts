@@ -1,6 +1,10 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { DEMO_EXPENSES } from "@/features/demo/demos";
 import { fixtureTrip, planEvents, toNdjson } from "../fixtures/trip";
 import { settleAt } from "./helpers";
+
+const demo = JSON.parse(readFileSync("src/data/samples/hangzhou.json", "utf8"));
 
 test.describe("日期选择、演示行程与手动编辑", () => {
   test("日期弹层可用键盘选择，并显示行程范围", async ({ page }) => {
@@ -28,7 +32,7 @@ test.describe("日期选择、演示行程与手动编辑", () => {
     await expect(page.locator("#day-1")).toBeVisible();
     // 往返车次（高德跨城数据）与 12306 购票入口
     const trains = page.getByRole("region", { name: "往返车次" });
-    await expect(trains).toContainText("G225");
+    await expect(trains).toContainText(demo.trip.intercity.outbound.trip);
     await expect(trains.getByRole("link", { name: /12306/ })).toHaveAttribute(
       "href",
       /12306\.cn/,
@@ -41,9 +45,13 @@ test.describe("日期选择、演示行程与手动编辑", () => {
     await nav.getByRole("link", { name: "账本" }).click();
     await expect(page).toHaveURL("/demo/hangzhou/ledger");
     await page.getByRole("button", { name: /^删除/ }).first().click();
-    await expect(page.getByRole("button", { name: /^删除/ })).toHaveCount(4);
+    await expect(page.getByRole("button", { name: /^删除/ })).toHaveCount(
+      DEMO_EXPENSES.hangzhou.length - 1,
+    );
     await page.reload();
-    await expect(page.getByRole("button", { name: /^删除/ })).toHaveCount(5);
+    await expect(page.getByRole("button", { name: /^删除/ })).toHaveCount(
+      DEMO_EXPENSES.hangzhou.length,
+    );
     await page.goto("/trips");
     await expect(page.getByText("还没有行程。")).toBeVisible();
   });

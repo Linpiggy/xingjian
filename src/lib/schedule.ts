@@ -36,8 +36,8 @@ export const TRANSFER_BUFFER_MIN = 10;
 /** 交通耗时未知时的保守估算 */
 export const UNKNOWN_LEG_MIN = 30;
 
-/** 只比关门晚几分钟结束时不算冲突 */
-const CLOSING_GRACE_MIN = 10;
+/** 关门前能停留的时间不到计划的这个比例，才提醒可能玩不完 */
+const SHORTENED = 0.75;
 
 /** 抵达后出站、去酒店放行李的预留时间 */
 export const ARRIVAL_SETTLE_MIN = 60;
@@ -90,6 +90,7 @@ export function scheduleDay(
       cursor += travel + TRANSFER_BUFFER_MIN;
     }
     let start = cursor;
+    let stay = stop.durationMin;
 
     if (stop.kind === "meal" && stop.mealType && stop.mealType !== "snack") {
       const window = MEAL_WINDOWS[stop.mealType];
@@ -124,13 +125,15 @@ export function scheduleDay(
           }
           start = window.open;
         }
-        if (start + stop.durationMin > window.close + CLOSING_GRACE_MIN) {
-          warnings.push(`关门前仅剩 ${window.close - start} 分钟，游览可能不完整`);
+        // 关门就得离开，停留时间按关门时刻截断
+        stay = Math.min(stay, window.close - start);
+        if (stay < stop.durationMin * SHORTENED) {
+          warnings.push(`${toClock(window.close)} 关门，仅剩 ${stay} 分钟，可能玩不完`);
         }
       }
     }
 
-    const end = start + stop.durationMin;
+    const end = start + stay;
     slots.push({ start: toClock(start), end: toClock(end), warnings });
     cursor = end;
   });
@@ -184,6 +187,31 @@ export function requiredMeals(
     }
     return true;
   });
+}
+
+/** 每天的硬性约束，用一句话说明；规划开始时与选定车次后各告诉模型一次 */
+export function dayLimits(
+  day: number,
+  totalDays: number,
+  arrival: string | null,
+  departure: string | null,
+): string {
+  const meals = requiredMeals(day, totalDays, arrival, departure);
+  const leave = day === totalDays && departure ? toMinutes(departure) : null;
+  const parts = [
+    meals.length
+      ? `必须安排${meals.map((meal) => (meal === "lunch" ? "午餐" : "晚餐")).join("和")}`
+      : "不要求正餐",
+  ];
+  if (leave !== null) {
+    parts.push(
+      `${departure} 返程，最后一站在 ${toClock(leave - DEPARTURE_RESERVE_MIN)} 前结束`,
+    );
+    if (!meals.includes("dinner")) {
+      parts.push("来不及吃晚餐，不要安排 dinner，可在贴士里建议到车站或车上解决");
+    }
+  }
+  return parts.join("；");
 }
 
 /** 会让行程走不通的冲突：进不去或赶不上车；其余提醒不影响按计划走完 */

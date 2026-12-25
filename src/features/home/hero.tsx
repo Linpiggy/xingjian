@@ -82,14 +82,18 @@ export function Hero() {
       <section aria-label="开始规划" className="flex flex-1 flex-col">
         <div className="mx-auto w-full max-w-4xl px-5 pt-6 text-center sm:px-8 lg:pt-[3vh]">
           <h1 className="font-display text-4xl text-ink sm:text-5xl">
-            <span className="inline-block">说出想去的地方，</span>
-            <span className="inline-block">功课交给 AI 来做</span>
+            <span className="inline-block">出发前，</span>
+            <span className="inline-block">先替你走 1000 遍</span>
           </h1>
+          <p className="mt-3 text-ink-soft sm:text-lg">
+            <span className="inline-block">AI 用真实地点和路线排好每一天，</span>
+            <span className="inline-block">再一遍遍预演，走不通就自己改。</span>
+          </p>
           <form
             onSubmit={submit}
             noValidate
             aria-label="快速规划"
-            className="mt-7 grid grid-cols-2 gap-1 rounded-lg border border-line bg-card p-2 text-left shadow-float sm:grid-cols-[1.4fr_0.8fr_1fr_auto]"
+            className="mt-6 grid grid-cols-2 gap-1 rounded-lg border border-line bg-card p-2 text-left shadow-float sm:grid-cols-[1.4fr_0.8fr_1fr_auto]"
           >
             <label className={`${cell} col-span-2 sm:col-span-1`}>
               去哪座城市

@@ -11,7 +11,8 @@ import { duration, LEG_LABEL, stopLabel } from "@/lib/format";
 import type { Day, Hotel, Intercity } from "@/lib/schema";
 import { formatDateLabel } from "@/lib/time";
 import { useLayout } from "@/store/layout";
-import { stationsForDay, TripMap } from "./trip-map";
+import { stationsForDay } from "./map-data";
+import { TripMap } from "./trip-map";
 
 export function MapOverlay({
   days,

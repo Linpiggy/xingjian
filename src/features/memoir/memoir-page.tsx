@@ -6,6 +6,7 @@
 
 import { Download, ImagePlus, Loader2, PenLine, X } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Field, IconButton, textareaClass } from "@/components/ui";
 import { compressImage } from "@/features/media/compress";
@@ -18,6 +19,7 @@ import {
 import { TripGate } from "@/features/trip/trip-gate";
 import type { Memoir, MemoirPhoto, MemoirText, WriteInput } from "@/lib/companion";
 import { destinationFor } from "@/lib/destinations";
+import { shortPlace } from "@/lib/format";
 import type { Trip } from "@/lib/schema";
 import { formatDateLabel } from "@/lib/time";
 import { useTrips, type TripRecord } from "@/store/trips";
@@ -63,7 +65,7 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
         day.stops.map((stop, index) => ({
           key: `${day.day}-${index}`,
           day: day.day,
-          name: stop.place.name,
+          name: shortPlace(stop.place.name),
         })),
       ),
     [trip],
@@ -93,6 +95,7 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
     };
   }, [id]);
 
+  const photoOf = (photo: MemoirPhoto) => photo.src ?? images.get(`${id}/${photo.id}`);
   const latest = () => useTrips.getState().records[id]?.memoir ?? EMPTY;
   const update = (patch: Partial<Memoir>) => setMemoir(id, { ...latest(), ...patch });
   const updatePhoto = (photoId: string, patch: Partial<MemoirPhoto>) =>
@@ -155,7 +158,9 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
           date: day.date,
           theme: day.theme.slice(0, 60),
           weather: day.weather?.dayWeather ?? null,
-          stops: day.stops.map((stop) => stop.place.name.slice(0, 60)),
+          stops: day.stops.map((stop) =>
+            `${stop.start} ${shortPlace(stop.place.name)}`.slice(0, 60),
+          ),
           photos: memoir.photos.flatMap((photo) => {
             const stop = stops.find((item) => item.key === photo.stop);
             return stop?.day === day.day
@@ -188,7 +193,7 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
         memoir.text,
         `${request.city}，${formatDateLabel(request.startDate)}起 ${request.days} 天。由行间生成`,
         memoir.photos.flatMap((photo) => {
-          const data = images.get(`${id}/${photo.id}`);
+          const data = photoOf(photo);
           return data
             ? [
                 {
@@ -213,7 +218,6 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
     }
   };
 
-  const photoOf = (photo: MemoirPhoto) => images.get(`${id}/${photo.id}`);
   const unmatched = memoir.photos.filter((photo) => photo.stop === null);
   const setChapter = (day: number, value: string) => {
     const { text } = latest();
@@ -272,6 +276,15 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
                 </Button>
                 <p className="text-xs text-ink-soft">
                   照片去掉定位信息后上传一次用于识别，之后只保存在这台设备的浏览器里。
+                  {memoir.photos.some((photo) => photo.src) ? (
+                    <>
+                      演示照片来自 Wikimedia Commons，见
+                      <Link href="/credits" className="text-pine hover:underline">
+                        图片来源
+                      </Link>
+                      。
+                    </>
+                  ) : null}
                 </p>
 
                 <ul className="space-y-4">
@@ -299,7 +312,7 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
                               { value: "", label: "不确定在哪拍的" },
                               ...stops.map((stop) => ({
                                 value: stop.key,
-                                label: `第 ${stop.day} 天 ${stop.name}`,
+                                label: `${stop.name}（第 ${stop.day} 天）`,
                               })),
                             ]}
                             onChange={(stop) =>
@@ -323,7 +336,7 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
                           onChange={(event) =>
                             updatePhoto(photo.id, { caption: event.target.value })
                           }
-                          className={textareaClass}
+                          className={`${textareaClass} [field-sizing:content]`}
                         />
                       </div>
                     </li>

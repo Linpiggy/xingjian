@@ -38,9 +38,10 @@ import {
 } from "@/lib/format";
 import type { Citation, Day, Hotel, Intercity, Leg, Stop } from "@/lib/schema";
 import { LazyMount } from "@/components/lazy-mount";
-import { stationsForDay, TripMap } from "@/features/map/trip-map";
+import { stationsForDay } from "@/features/map/map-data";
+import { TripMap } from "@/features/map/trip-map";
 import type { DayEditor } from "./use-trip-editor";
-import { formatDateLabel } from "@/lib/time";
+import { formatDateLabel, stayMinutes } from "@/lib/time";
 import { describeTrain } from "@/lib/train";
 
 /** 推荐菜是否属于高德收录的招牌菜（名称互相包含即算，兼容“精品”等前缀差异） */
@@ -303,7 +304,7 @@ function StopCard({
               </span>
               <span className="flex items-center gap-1 tabular text-ink-faint">
                 <Clock size={12} aria-hidden />
-                {stop.start}–{stop.end} · {duration(stop.durationMin)}
+                {stop.start}–{stop.end} · {duration(stayMinutes(stop))}
               </span>
               {stop.locked ? (
                 <span className="flex items-center gap-0.5 text-pine">
@@ -401,11 +402,13 @@ function StopCard({
             ) : null}
 
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line-soft pt-3 text-xs text-ink-faint">
-              <span className="flex items-center gap-1">
-                <Ticket size={12} aria-hidden />
-                {meal ? "人均" : "门票"} {cost === 0 ? "免费" : money(cost)}
-                {cost !== null && cost > 0 && !stop.ticketSource ? "（估）" : ""}
-              </span>
+              {stop.kind === "rest" ? null : (
+                <span className="flex items-center gap-1">
+                  <Ticket size={12} aria-hidden />
+                  {meal ? "人均" : "门票"} {cost === 0 ? "免费" : money(cost)}
+                  {cost !== null && cost > 0 && !stop.ticketSource ? "（估）" : ""}
+                </span>
+              )}
               {stop.ticketSource ? (
                 <a
                   href={stop.ticketSource.url}
@@ -471,7 +474,6 @@ export function DayChapter({
   citations,
   activeId,
   onFocus,
-  pending = false,
   hotel = null,
   editor,
   onSwap,
@@ -484,7 +486,6 @@ export function DayChapter({
   citations: Map<string, Citation>;
   activeId: string | null;
   onFocus: (id: string) => void;
-  pending?: boolean;
   hotel?: Hotel | null;
   editor?: DayEditor;
   onSwap?: (day: number, index: number) => void;
@@ -529,7 +530,7 @@ export function DayChapter({
       </header>
       <div className="mt-4 flex items-start justify-between gap-4">
         <p className="text-sm leading-[1.85] text-ink-soft">{day.summary}</p>
-        {synthesis && !pending ? (
+        {synthesis ? (
           <button
             type="button"
             onClick={() => (speaking ? stop() : speak(dayNarration(day)))}

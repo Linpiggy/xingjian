@@ -226,13 +226,9 @@ export async function buildDay(
     ...planned,
   ];
   const weather = session.weather?.find((item) => item.date === date) ?? null;
-  // 下午三点以后才吃的“午餐”实际是点心：改标为小食，避免时间轴出现 16 点吃午饭
-  const lateLunch = (i: number) =>
-    draft.stops[i].mealType === "lunch" &&
-    (toMinutes(slots[i].start) ?? 0) >= LATE_LUNCH_MIN;
   const stops: Stop[] = draft.stops.map((stop, i) => ({
     kind: stop.kind,
-    mealType: lateLunch(i) ? "snack" : stop.mealType,
+    mealType: stop.mealType,
     place: places[i],
     start: slots[i].start,
     end: slots[i].end,
@@ -245,12 +241,7 @@ export async function buildDay(
     mealCny: stop.kind === "meal" ? (stop.mealCny ?? places[i].avgCost) : null,
     dishes: stop.dishes,
     citations: stop.citations.filter((id) => session.knowledge.has(id)),
-    warnings: lateLunch(i)
-      ? [
-          ...slots[i].warnings.filter((warning) => !warning.startsWith("用餐时间偏晚")),
-          "已过午餐时间，按下午点心安排",
-        ]
-      : slots[i].warnings,
+    warnings: slots[i].warnings,
     ticketSource: stop.kind === "sight" ? resolveTicketSource(session, stop) : null,
     locked: stop.locked ?? false,
     userEdited: stop.userEdited ?? false,
@@ -371,6 +362,25 @@ export function computeBudget(
   };
 }
 
+/** 下午三点以后才吃的“午餐”实际是点心：交付时改标为小食，避免时间轴出现 16 点吃午饭 */
+export function relabelMeals(day: Day): Day {
+  return {
+    ...day,
+    stops: day.stops.map((stop) =>
+      stop.mealType === "lunch" && (toMinutes(stop.start) ?? 0) >= LATE_LUNCH_MIN
+        ? {
+            ...stop,
+            mealType: "snack" as const,
+            warnings: [
+              ...stop.warnings.filter((warning) => !warning.startsWith("用餐时间偏晚")),
+              "已过午餐时间，按下午点心安排",
+            ],
+          }
+        : stop,
+    ),
+  };
+}
+
 export function assembleTrip(
   session: AgentSession,
   args: {
@@ -384,7 +394,7 @@ export function assembleTrip(
     changeSummary: string | null;
   },
 ): Trip {
-  const days = [...session.days.values()].sort((a, b) => a.day - b.day);
+  const days = [...session.days.values()].sort((a, b) => a.day - b.day).map(relabelMeals);
   const tips = args.tips.map((tip) => ({
     text: tip.text,
     citations: tip.citations.filter((id) => session.knowledge.has(id)),

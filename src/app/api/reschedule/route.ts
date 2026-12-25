@@ -3,7 +3,12 @@
  * 不调用大模型：只重算真实路线、时刻和预算，几秒内返回。
  */
 import { rescheduleInputSchema, type Trip } from "@/lib/schema";
-import { buildDay, dayToDraft, recomputeBudget } from "@/server/agent/enrich";
+import {
+  buildDay,
+  dayToDraft,
+  relabelMeals,
+  recomputeBudget,
+} from "@/server/agent/enrich";
 import { AgentSession } from "@/server/agent/session";
 import { AppError } from "@/server/errors";
 import {
@@ -57,10 +62,8 @@ export async function POST(request: Request): Promise<Response> {
     const session = new AgentSession(tripRequest, amapFromEnv(), () => undefined, trip);
     session.register(stops.map((stop) => stop.place));
     const draft = dayToDraft({ ...original, stops });
-    const rebuilt = await buildDay(
-      session,
-      draft,
-      resume ? { ...resume, original } : null,
+    const rebuilt = relabelMeals(
+      await buildDay(session, draft, resume ? { ...resume, original } : null),
     );
 
     const usedNow = new Set(stops.map((stop) => stop.place.id));

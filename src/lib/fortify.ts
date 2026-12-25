@@ -2,6 +2,7 @@
  * 行程加固：先换顺序，再缩短停留，最后才去掉可选站点。
  * 换顺序是带时间窗的路径搜索，方案好坏由蒙特卡洛预演评判；锁定站、必去地点与正餐不会被删除。
  */
+import { shortPlace } from "./format";
 import { stopWindows, windowAt } from "./opening";
 import {
   ARRIVAL_SETTLE_MIN,
@@ -16,7 +17,7 @@ import {
   ASSUMPTIONS,
   estimateBetween,
   simulateDay,
-  TARGET_SUCCESS,
+  isSteady,
   type Condition,
   type DayForecast,
   type DayRoute,
@@ -285,10 +286,7 @@ export function fortifyDay(
   const initial = simulateDay(day, day, trip, request, condition, { traced: false });
   const strain = (stops: Stop[], result: DayForecast) =>
     comfort ? overtime(stops, result).minutes : 0;
-  if (
-    !day.stops.length ||
-    (initial.success >= TARGET_SUCCESS && !strain(day.stops, initial))
-  ) {
+  if (!day.stops.length || (isSteady(initial.success) && !strain(day.stops, initial))) {
     return null;
   }
   const router = createRouter(day, trip);
@@ -329,10 +327,7 @@ export function fortifyDay(
   );
   const dropped: Stop[] = [];
   for (let step = 0; step < MAX_STEPS; step += 1) {
-    if (
-      current.result.success >= TARGET_SUCCESS &&
-      !strain(current.stops, current.result)
-    ) {
+    if (isSteady(current.result.success) && !strain(current.stops, current.result)) {
       break;
     }
     const options: { variant: Variant; net: number; drop?: Stop }[] = [];
@@ -385,12 +380,12 @@ export function fortifyDay(
     ...(moved
       ? [`顺序改为 ${current.stops.map((stop) => shortName(stop)).join(" → ")}`]
       : []),
-    ...dropped.map((stop) => `去掉「${stop.place.name}」，移到备选`),
+    ...dropped.map((stop) => `去掉「${shortName(stop)}」，移到备选`),
     ...current.stops.flatMap((stop) => {
       const before = original.get(stop.place.id) ?? stop.durationMin;
       return before === stop.durationMin
         ? []
-        : [`「${stop.place.name}」停留 ${before} → ${stop.durationMin} 分钟`];
+        : [`「${shortName(stop)}」停留 ${before} → ${stop.durationMin} 分钟`];
     }),
   ];
   return actions.length
@@ -407,5 +402,4 @@ export function fortifyDay(
 }
 
 /** 界面与提示里使用的短名：去掉分店括号 */
-export const shortName = (stop: Pick<Stop, "place">) =>
-  stop.place.name.replace(/[（(].*?[）)]/g, "").slice(0, 12) || stop.place.name;
+export const shortName = (stop: Pick<Stop, "place">) => shortPlace(stop.place.name);

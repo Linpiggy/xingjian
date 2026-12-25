@@ -12,6 +12,7 @@ import {
   type AgentEvent,
   type AgentSpan,
   type Day,
+  type DayCheck,
   type Place,
   type Trip,
   type TripRequest,
@@ -70,6 +71,10 @@ export interface TripRecord {
   liveDays: Day[];
   /** 运行中工具发现的地点，用于地图实时落点 */
   livePlaces: Place[];
+  /** 本次运行中每次提交的验收结果 */
+  liveChecks?: DayCheck[];
+  /** 本次运行已选定的住处与车次 */
+  liveFrame?: Pick<Trip, "intercity" | "hotel">;
   trace: TraceItem[];
   run: RunState;
   error: string | null;
@@ -104,7 +109,12 @@ interface TripStore {
   /** 导入别人分享的行程 */
   importTrip: (request: TripRequest, trip: Trip) => string;
   /** 载入演示行程：只放在内存里，不占用名额，也不出现在“我的行程” */
-  loadDemo: (id: string, request: TripRequest, trip: Trip, expenses: Expense[]) => void;
+  loadDemo: (
+    id: string,
+    request: TripRequest,
+    trip: Trip,
+    extra: Pick<TripRecord, "expenses" | "runs" | "memoir">,
+  ) => void;
 }
 
 const MAX_RECORDS = 12;
@@ -167,6 +177,21 @@ function update(
   return { records: { ...state.records, [id]: { ...record, ...patch(record) } } };
 }
 
+/** 每天最近一次验收的结果 */
+export function latestChecks(checks: DayCheck[]): DayCheck[] {
+  return [...new Map(checks.map((check) => [check.day, check])).values()];
+}
+
+const MAX_LIVE_PLACES = 160;
+
+function mergePlaces(current: Place[], incoming: Place[]): Place[] {
+  const known = new Set(current.map((place) => place.id));
+  return [...current, ...incoming.filter((place) => !known.has(place.id))].slice(
+    0,
+    MAX_LIVE_PLACES,
+  );
+}
+
 /** 连续的思考片段合并成一段，避免轨迹列表碎片化 */
 function appendThought(trace: TraceItem[], delta: string): TraceItem[] {
   const last = trace[trace.length - 1];
@@ -227,9 +252,9 @@ export const useTrips = create<TripStore>()(
         set((state) => insert(state, { ...blank(id, request), trip }));
         return id;
       },
-      loadDemo: (id, request, trip, expenses) =>
+      loadDemo: (id, request, trip, extra) =>
         set((state) => ({
-          records: { ...state.records, [id]: { ...blank(id, request), trip, expenses } },
+          records: { ...state.records, [id]: { ...blank(id, request), trip, ...extra } },
         })),
       commitEdit: (id, trip) =>
         set((state) =>
@@ -281,6 +306,8 @@ export const useTrips = create<TripStore>()(
             error: null,
             liveDays: mode === "plan" ? [] : (record.trip?.days ?? []),
             livePlaces: [],
+            liveChecks: [],
+            liveFrame: undefined,
             runs: [
               { id: newId(), mode, startedAt: new Date().toISOString(), spans: [] },
               ...(record.runs ?? []),
@@ -341,13 +368,17 @@ export const useTrips = create<TripStore>()(
                       : item,
                   ),
                   livePlaces: event.places
-                    ? [...record.livePlaces, ...event.places].slice(-80)
+                    ? mergePlaces(record.livePlaces, event.places)
                     : record.livePlaces,
+                  ...(event.check
+                    ? { liveChecks: [...(record.liveChecks ?? []), event.check] }
+                    : {}),
                 };
               case "day": {
                 const others = record.liveDays.filter((day) => day.day !== event.day.day);
                 return {
                   liveDays: [...others, event.day].sort((a, b) => a.day - b.day),
+                  liveFrame: event.frame,
                 };
               }
               case "trip": {
@@ -447,6 +478,8 @@ export const useTrips = create<TripStore>()(
                 ...record,
                 liveDays: [],
                 livePlaces: [],
+                liveChecks: undefined,
+                liveFrame: undefined,
                 run:
                   record.run === "planning" || record.run === "revising"
                     ? "error"

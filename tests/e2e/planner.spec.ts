@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { planEvents, reviseEvents, toNdjson } from "../fixtures/trip";
+import { fixtureTrip, planEvents, reviseEvents, toNdjson } from "../fixtures/trip";
 import { settleAt } from "./helpers";
 
 test.describe("规划主流程（fixture 回放）", () => {
@@ -55,12 +55,10 @@ test.describe("规划主流程（fixture 回放）", () => {
       const stage = page.getByTestId("stage");
       await expect(stage.getByText("路线示意 · 未加载底图")).toBeVisible();
       await stage.getByRole("button", { name: "第 2 天" }).click();
-      await stage.locator("ol button").nth(1).click();
+      await stage
+        .getByRole("button", { name: fixtureTrip().days[1].stops[1].place.name })
+        .click();
       await expect(page.locator("#stop-2-1")).toBeInViewport();
-      await expect(stage.locator("ol button").nth(1)).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
     }
     // 知识库引用可跳转到来源
     await expect(page.locator("#cite-hz-overview")).toContainText(

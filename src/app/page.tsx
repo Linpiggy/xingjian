@@ -1,31 +1,45 @@
 import Link from "next/link";
-import { AgentStory } from "@/features/home/agent-story";
-import { DestinationGallery } from "@/features/home/destination-gallery";
-import { FeatureShowcase } from "@/features/home/feature-showcase";
-import { Hero } from "@/features/home/hero";
-import { MapPicker } from "@/features/home/map-picker";
 import { DemoCards } from "@/features/demo/demo-cards";
+import { CompanionPanels } from "@/features/home/companion-panels";
+import { Hero } from "@/features/home/hero";
+import { RehearsalSection } from "@/features/home/rehearsal-section";
+import { RunPanel } from "@/features/home/run-panel";
 import { showcaseData } from "@/server/showcase";
 
+const SECTION = "mx-auto max-w-7xl px-5 pt-20 sm:px-8 lg:pt-28";
+const TITLE = "font-display text-2xl text-ink sm:text-3xl";
+
 export default function HomePage() {
-  const section = "mx-auto max-w-7xl px-5 pt-20 sm:px-8 lg:pt-28";
+  const { incidents, memoir, run } = showcaseData();
   return (
     <>
       <main id="main" className="pb-24">
         <Hero />
-        <section className="mx-auto max-w-7xl px-5 pt-16 sm:px-8 lg:pt-20">
-          <h2 className="font-display text-2xl text-ink sm:text-3xl">在地图上选</h2>
-          <p className="mb-8 mt-2 text-ink-soft">
-            拖动地图，点一座城市，或者在任意位置落一枚图钉。
+        <section id="rehearsal" aria-labelledby="rehearsal-title" className={SECTION}>
+          <h2 id="rehearsal-title" className={TITLE}>
+            看上去没问题的行程，走起来呢？
+          </h2>
+          <p className="mb-8 mt-2 max-w-3xl text-ink-soft">
+            地图上的每个点，是按同一份计划出发的一次旅行。堵车、排队、晚出门各不相同，走不通的会变红。
           </p>
-          <MapPicker />
+          <RehearsalSection />
         </section>
-        <FeatureShowcase data={showcaseData()} />
-        <AgentStory />
-        <section id="samples" className={section}>
+        <section aria-label="AI 怎么工作" className="mx-auto max-w-7xl px-5 pt-4 sm:px-8">
+          <RunPanel run={run} />
+        </section>
+        <section aria-labelledby="companion-title" className={SECTION}>
+          <h2 id="companion-title" className={TITLE}>
+            从出门，到写完游记
+          </h2>
+          <p className="mb-8 mt-2 max-w-3xl text-ink-soft">
+            行程、花费和照片都在同一份手册里，路上出了变化也接得住。
+          </p>
+          <CompanionPanels incidents={incidents} memoir={memoir} />
+        </section>
+        <section id="samples" className={SECTION}>
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="font-display text-2xl text-ink sm:text-3xl">先看演示</h2>
+              <h2 className={TITLE}>先看演示</h2>
               <p className="mt-2 max-w-2xl text-ink-soft">
                 两份由行间实际生成的行程，可以随意操作，不会混进你自己的行程。
               </p>
@@ -35,18 +49,6 @@ export default function HomePage() {
             </Link>
           </div>
           <DemoCards />
-        </section>
-        <section className={section}>
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <h2 className="font-display text-2xl text-ink sm:text-3xl">从一座城市开始</h2>
-            <Link
-              href="/explore"
-              className="text-pine underline-offset-4 hover:underline"
-            >
-              看全部目的地
-            </Link>
-          </div>
-          <DestinationGallery />
         </section>
       </main>
       <footer className="border-t border-line px-5 py-8 text-xs text-ink-soft sm:px-8">

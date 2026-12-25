@@ -103,6 +103,15 @@ export function destinationFor(city: string): Destination | null {
   return DESTINATIONS.find((item) => name.includes(item.city)) ?? null;
 }
 
+/** 演示回忆录里的照片 */
+export const DEMO_PHOTOS: GalleryPhoto[] = photos.demo.map(
+  ({ file, caption, ...credit }) => ({
+    src: `/images/demo/${file}`,
+    caption,
+    credit,
+  }),
+);
+
 /** 城市图集，封面之外的补充照片 */
 export function galleryOf(city: string): GalleryPhoto[] {
   const slug = destinationFor(city)?.slug;

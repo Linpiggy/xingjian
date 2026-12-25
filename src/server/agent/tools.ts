@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { clusterByArea, distanceMeters, orderByShortestPath } from "@/lib/geo";
 import { describeOpening } from "@/lib/opening";
-import { requiredMeals } from "@/lib/schedule";
+import { dayLimits } from "@/lib/schedule";
 import { toClock, toMinutes } from "@/lib/time";
 import { describeTrain, trainFare, trainLegs, transferCount } from "@/lib/train";
 import type { Place, Station, Train } from "@/lib/schema";
@@ -16,7 +16,7 @@ import { hasCityKnowledge, retrieve } from "@/server/rag/retriever";
 import type { ToolSpec } from "@/server/llm/client";
 import { assembleTrip, buildDay, dayToDraft } from "./enrich";
 import { fail, ok, type ToolOutcome } from "./outcome";
-import { repairDays, submitDay } from "./review";
+import { announce, repairDays, submitDay } from "./review";
 import { cleanText, cleanList } from "./guard";
 import type { AgentSession } from "./session";
 
@@ -214,7 +214,10 @@ const setTrainsArgs = z.object({
 
 const finalizeArgs = z.object({
   title: z.string().max(30),
-  subtitle: z.string().max(60),
+  subtitle: z
+    .string()
+    .max(60)
+    .describe("一句话说清这趟的看点；出发地、人数和日期页面已显示，不要重复"),
   overview: z.string().max(400),
   tips: z
     .array(
@@ -588,18 +591,11 @@ export const tools = {
           day1Start: session.effectiveArrival()
             ? `${session.effectiveArrival()} 到站，约 1 小时后开始游玩`
             : "不限",
-          lastDayEnd: session.effectiveDeparture()
-            ? `${session.effectiveDeparture()} 发车，最后一站需在发车前 1.5 小时结束`
-            : "不限",
-          requiredMeals: Array.from({ length: days }, (_, i) => {
-            const meals = requiredMeals(
-              i + 1,
-              days,
-              session.effectiveArrival(),
-              session.effectiveDeparture(),
-            );
-            return `第${i + 1}天：${meals.length ? meals.map((meal) => (meal === "lunch" ? "午餐" : "晚餐")).join("、") : "无硬性要求"}`;
-          }),
+          每日约束: Array.from(
+            { length: days },
+            (_, i) =>
+              `第${i + 1}天：${dayLimits(i + 1, days, session.effectiveArrival(), session.effectiveDeparture())}`,
+          ),
         },
         [
           outbound && `去程 ${outbound.trip} ${outbound.depart}→${outbound.arrive}`,
@@ -757,7 +753,7 @@ export const tools = {
         if (existing) {
           const rebuilt = await buildDay(session, dayToDraft(existing));
           session.setDay(rebuilt);
-          session.emit({ type: "day", day: rebuilt });
+          announce(session, rebuilt);
         }
       }
       session.staleDays.clear();

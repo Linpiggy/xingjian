@@ -1,21 +1,20 @@
 "use client";
 
-import { Check, Copy, Map as MapIcon, Printer, RotateCcw, Share2, X } from "lucide-react";
+import { Check, Copy, Map as MapIcon, Printer, RotateCcw, Share2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { LazyMount } from "@/components/lazy-mount";
 import { Button, ButtonLink, tabClass } from "@/components/ui";
 import { AgentTrace } from "@/features/agent/agent-trace";
-import { cancelAgent, isRunning, startAgent } from "@/features/agent/agent-client";
+import { isRunning, startAgent } from "@/features/agent/agent-client";
 import { MapOverlay } from "@/features/map/map-overlay";
 import { ShareDialog } from "@/features/share/share-dialog";
-import { TripMap } from "@/features/map/trip-map";
 import { tripToMarkdown } from "@/lib/format";
 import type { Citation } from "@/lib/schema";
-import { formatDateLabel, addDays, todayInShanghai } from "@/lib/time";
+import { todayInShanghai } from "@/lib/time";
 import { useHydrated } from "@/store/use-hydrated";
 import { useStage, useStageHandlers } from "@/store/stage";
 import { useTrips, type TripRecord } from "@/store/trips";
 import { DayChapter } from "./day-chapter";
+import { PlanningView } from "./planning-view";
 import { ReviseDock } from "./revise-dock";
 import { TripCover } from "./trip-cover";
 import { SwapDialog } from "./swap-dialog";
@@ -53,117 +52,21 @@ export function TripPage({ id }: { id: string }) {
     );
   }
   if (!record.trip || record.run === "planning") {
-    return <PlanningView record={record} />;
+    return (
+      <PlanningView
+        record={record}
+        recovery={
+          <>
+            <Regenerate record={record} label="重新生成" />
+            <ButtonLink href={`/new?from=${record.id}`} variant="ghost">
+              修改需求
+            </ButtonLink>
+          </>
+        }
+      />
+    );
   }
   return <TripBook record={record} />;
-}
-
-function PlanningView({ record }: { record: TripRecord }) {
-  const [startedAt] = useState(() => Date.now());
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const { request } = record;
-  const failed = record.run === "error";
-  const pendingDays = Array.from({ length: request.days }, (_, i) => i + 1).filter(
-    (day) => !record.liveDays.some((item) => item.day === day),
-  );
-
-  return (
-    <>
-      <main
-        id="main"
-        className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-5 pb-16 sm:px-8"
-      >
-        <aside className="order-2 h-[52vh] rounded-lg border border-line bg-card p-4">
-          <AgentTrace trace={record.trace} live={!failed} startedAt={startedAt} />
-        </aside>
-
-        <div className="contents">
-          <div className="order-1 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-sm text-ink-soft">
-                {formatDateLabel(request.startDate)} 出发 · {request.days} 天 ·{" "}
-                {request.travelers} 人
-              </p>
-              <h1 className="mt-1 font-display text-2xl text-ink sm:text-3xl">
-                {failed ? "规划没有完成" : `正在为你规划${request.city}`}
-              </h1>
-            </div>
-            {failed ? null : (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => cancelAgent(record.id)}
-              >
-                <X size={15} aria-hidden />
-                取消
-              </Button>
-            )}
-          </div>
-
-          {failed ? (
-            <div
-              role="alert"
-              className="order-1 rounded-lg border border-danger/30 bg-card p-5"
-            >
-              <p className="text-ink">{record.error}</p>
-              <div className="mt-4 flex gap-2">
-                <Regenerate record={record} label="重新生成" />
-                <ButtonLink href={`/new?from=${record.id}`} variant="ghost">
-                  修改需求
-                </ButtonLink>
-              </div>
-            </div>
-          ) : null}
-
-          <div className="order-1 lg:hidden">
-            <LazyMount placeholder={<div className="h-[260px]" />}>
-              <TripMap
-                days={record.liveDays}
-                candidates={record.livePlaces}
-                activeId={activeId}
-                onSelect={setActiveId}
-                className="h-[260px]"
-              />
-            </LazyMount>
-            <p className="mt-2 text-xs text-ink-faint">
-              灰点是 Agent 搜到的候选地点，编号点是已经排进行程的站点。
-            </p>
-          </div>
-
-          <div className="order-3 min-w-0">
-            {record.liveDays.map((day) => (
-              <DayChapter
-                key={day.day}
-                day={day}
-                citations={new Map()}
-                activeId={activeId}
-                onFocus={setActiveId}
-                pending
-              />
-            ))}
-            {!failed
-              ? pendingDays.map((day) => (
-                  <div
-                    key={day}
-                    className="mt-10 rounded-lg border border-dashed border-line px-5 py-8"
-                  >
-                    <p className="font-display text-xl text-ink-faint">第 {day} 天</p>
-                    <p className="mt-1 text-sm text-ink-faint">
-                      {formatDateLabel(addDays(request.startDate, day - 1))} · 等待 Agent
-                      编排
-                    </p>
-                    <div className="mt-4 space-y-2" aria-hidden>
-                      <div className="h-3 w-2/3 animate-pulse rounded-sm bg-paper-deep" />
-                      <div className="h-3 w-1/2 animate-pulse rounded-sm bg-paper-deep" />
-                    </div>
-                  </div>
-                ))
-              : null}
-          </div>
-        </div>
-      </main>
-    </>
-  );
 }
 
 /** 按原需求重新生成；出发日期已过时，先回到表单改日期 */

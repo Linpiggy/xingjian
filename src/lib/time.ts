@@ -1,4 +1,9 @@
 /** 分钟数与 HH:mm 互转，跨午夜时保留超过 24:00 的表示以便发现超时 */
+/** 实际停留分钟数：可能因为关门而短于计划停留 */
+export function stayMinutes(stop: { start: string; end: string }): number {
+  return (toMinutes(stop.end) ?? 0) - (toMinutes(stop.start) ?? 0);
+}
+
 export function toMinutes(value: string): number | null {
   const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
   if (!match) {

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 /** 旧版本保存在浏览器里的行程缺少后来新增的字段，打开时必须被迁移补齐而不是报错 */
 test("旧版本本地行程可以正常打开", async ({ page }) => {
-  const data = JSON.parse(readFileSync("src/data/samples/hangzhou.json", "utf8"));
+  const data = JSON.parse(readFileSync("tests/fixtures/risky-trip.json", "utf8"));
   const trip = data.trip;
   delete trip.intercity;
   delete trip.budget.intercity;

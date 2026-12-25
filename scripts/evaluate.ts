@@ -15,10 +15,12 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { distanceMeters } from "@/lib/geo";
 import { openWindows, windowAt } from "@/lib/opening";
 import { tripRequestSchema, type Place, type Trip, type TripRequest } from "@/lib/schema";
-import { simulateDay } from "@/lib/simulate";
+import { requiredMeals } from "@/lib/schedule";
+import { PASS_RATE, simulateDay } from "@/lib/simulate";
 import { addDays, formatDateLabel, toMinutes } from "@/lib/time";
 import { buildDay } from "@/server/agent/enrich";
 import { runAgent } from "@/server/agent/run-agent";
+import { AppError } from "@/server/errors";
 import { AgentSession } from "@/server/agent/session";
 import { llmConfigFromEnv, streamCompletion } from "@/server/llm/client";
 import { amapFromEnv, type AmapClient } from "@/server/providers/amap";
@@ -40,7 +42,7 @@ interface Metrics {
   verified: Ratio;
   infeasible: Ratio;
   closed: Ratio;
-  mealDays: Ratio;
+  meals: Ratio;
   seconds: number;
 }
 
@@ -51,9 +53,17 @@ const GROUPS = [
 ] as const;
 type GroupKey = (typeof GROUPS)[number]["key"];
 
-/** 预演成功率达到这个水平算“走得通” */
-const STEADY = 0.85;
+/** 不依赖模拟器的核对项；名称随结果一起写进 JSON，页面直接取用 */
+const CHECKS = [
+  { key: "verified", label: "地点可核实" },
+  { key: "infeasible", label: "路上时间不够" },
+  { key: "closed", label: "关门或闭馆" },
+  { key: "meals", label: "正餐有着落" },
+] as const;
+
 const CACHE = "node_modules/.cache/xingjian-evaluation";
+/** 午餐、晚餐开始的合理时段（分钟） */
+const MEAL_HOURS = { lunch: [630, 870], dinner: [990, 1290] } as const;
 
 const CASES: { label: string; request: Partial<TripRequest> }[] = [
   {
@@ -277,7 +287,7 @@ async function measure(
     verified: [0, 0],
     infeasible: [0, 0],
     closed: [0, 0],
-    mealDays: [0, days.length],
+    meals: [0, 0],
     seconds,
   };
   const session = new AgentSession(request, amap, () => undefined);
@@ -285,12 +295,18 @@ async function measure(
     const date = addDays(request.startDate, index);
     const startOf = (stop: PlanStop) => toMinutes(stop.start) ?? 0;
     const endOf = (stop: PlanStop) => toMinutes(stop.end) ?? startOf(stop) + 60;
-    const meals = stops.filter((stop) => stop.kind === "meal").map(startOf);
-    if (
-      meals.some((time) => time >= 630 && time <= 870) &&
-      meals.some((time) => time >= 990 && time <= 1290)
-    ) {
-      metrics.mealDays[0] += 1;
+    const eaten = stops.filter((stop) => stop.kind === "meal").map(startOf);
+    for (const meal of requiredMeals(
+      index + 1,
+      request.days,
+      request.arrivalTime,
+      request.departureTime,
+    )) {
+      const [from, to] = MEAL_HOURS[meal];
+      metrics.meals[1] += 1;
+      if (eaten.some((time) => time >= from && time <= to)) {
+        metrics.meals[0] += 1;
+      }
     }
     const places: (Place | null)[] = [];
     for (const stop of stops) {
@@ -375,7 +391,7 @@ const FAILED = (seconds: number): Metrics => ({
   verified: [0, 0],
   infeasible: [0, 0],
   closed: [0, 0],
-  mealDays: [0, 0],
+  meals: [0, 0],
   seconds,
 });
 
@@ -390,6 +406,10 @@ async function runCase(
       const days = await plan();
       return await measure(amap, request, days, seconds());
     } catch (error) {
+      // 欠费、限流、断网不是方案的失败：中止评测，不计分也不覆盖已有报告，恢复后可续跑
+      if (error instanceof AppError && error.code !== "ai_invalid") {
+        throw error;
+      }
       console.error("  未交付：", error instanceof Error ? error.message : error);
       return FAILED(seconds());
     }
@@ -408,18 +428,18 @@ const mean = (values: number[]) =>
   values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
 
 function summarize(list: Metrics[]) {
-  const total = (key: "verified" | "infeasible" | "closed" | "mealDays"): Ratio => [
+  const total = (key: (typeof CHECKS)[number]["key"]): Ratio => [
     list.reduce((sum, item) => sum + item[key][0], 0),
     list.reduce((sum, item) => sum + item[key][1], 0),
   ];
   return {
     success: Math.round(mean(list.map((item) => item.success)) * 1000) / 1000,
-    steady: [list.filter((item) => item.success >= STEADY).length, list.length] as Ratio,
-    verified: total("verified"),
-    infeasible: total("infeasible"),
-    closed: total("closed"),
-    mealDays: total("mealDays"),
+    steady: [
+      list.filter((item) => item.success >= PASS_RATE).length,
+      list.length,
+    ] as Ratio,
     seconds: Math.round(mean(list.map((item) => item.seconds))),
+    checks: CHECKS.map(({ key, label }) => ({ label, ratio: total(key) })),
   };
 }
 
@@ -495,20 +515,14 @@ async function main() {
         "方案",
         "预演成功率",
         "走得通的行程",
-        "地点可核实",
-        "路上时间不够",
-        "关门或闭馆",
-        "正餐齐全的天数",
+        ...CHECKS.map((check) => check.label),
         "平均耗时",
       ],
       ...groups.map((group) => [
         group.name,
         rate(group.success),
         `${group.steady[0]}/${group.steady[1]}`,
-        percent(group.verified),
-        percent(group.infeasible),
-        percent(group.closed),
-        percent(group.mealDays),
+        ...group.checks.map((check) => percent(check.ratio)),
         `${group.seconds} 秒`,
       ]),
     ]),
@@ -527,12 +541,12 @@ async function main() {
     "",
     "## 口径",
     "",
-    "- **预演成功率**：把行程的地点、顺序和停留时长放进同一个模拟器跑 1000 次，全程不误车、不吃闭门羹的比例，取各用例平均。堵车、排队等波动是经验假设，不是实测数据，数值用于比较方案，不代表真实概率。",
-    `- **走得通的行程**：预演成功率不低于 ${rate(STEADY)} 的用例数。`,
+    "- **预演成功率**：把行程的地点、顺序和停留时长放进同一个模拟器跑 1000 次，全程不误车、不吃闭门羹的比例，取各用例平均。堵车、排队等波动是经验假设，不是实测数据，数值用于比较方案，不代表真实概率。行间 Agent 在规划时用的也是这个模拟器，所以同时给出下面几项不依赖模拟器的核对。",
+    `- **走得通的行程**：预演成功率不低于 ${rate(PASS_RATE)} 的用例数。`,
     "- **地点可核实**：名称能否在该城市的高德检索结果中找到。找不到的地点不参与其余各项。",
     "- **路上时间不够**：相邻两站预留的时间少于真实路线耗时（1.3 公里内按步行，其余按驾车）。",
     "- **关门或闭馆**：按行程日期判断，当天不开放、早于开门到达或超过关门 10 分钟以上仍未离开。只统计高德写明了营业时间的地点。",
-    "- **正餐齐全**：当天同时有午餐（10:30–14:30 开始）和晚餐（16:30–21:30 开始）。需要赶车的最后一天可能本就不必安排晚餐，三组同样计算。",
+    "- **正餐有着落**：按抵达和返程时间，当天应该吃的午餐（10:30–14:30 开始）和晚餐（16:30–21:30 开始）是否安排了。",
     "- 三组都不计住处接驳。用例数量有限，模型输出有随机性，结果说明方法差异，不代表统计显著性。",
     "",
   ].join("\n");

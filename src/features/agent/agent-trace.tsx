@@ -1,6 +1,8 @@
+/** Agent 的工作过程：思考文字与工具调用按时间排列 */
 "use client";
 
 import {
+  BedDouble,
   BookCheck,
   BookOpenText,
   CalendarCheck,
@@ -8,6 +10,9 @@ import {
   CloudSun,
   Loader2,
   MapPin,
+  Shuffle,
+  Ticket,
+  TrainFront,
   Utensils,
   Waypoints,
   X,
@@ -21,22 +26,17 @@ const ICONS: Record<string, LucideIcon> = {
   search_places: MapPin,
   search_nearby: Utensils,
   get_weather: CloudSun,
+  verify_ticket: Ticket,
+  search_trains: TrainFront,
+  set_trains: TrainFront,
+  set_hotel: BedDouble,
   arrange_places: Waypoints,
   save_day_plan: CalendarCheck,
+  adjust_day: Shuffle,
   finalize_trip: BookCheck,
 };
 
-const KIND_LABEL: Record<string, string> = {
-  search_knowledge: "知识库 RAG",
-  search_places: "高德地点",
-  search_nearby: "高德周边",
-  get_weather: "高德天气",
-  arrange_places: "空间算法",
-  save_day_plan: "排程校验",
-  finalize_trip: "汇总",
-};
-
-function Elapsed({ since }: { since: number }) {
+export function Elapsed({ since }: { since: number }) {
   const [now, setNow] = useState(since);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -54,64 +54,61 @@ function Elapsed({ since }: { since: number }) {
 export function AgentTrace({
   trace,
   live,
-  startedAt,
   compact = false,
 }: {
   trace: TraceItem[];
   live: boolean;
-  startedAt?: number;
   compact?: boolean;
 }) {
-  const end = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLOListElement>(null);
+  const last = trace[trace.length - 1];
+  const size = last?.kind === "thought" ? last.text.length : 0;
+  // 只滚动列表自身，不带动整页
   useEffect(() => {
     if (live) {
-      end.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
     }
-  }, [trace.length, live]);
+  }, [trace.length, size, live]);
 
-  const tools = trace.filter((item) => item.kind === "tool");
-  const done = tools.filter(
+  const done = trace.filter(
     (item) => item.kind === "tool" && item.state !== "running",
   ).length;
 
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between gap-3 border-b border-line-soft pb-3">
-        <div className="flex items-center gap-2 text-sm font-medium text-ink">
+        <p className="flex items-center gap-2 text-sm font-medium text-ink">
           {live ? (
-            <span className="relative flex size-2.5">
+            <span className="relative flex size-2.5" aria-hidden>
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-pine/50" />
               <span className="relative inline-flex size-2.5 rounded-full bg-pine" />
             </span>
           ) : null}
-          {live ? "Agent 正在规划" : "AI 规划过程"}
-        </div>
-        <div className="flex items-center gap-3 text-xs text-ink-faint">
-          <span className="tabular">{done} 次工具调用</span>
-          {live && startedAt ? <Elapsed since={startedAt} /> : null}
-        </div>
+          {live ? "Agent 正在工作" : "AI 规划过程"}
+        </p>
+        <span className="tabular text-xs text-ink-soft">{done} 次工具调用</span>
       </div>
       <ol
-        className={`mt-3 space-y-2.5 ${compact ? "" : "min-h-0 flex-1 overflow-y-auto pr-1"}`}
+        ref={list}
+        className={`mt-1 ${compact ? "" : "min-h-0 flex-1 overflow-y-auto pr-1"}`}
         aria-live="polite"
       >
         {trace.map((item, index) => {
           if (item.kind === "status") {
             return (
-              <li key={index} className="text-xs text-ink-faint">
+              <li key={index} className="py-1.5 text-xs text-ink-soft">
                 {item.text}
               </li>
             );
           }
           if (item.kind === "thought") {
-            const last = index === trace.length - 1 && live;
             return (
               <li
                 key={index}
-                className="animate-rise border-l-2 border-line pl-3 text-sm leading-relaxed text-ink-soft"
+                className="my-1.5 animate-rise rounded-md bg-paper-deep px-3 py-2 text-sm leading-relaxed text-ink"
               >
                 {item.text.trim()}
-                {last ? (
+                {index === trace.length - 1 && live ? (
                   <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse-dot bg-pine align-middle" />
                 ) : null}
               </li>
@@ -121,52 +118,45 @@ export function AgentTrace({
           return (
             <li
               key={item.id}
-              className={`animate-rise rounded-md border px-3 py-2.5 ${
-                item.state === "fail"
-                  ? "border-amber/40 bg-amber-soft/50"
-                  : "border-line-soft bg-card"
-              }`}
+              className="grid animate-rise grid-cols-[18px_minmax(0,1fr)_16px] items-start gap-x-2.5 py-1.5 text-sm"
             >
-              <div className="flex items-start gap-2.5">
-                <Icon size={16} className="mt-0.5 shrink-0 text-pine" aria-hidden />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-medium text-ink">
-                      {item.label}
-                    </span>
-                    <span
-                      className="shrink-0"
-                      aria-label={
-                        item.state === "running"
-                          ? "进行中"
-                          : item.state === "ok"
-                            ? "成功"
-                            : "需修正"
-                      }
-                    >
-                      {item.state === "running" ? (
-                        <Loader2 size={15} className="animate-spin text-ink-faint" />
-                      ) : item.state === "ok" ? (
-                        <Check size={15} className="text-pine" />
-                      ) : (
-                        <X size={15} className="text-amber" />
-                      )}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs text-ink-faint">
-                    <span className="rounded-sm bg-paper-deep px-1.5 py-px text-xs text-ink-soft">
-                      {KIND_LABEL[item.name] ?? "工具"}
-                    </span>
-                    {item.summary ? (
-                      <span className="text-ink-soft">{item.summary}</span>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
+              <Icon
+                size={16}
+                className={`mt-1 ${item.state === "fail" ? "text-clay" : "text-pine"}`}
+                aria-hidden
+              />
+              <span className="min-w-0">
+                <span className="text-ink">{item.label}</span>
+                {item.summary ? (
+                  <span
+                    className={`ml-2 ${item.state === "fail" ? "text-clay" : "text-ink-soft"}`}
+                  >
+                    {item.summary}
+                  </span>
+                ) : null}
+              </span>
+              <span
+                className="mt-1"
+                role="img"
+                aria-label={
+                  item.state === "running"
+                    ? "进行中"
+                    : item.state === "ok"
+                      ? "成功"
+                      : "需修正"
+                }
+              >
+                {item.state === "running" ? (
+                  <Loader2 size={15} className="animate-spin text-ink-faint" />
+                ) : item.state === "ok" ? (
+                  <Check size={15} className="text-pine" />
+                ) : (
+                  <X size={15} className="text-clay" />
+                )}
+              </span>
             </li>
           );
         })}
-        <div ref={end} />
       </ol>
     </div>
   );

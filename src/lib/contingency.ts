@@ -2,7 +2,9 @@
  * 旅途突发应对：根据事件类型，对“还没去的站点”生成几套可执行方案并预估后果。
  * 只使用行程内与 Agent 检索过的真实候选；最终时刻由服务端用真实路线重排。
  */
+import { shortPlace } from "./format";
 import { distanceMeters } from "./geo";
+import { describeOpening } from "./opening";
 import { replacementStop } from "./replacement";
 import { isBlocking, scheduleDay } from "./schedule";
 import type { Day, Leg, Place, Stop, Trip, TripRequest } from "./schema";
@@ -37,11 +39,25 @@ export function isIndoor(place: Pick<Place, "name" | "type">): boolean {
   return INDOOR.test(`${place.name}${place.type ?? ""}`);
 }
 
-/** 距离近且评分高的候选；同一地点不重复使用 */
+const venue = (name: string) =>
+  name
+    .replace(/[（(].*$/u, "")
+    .split(/[-—]/u)[0]
+    .trim();
+
+/** 同一座场馆的不同展厅：当天已经去了主馆，就不再当作另一个去处 */
+function sameVenue(a: Place, b: Place): boolean {
+  const [first, second] = [venue(a.name), venue(b.name)];
+  return (
+    isIndoor(a) && isIndoor(b) && (first.startsWith(second) || second.startsWith(first))
+  );
+}
+
+/** 距离近且评分高的候选；已经用过的地点不重复 */
 function nearest(
   stop: Stop,
   candidates: Place[],
-  used: Set<string>,
+  used: Map<string, Place>,
   accept: (place: Place) => boolean,
 ): Place | null {
   const cost = (place: Place) =>
@@ -51,6 +67,7 @@ function nearest(
       .filter(
         (place) =>
           !used.has(place.id) &&
+          ![...used.values()].some((other) => sameVenue(place, other)) &&
           !NOT_VISITABLE.test(`${place.name}${place.type ?? ""}`) &&
           accept(place) &&
           distanceMeters(stop.place.location, place.location) < 15_000,
@@ -118,8 +135,10 @@ export function planRemedies(input: {
   if (!rest.length) {
     return [];
   }
-  const used = new Set(
-    trip.days.flatMap((item) => item.stops.map((stop) => stop.place.id)),
+  const used = new Map(
+    trip.days.flatMap((item) =>
+      item.stops.map((stop) => [stop.place.id, stop.place] as const),
+    ),
   );
   const options: Omit<Remedy, "finish" | "conflicts">[] = [];
   const add = (id: string, title: string, detail: string, next: Stop[]) => {
@@ -152,7 +171,7 @@ export function planRemedies(input: {
     if (last) {
       add(
         "drop",
-        `放弃「${last.stop.place.name}」`,
+        `放弃「${shortPlace(last.stop.place.name)}」`,
         "其余站点按原节奏走，腾出这一站的时间。",
         rest.filter((_, i) => i !== last.index),
       );
@@ -170,8 +189,8 @@ export function planRemedies(input: {
       if (!place) {
         return stop;
       }
-      used.add(place.id);
-      names.push(`${stop.place.name} → ${place.name}`);
+      used.set(place.id, place);
+      names.push(`${shortPlace(stop.place.name)} → ${shortPlace(place.name)}`);
       return replacementStop(stop, place, "因下雨改去的室内");
     });
     if (names.length) {
@@ -181,7 +200,7 @@ export function planRemedies(input: {
       add(
         "shorten",
         "户外站点缩短一半",
-        outdoor.map(({ stop }) => stop.place.name).join("、"),
+        outdoor.map(({ stop }) => shortPlace(stop.place.name)).join("、"),
         rest.map((stop, index) =>
           outdoor.some((item) => item.index === index)
             ? {
@@ -212,12 +231,18 @@ export function planRemedies(input: {
     if (same) {
       add(
         "replace",
-        `改去「${same.name}」`,
-        `附近同类${same.rating ? `，评分 ${same.rating}` : ""}${same.openTime ? `，营业 ${same.openTime.slice(0, 24)}` : "，营业时间未知"}`,
+        `改去「${shortPlace(same.name)}」`,
+        [
+          "附近同类",
+          same.rating && `评分 ${same.rating}`,
+          describeOpening(same, [day.date]) ?? "营业时间未知",
+        ]
+          .filter(Boolean)
+          .join("，"),
         [replacementStop(next, same, "因原地点未开放改去的"), ...others],
       );
     }
-    add("skip", `跳过「${next.place.name}」`, "直接前往再下一站。", others);
+    add("skip", `跳过「${shortPlace(next.place.name)}」`, "直接前往再下一站。", others);
   }
 
   if (incident === "tired") {
@@ -225,7 +250,7 @@ export function planRemedies(input: {
     if (first) {
       add(
         "drop",
-        `去掉「${first.stop.place.name}」`,
+        `去掉「${shortPlace(first.stop.place.name)}」`,
         "少走一站，后面更从容。",
         rest.filter((_, i) => i !== first.index),
       );

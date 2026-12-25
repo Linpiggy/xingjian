@@ -53,12 +53,14 @@ test.describe("行程的修改与删除", () => {
       mimeType: "image/jpeg",
       buffer: readFileSync("public/images/destinations/hangzhou.jpg"),
     });
-    await expect(page.getByLabel("照片 1 的图说")).toHaveValue("测试图说");
+    // 演示自带照片，新添加的排在最后
+    await expect(page.getByLabel(/照片 \d+ 的图说/).last()).toHaveValue("测试图说");
     const nav = page.getByRole("navigation", { name: "行程视图" });
     await nav.getByRole("link", { name: "账本" }).click();
     await expect(page.getByTestId("spent")).toBeVisible();
     await nav.getByRole("link", { name: "回忆" }).click();
-    await expect(page.getByRole("img", { name: "测试图说" })).toBeVisible();
+    // 同一张照片在缩略图和正文里各出现一次
+    await expect(page.getByRole("img", { name: "测试图说" }).first()).toBeVisible();
     await expect(page.getByText("照片已丢失")).toHaveCount(0);
   });
 

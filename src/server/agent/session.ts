@@ -80,6 +80,8 @@ export class AgentSession {
   readonly released = new Map<string, Place>();
   /** 每天的提交次数，用于防止反复重提 */
   readonly saveAttempts = new Map<number, number>();
+  /** 已经通过验收的天 */
+  readonly passed = new Set<number>();
   /** 两地之间的真实路线，同一次运行内只查一次 */
   readonly legs = new Map<string, Promise<Leg>>();
   /** 地点检索与门票核对的次数，用于控制检索预算 */

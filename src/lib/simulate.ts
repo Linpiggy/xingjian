@@ -5,6 +5,7 @@
  * 使用下方 ASSUMPTIONS 中的经验参数，界面必须向用户说明这是模型假设而非实测。
  * 随机数由固定种子产生：同一行程多次预演结果一致，加固前后使用同一批随机数，差异只来自行程本身。
  */
+import { percent, shortPlace } from "./format";
 import { distanceMeters } from "./geo";
 import { stopWindows, windowAt } from "./opening";
 import type {
@@ -14,6 +15,7 @@ import type {
   Intercity,
   Leg,
   Stop,
+  StopKind,
   Trip,
   TripRequest,
 } from "./schema";
@@ -61,6 +63,7 @@ export interface Band {
 
 export interface StopForecast {
   name: string;
+  kind: StopKind;
   planned: number;
   start: Band;
   /** 在允许误差内到达的概率 */
@@ -328,6 +331,7 @@ export function simulateDay(
       const planned = toMinutes(stop.start) ?? band(starts[index]).p50;
       return {
         name: stop.place.name,
+        kind: stop.kind,
         planned,
         start: band(starts[index]),
         onTime:
@@ -375,27 +379,25 @@ export function estimateBetween(
 export const estimateLeg = (from: Stop, to: Stop) =>
   estimateBetween(from.place.location, to.place.location);
 
-export const TARGET_SUCCESS = 0.9;
+/** 界面上“走得通”的标准：90%。按显示的整数百分比判断，避免写着 90% 却标成不达标 */
+export const isSteady = (rate: number) => Math.round(rate * 100) >= 90;
+/** Agent 提交的单日方案达到这个水平才算通过 */
+export const PASS_RATE = 0.85;
 
-/** 当天最薄弱的环节，用于一句话结论 */
-export function weakestLink(
-  forecast: DayForecast,
-): { name: string; probability: number; reason: "train" | "closed" } | null {
-  const stops = forecast.stops.map((stop) => ({
-    name: stop.name,
-    probability: stop.open,
-    reason: "closed" as const,
+/** 用一句话说明当天最薄弱的环节；没有明显短板时返回 null */
+export function describeWeakest({ stops, train }: DayForecast): string | null {
+  const links = stops.map(({ name, kind, open }) => ({
+    text: `${shortPlace(name)}关门前${kind === "meal" ? "吃上" : "玩到"}的概率只有`,
+    probability: open,
   }));
-  const all = forecast.train
-    ? [
-        ...stops,
-        {
-          name: `${toClock(forecast.train.depart)} 返程车`,
-          probability: forecast.train.catch,
-          reason: "train" as const,
-        },
-      ]
-    : stops;
-  const worst = all.sort((a, b) => a.probability - b.probability)[0];
-  return worst && worst.probability < TARGET_SUCCESS ? worst : null;
+  if (train) {
+    links.push({
+      text: `赶上 ${toClock(train.depart)} 返程车的概率只有`,
+      probability: train.catch,
+    });
+  }
+  const worst = links.sort((a, b) => a.probability - b.probability)[0];
+  return worst && !isSteady(worst.probability)
+    ? `${worst.text} ${percent(worst.probability)}`
+    : null;
 }

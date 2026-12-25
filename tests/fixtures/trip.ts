@@ -210,8 +210,8 @@ export function planEvents(): AgentEvent[] {
       label: "编排第 1 天：湖畔漫步",
     },
     { type: "tool_result", id: "c2", ok: false, summary: "第 1 天未通过校验" },
-    { type: "day", day: fixtureDay(1) },
-    { type: "day", day: fixtureDay(2) },
+    { type: "day", day: fixtureDay(1), frame: { intercity: null, hotel: null } },
+    { type: "day", day: fixtureDay(2), frame: { intercity: null, hotel: null } },
     { type: "trip", trip: fixtureTrip() },
     { type: "done" },
   ];

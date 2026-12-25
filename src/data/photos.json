@@ -462,5 +462,31 @@
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mount_Yuelu_top1.jpg"
       }
     ]
-  }
+  },
+  "demo": [
+    {
+      "file": "hangzhou-feilaifeng.jpg",
+      "caption": "飞来峰造像",
+      "author": "Windmemories",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:20260423_Stone_Sculptures_at_Feilaifeng_02.jpg"
+    },
+    {
+      "file": "chengdu-wuhou.jpg",
+      "caption": "武侯祠红墙",
+      "author": "Daderot",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Corridor_-_Wuhou_Shrine_-_Chengdu,_China_-_DSC05487.jpg"
+    },
+    {
+      "file": "chengdu-opera.jpg",
+      "caption": "川剧变脸",
+      "author": "Bernt Rostad from Oslo, Norway",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sichuan_opera_(3772221992).jpg"
+    }
+  ]
 }

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { DESTINATIONS, QUICK_CITIES, type Destination } from "@/lib/destinations";
+import { QUICK_CITIES, type Destination } from "@/lib/destinations";
 
 /** 有城市笔记的先看玩法，其余直接带着城市去规划 */
 export function destinationHref(city: string): string {
@@ -35,38 +35,5 @@ export function DestinationCard({
         <span className="block truncate text-sm text-white/90">{item.tagline}</span>
       </span>
     </Link>
-  );
-}
-
-const SHOWN = [
-  "大理",
-  "桂林",
-  "厦门",
-  "敦煌",
-  "黄山",
-  "青岛",
-  "北京",
-  "拉萨",
-  "张家界",
-  "泉州",
-];
-
-export function DestinationGallery() {
-  return (
-    <ul className="grid auto-rows-[200px] grid-cols-2 gap-3 lg:auto-rows-[240px] lg:grid-cols-4">
-      {SHOWN.map((city, index) => {
-        const item = DESTINATIONS.find((entry) => entry.city === city);
-        const wide = index === 0 || index === 5;
-        return item ? (
-          <li key={city} className={wide ? "col-span-2" : ""}>
-            <DestinationCard
-              item={item}
-              className="h-full"
-              sizes={wide ? "(min-width: 1024px) 50vw, 100vw" : undefined}
-            />
-          </li>
-        ) : null;
-      })}
-    </ul>
   );
 }

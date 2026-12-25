@@ -5,7 +5,7 @@ import { tripRequestSchema, tripSchema } from "@/lib/schema";
 import { decodeShare, encodeShare } from "@/lib/share";
 import { extractJson, normalizeInsight } from "@/server/llm/vision";
 
-const sample = JSON.parse(readFileSync("src/data/samples/hangzhou.json", "utf8"));
+const sample = JSON.parse(readFileSync("tests/fixtures/risky-trip.json", "utf8"));
 const request = tripRequestSchema.parse(sample.request);
 const trip = tripSchema.parse(sample.trip);
 

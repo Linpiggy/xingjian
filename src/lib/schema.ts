@@ -332,7 +332,8 @@ export type AgentEvent =
       places?: Place[];
       check?: DayCheck;
     }
-  | { type: "day"; day: Day }
+  /** frame 为预演所需的住处与车次，前端据此重放同一次预演 */
+  | { type: "day"; day: Day; frame: Pick<Trip, "intercity" | "hotel"> }
   | { type: "trip"; trip: Trip }
   | { type: "error"; code: string; message: string }
   | { type: "done" };

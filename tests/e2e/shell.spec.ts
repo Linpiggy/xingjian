@@ -4,12 +4,15 @@ import { planEvents, toNdjson } from "../fixtures/trip";
 test.describe("首页入口与行程切换栏", () => {
   test("首页功能区可操作，并能进入演示里的对应页面", async ({ page }) => {
     await page.goto("/");
-    const preview = page.locator("article", { hasText: "堵车、排队、晚出门" });
-    const rate = preview.locator("[aria-live] p").first();
-    const before = parseInt((await rate.textContent()) ?? "0");
-    await preview.getByRole("button", { name: "加固这一天" }).click();
-    await expect(preview.getByRole("button", { name: "看加固前" })).toBeVisible();
-    expect(parseInt((await rate.textContent()) ?? "0")).toBeGreaterThan(before);
+    // 同一天的两个版本：第一版走不通，改过之后走得通
+    const rehearsal = page.locator("#rehearsal");
+    await rehearsal.scrollIntoViewIfNeeded();
+    const rate = rehearsal.getByTestId("success-rate");
+    const final = async () => parseInt((await rate.getAttribute("data-final")) ?? "0");
+    await rehearsal.getByRole("radio", { name: "AI 的第一版" }).click();
+    const before = await final();
+    await rehearsal.getByRole("radio", { name: "改过之后" }).click();
+    await expect.poll(final).toBeGreaterThan(before);
 
     const live = page.locator("article", { hasText: "计划赶不上变化时" });
     await live.getByRole("button", { name: "走不动了" }).click();

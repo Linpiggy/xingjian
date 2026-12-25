@@ -1,23 +1,123 @@
 {
-  "date": "2026-11-08",
+  "date": "2026-12-25",
   "model": "deepseek-flash",
-  "cases": 4,
-  "groups": [
+  "cases": [
     {
-      "name": "直接问大模型",
-      "verified": [44, 53],
-      "infeasible": [11, 30],
-      "openingConflicts": [3, 28],
-      "mealRate": 0.89,
-      "seconds": 2
+      "label": "杭州 2 天，情侣，必去灵隐寺，19:00 返程",
+      "success": [0, 0, 1]
     },
     {
+      "label": "北京 3 天，亲子，轻松",
+      "success": [0.98, 1, 1]
+    },
+    {
+      "label": "重庆 2 天，朋友，紧凑，看夜景",
+      "success": [0.04, 1, 1]
+    },
+    {
+      "label": "青岛 2 天，带长辈，轻松",
+      "success": [1, 1, 1]
+    },
+    {
+      "label": "西安 2 天，14:00 到，必去兵马俑，19:30 返程",
+      "success": [0, 1, 1]
+    },
+    {
+      "label": "南京 3 天，亲子",
+      "success": [0.58, 0.98, 1]
+    },
+    {
+      "label": "成都 3 天，朋友，必去大熊猫基地",
+      "success": [0, 1, 1]
+    },
+    {
+      "label": "苏州 1 天，独自，18:00 返程",
+      "success": [0, 0, 0.99]
+    },
+    {
+      "label": "大理 3 天，情侣",
+      "success": [0.8, 1, 1]
+    },
+    {
+      "label": "长沙 2 天，朋友，紧凑，20:00 返程",
+      "success": [0.99, 0.41, 0.71]
+    }
+  ],
+  "groups": [
+    {
+      "key": "baseline",
+      "name": "直接问大模型",
+      "success": 0.438,
+      "steady": [3, 10],
+      "seconds": 3,
+      "checks": [
+        {
+          "label": "地点可核实",
+          "ratio": [122, 146]
+        },
+        {
+          "label": "路上时间不够",
+          "ratio": [24, 86]
+        },
+        {
+          "label": "关门或闭馆",
+          "ratio": [7, 80]
+        },
+        {
+          "label": "正餐齐全的天数",
+          "ratio": [20, 23]
+        }
+      ]
+    },
+    {
+      "key": "ablation",
+      "name": "Agent，关闭预演闭环",
+      "success": 0.739,
+      "steady": [7, 10],
+      "seconds": 41,
+      "checks": [
+        {
+          "label": "地点可核实",
+          "ratio": [113, 113]
+        },
+        {
+          "label": "路上时间不够",
+          "ratio": [0, 90]
+        },
+        {
+          "label": "关门或闭馆",
+          "ratio": [2, 87]
+        },
+        {
+          "label": "正餐齐全的天数",
+          "ratio": [20, 23]
+        }
+      ]
+    },
+    {
+      "key": "agent",
       "name": "行间 Agent",
-      "verified": [50, 51],
-      "infeasible": [0, 40],
-      "openingConflicts": [3, 33],
-      "mealRate": 1,
-      "seconds": 56
+      "success": 0.969,
+      "steady": [9, 10],
+      "seconds": 42,
+      "checks": [
+        {
+          "label": "地点可核实",
+          "ratio": [111, 112]
+        },
+        {
+          "label": "路上时间不够",
+          "ratio": [1, 87]
+        },
+        {
+          "label": "关门或闭馆",
+          "ratio": [0, 84]
+        },
+        {
+          "label": "正餐齐全的天数",
+          "ratio": [18, 23]
+        }
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
-import { DESTINATIONS, galleryOf } from "@/lib/destinations";
+import { DEMO_PHOTOS, DESTINATIONS, galleryOf } from "@/lib/destinations";
 
 export const metadata: Metadata = { title: "图片来源 · 行间" };
 
@@ -15,13 +15,19 @@ export default function CreditsPage() {
           飞镖用的纸质地图由高德行政区数据简化绘制，仅作示意。
         </p>
         <ul className="mt-8 divide-y divide-line-soft text-sm">
-          {DESTINATIONS.flatMap((item) => [
-            { name: item.city, credit: item.credit },
-            ...galleryOf(item.city).map((photo) => ({
-              name: `${item.city} · ${photo.caption}`,
+          {[
+            ...DESTINATIONS.flatMap((item) => [
+              { name: item.city, credit: item.credit },
+              ...galleryOf(item.city).map((photo) => ({
+                name: `${item.city} · ${photo.caption}`,
+                credit: photo.credit,
+              })),
+            ]),
+            ...DEMO_PHOTOS.map((photo) => ({
+              name: `演示照片 · ${photo.caption}`,
               credit: photo.credit,
             })),
-          ]).map(({ name, credit }) => (
+          ].map(({ name, credit }) => (
             <li
               key={name}
               className="flex flex-wrap items-baseline justify-between gap-x-6 py-2.5"

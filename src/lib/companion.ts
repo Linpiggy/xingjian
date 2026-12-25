@@ -150,6 +150,8 @@ export interface MemoirPhoto {
   /** 形如 “2-3”：第 2 天第 4 站；null 表示没有匹配到站点 */
   stop: string | null;
   caption: string;
+  /** 演示行程自带照片的地址；用户自己的照片存放在 IndexedDB */
+  src?: string;
 }
 
 export interface Memoir {

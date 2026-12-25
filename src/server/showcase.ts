@@ -2,59 +2,68 @@
  * 首页功能展示所用的数据：全部由示例行程经同一套算法算出，或取自真实录制的运行，
  * 只向浏览器传绘图需要的字段。结果固定，进程内只算一次。
  */
-import recorded from "@/data/runs/recorded.json";
+import memoir from "@/data/memoirs/hangzhou.json";
+import recorded from "@/data/runs/hangzhou.json";
 import sample from "@/data/samples/hangzhou.json";
 import { INCIDENT_TEXT, planRemedies, type Incident } from "@/lib/contingency";
-import { fortifyDay } from "@/lib/fortify";
+import { percent, shortPlace } from "@/lib/format";
 import { runStats } from "@/lib/run-stats";
-import { tripRequestSchema, tripSchema, type AgentSpan } from "@/lib/schema";
-import { ASSUMPTIONS, simulateDay, simulateTrip, type DayForecast } from "@/lib/simulate";
-import { discoverCities } from "@/server/rag/retriever";
+import { tripRequestSchema, tripSchema, type AgentSpan, type Stop } from "@/lib/schema";
 
-export interface FanData {
-  rows: { label: string; probability: number }[];
-  traces: { times: number[]; ok: boolean }[];
-  success: number;
-  deadline: number | null;
-}
+/** 调用链缩略图上的说明文字；同一轮的工具合并成一条 */
+const PHASES: Record<string, string> = {
+  search_knowledge: "翻城市笔记",
+  search_trains: "查往返车次",
+  get_weather: "看天气",
+  search_places: "搜地点",
+  verify_ticket: "核对门票",
+  set_hotel: "定住处",
+  arrange_places: "按位置分天",
+  search_nearby: "找附近餐厅",
+  save_day_plan: "排好一天，预演 1000 遍",
+  adjust_day: "按预演结果修改，再预演",
+  finalize_trip: "汇总成册",
+};
 
-function toFan(forecast: DayForecast): FanData {
-  return {
-    rows: [
-      ...forecast.stops.map((stop) => ({
-        label: stop.name,
-        probability: stop.open,
-      })),
-      ...(forecast.train
-        ? [{ label: "返程车站", probability: forecast.train.catch }]
-        : []),
-    ],
-    traces: forecast.traces.map((trace) => ({
-      ok: trace.ok,
-      times: trace.times.map(Math.round),
-    })),
-    success: forecast.success,
-    deadline: forecast.train ? forecast.train.depart - ASSUMPTIONS.stationCutoff : null,
-  };
+/** 每轮工具调用一条说明：第几行到第几行、最晚结束时刻、做了什么 */
+function phaseNotes(spans: AgentSpan[]) {
+  const rows = spans.map((span, row) => ({ span, row }));
+  const rounds = new Map<number, typeof rows>();
+  for (const item of rows) {
+    if (item.span.kind === "tool") {
+      rounds.set(item.span.round, [...(rounds.get(item.span.round) ?? []), item]);
+    }
+  }
+  return [...rounds.values()].flatMap((items) => {
+    const failed = items.find(({ span }) => span.check && !span.check.passed)?.span.check;
+    const done = items.filter(({ span }) => span.ok);
+    if (!failed && !done.length) {
+      return [];
+    }
+    const phases = [...new Set(done.map(({ span }) => PHASES[span.name]))].filter(
+      Boolean,
+    );
+    return [
+      {
+        row: (items[0].row + items[items.length - 1].row) / 2,
+        endMs: Math.max(...items.map(({ span }) => span.startMs + span.durationMs)),
+        startMs: Math.min(...items.map(({ span }) => span.startMs)),
+        text: failed
+          ? `第 ${failed.day} 天只有 ${percent(failed.success)} 走得通，退回`
+          : phases.slice(0, 2).join("，"),
+        failed: Boolean(failed),
+        single: items.length === 1,
+      },
+    ];
+  });
 }
 
 function build() {
   const request = tripRequestSchema.parse(sample.request);
   const trip = tripSchema.parse(sample.trip);
 
-  const forecast = simulateTrip(trip, request);
-  const riskiest = [...forecast.days].sort((a, b) => a.success - b.success)[0];
-  const riskyDay = trip.days.find((day) => day.day === riskiest.day)!;
-  const plan = fortifyDay(riskyDay, trip, request);
-  const preview = {
-    day: riskyDay.day,
-    before: toFan(riskiest),
-    after: plan ? toFan(simulateDay(riskyDay, plan.route, trip, request)) : null,
-    actions: plan?.actions ?? [],
-  };
-
-  // 突发场景：第 1 天走完两站之后
-  const liveDay = trip.days[0];
+  // 突发场景：第 2 天走完两站之后
+  const liveDay = trip.days[1];
   const doneCount = 2;
   const now = liveDay.stops[doneCount - 1].end;
   const incidents = (Object.keys(INCIDENT_TEXT) as Incident[]).flatMap((incident) => {
@@ -80,7 +89,7 @@ function build() {
         finish: remedy.finish,
         stops: [
           ...remedy.stops.map((stop, index) => ({
-            name: stop.place.name,
+            ...look(stop),
             state:
               index < doneCount
                 ? ("done" as const)
@@ -90,24 +99,47 @@ function build() {
           })),
           ...liveDay.stops
             .filter((stop) => !kept.has(stop.place.id))
-            .map((stop) => ({ name: stop.place.name, state: "drop" as const })),
+            .map((stop) => ({ ...look(stop), state: "drop" as const })),
         ],
       },
     ];
   });
 
-  const spans = recorded.spans as AgentSpan[];
+  const spans = (recorded.spans as AgentSpan[]).toSorted((a, b) => a.startMs - b.startMs);
   const stats = runStats(spans);
+  const photos = memoir.photos.map((photo) => {
+    const [day, index] = photo.stop.split("-").map(Number);
+    return {
+      src: photo.src,
+      place: shortPlace(trip.days[day - 1].stops[index].place.name),
+    };
+  });
+  const cover = photos[photos.length - 1];
   return {
-    preview,
     incidents,
-    explore: ["看园林", "海边散步", "带孩子看熊猫", "吃早茶"].map((query) => ({
-      query,
-      cities: discoverCities(query)
-        .slice(0, 2)
-        .map((match) => ({ city: match.city, reason: match.reasons[0]?.title ?? "" })),
-    })),
+    memoir: {
+      title: memoir.text.title,
+      /** 写到封面那一站的句子 */
+      excerpt: `${
+        memoir.text.chapters
+          .flatMap((chapter) => chapter.text.split("。"))
+          .find((sentence) => sentence.includes(cover.place)) ?? memoir.text.opening
+      }。`,
+      photos,
+    },
     run: {
+      notes: phaseNotes(spans),
+      reviews: [
+        ...Map.groupBy(
+          spans.flatMap((span) => (span.check ? [span.check] : [])),
+          (check) => check.day,
+        ),
+      ]
+        .sort(([a], [b]) => a - b)
+        .map(([day, checks]) => ({
+          day,
+          rates: checks.map(({ success, passed }) => ({ success, passed })),
+        })),
       totalMs: stats.totalMs,
       rounds: stats.rounds,
       toolCalls: stats.toolCalls,
@@ -123,6 +155,12 @@ function build() {
     },
   };
 }
+
+const look = (stop: Stop) => ({
+  id: stop.place.id,
+  name: shortPlace(stop.place.name),
+  photo: stop.place.photos[0] ?? null,
+});
 
 function addHour(clock: string): string {
   const [hour, minute] = clock.split(":").map(Number);

@@ -21,6 +21,7 @@
     "e2e": "node scripts/playwright.mjs test",
     "mcp": "tsx scripts/mcp-server.ts",
     "evaluate": "tsx scripts/evaluate.ts",
+    "demo:record": "tsx scripts/record-demo.ts",
     "docs:pdf": "node scripts/build-doc-pdf.mjs"
   },
   "dependencies": {

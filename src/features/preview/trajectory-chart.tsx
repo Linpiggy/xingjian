@@ -1,19 +1,20 @@
 /**
- * 轨迹图：每条细线是一次模拟，横轴是时刻、纵轴是站点；失败的模拟用陶土色。
- * 线条用 Canvas 逐批绘制（几百条折线放进 DOM 会拖慢页面），文字与区间用 HTML 保证可读可选。
+ * 轨迹图：每条细线是一次模拟，横轴是时刻、纵轴是站点；走不通的用陶土色。
+ * 与地图共用播放时钟：线条随时刻从左向右展开，竖线标出当前时刻。
  */
 "use client";
 
 import { useEffect, useRef } from "react";
 import { percent } from "@/lib/format";
-import type { DayForecast } from "@/lib/simulate";
-import { ASSUMPTIONS } from "@/lib/simulate";
+import { ASSUMPTIONS, isSteady, type DayForecast } from "@/lib/simulate";
 import { toClock } from "@/lib/time";
+import { useRehearsal } from "@/store/rehearsal";
 
-const ROW = 68;
+const ROW = 62;
 
 export function TrajectoryChart({ forecast }: { forecast: DayForecast }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const cursor = useRef<HTMLSpanElement>(null);
   const rows = [
     ...forecast.stops.map((stop) => ({
       label: stop.name,
@@ -21,7 +22,7 @@ export function TrajectoryChart({ forecast }: { forecast: DayForecast }) {
       planned: stop.planned as number | null,
       limit: null as number | null,
       probability: stop.open,
-      note: `准点 ${percent(stop.onTime)}`,
+      note: `计划 ${toClock(stop.planned)}`,
     })),
     ...(forecast.train
       ? [
@@ -55,56 +56,60 @@ export function TrajectoryChart({ forecast }: { forecast: DayForecast }) {
     const styles = getComputedStyle(node);
     const good = styles.getPropertyValue("--color-pine");
     const bad = styles.getPropertyValue("--color-clay");
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let frame = 0;
-    const draw = (animate: boolean) => {
-      cancelAnimationFrame(frame);
+    const draw = () => {
       const { width, height } = node.getBoundingClientRect();
       const ratio = devicePixelRatio || 1;
       node.width = width * ratio;
       node.height = height * ratio;
       context.scale(ratio, ratio);
       context.lineWidth = 1;
-      let index = 0;
-      const batch = () => {
-        const end = animate ? index + 5 : forecast.traces.length;
-        for (; index < Math.min(end, forecast.traces.length); index += 1) {
-          const trace = forecast.traces[index];
-          context.beginPath();
-          trace.times.forEach((time, row) => {
-            const px = ((time - min) / (max - min)) * width;
-            const py = row * ROW + ROW / 2;
-            if (row === 0) {
-              context.moveTo(px, py);
-            } else {
-              context.lineTo(px, py);
-            }
-          });
-          context.strokeStyle = trace.ok ? good : bad;
-          context.globalAlpha = trace.ok ? 0.13 : 0.3;
-          context.stroke();
-        }
-        if (index < forecast.traces.length) {
-          frame = requestAnimationFrame(batch);
-        }
+      const trail = (times: number[], from: number, color: string, alpha: number) => {
+        context.beginPath();
+        times.forEach((time, i) => {
+          const px = ((time - min) / (max - min)) * width;
+          const py = (from + i) * ROW + ROW / 2;
+          if (i === 0) {
+            context.moveTo(px, py);
+          } else {
+            context.lineTo(px, py);
+          }
+        });
+        context.strokeStyle = color;
+        context.globalAlpha = alpha;
+        context.stroke();
       };
-      batch();
+      // 从走不通的那一站起换成警示色，画在上层
+      for (const { times, failedAt } of forecast.traces) {
+        trail(failedAt === null ? times : times.slice(0, failedAt + 1), 0, good, 0.09);
+      }
+      for (const { times, failedAt } of forecast.traces) {
+        if (failedAt !== null) {
+          const from = Math.max(0, failedAt - 1);
+          trail(times.slice(from), from, bad, 0.13);
+        }
+      }
     };
-    draw(!reduced);
-    let first = true;
-    const observer = new ResizeObserver(() => {
-      if (first) {
-        first = false;
+    draw();
+    const observer = new ResizeObserver(draw);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [forecast, min, max]);
+
+  useEffect(() => {
+    const paint = () => {
+      const { minute, end, tracks } = useRehearsal.getState();
+      if (!canvas.current || !cursor.current) {
         return;
       }
-      draw(false);
-    });
-    observer.observe(node);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
+      const done = !tracks.length || minute >= end;
+      const at = Math.max(0, Math.min(100, ((minute - min) / (max - min)) * 100));
+      canvas.current.style.clipPath = done ? "" : `inset(0 ${100 - at}% 0 0)`;
+      cursor.current.style.left = `${at}%`;
+      cursor.current.style.opacity = done || at <= 0 ? "0" : "1";
     };
-  }, [forecast, min, max]);
+    paint();
+    return useRehearsal.subscribe(paint);
+  }, [min, max]);
 
   return (
     <figure>
@@ -140,7 +145,7 @@ export function TrajectoryChart({ forecast }: { forecast: DayForecast }) {
               style={{ top: index * ROW, height: ROW }}
             >
               <span
-                className={`absolute top-1/2 h-2 -translate-y-1/2 rounded-full opacity-70 ${row.probability < 0.9 ? "bg-clay" : "bg-pine"}`}
+                className={`absolute top-1/2 h-2 -translate-y-1/2 rounded-full opacity-70 ${!isSteady(row.probability) ? "bg-clay" : "bg-pine"}`}
                 style={{
                   left: `${x(row.band.p10)}%`,
                   width: `${Math.max(0.8, x(row.band.p90) - x(row.band.p10))}%`,
@@ -160,13 +165,18 @@ export function TrajectoryChart({ forecast }: { forecast: DayForecast }) {
               ) : null}
             </div>
           ))}
+          <span
+            ref={cursor}
+            aria-hidden
+            className="absolute inset-y-0 w-px bg-ink opacity-0"
+          />
         </div>
         <ol className="text-right">
           {rows.map((row, index) => (
             <li
               key={index}
               style={{ height: ROW }}
-              className={`tabular flex items-center justify-end font-display text-lg ${row.probability < 0.9 ? "text-clay" : "text-pine"}`}
+              className={`tabular flex items-center justify-end font-display text-lg ${!isSteady(row.probability) ? "text-clay" : "text-pine"}`}
             >
               {percent(row.probability)}
             </li>
