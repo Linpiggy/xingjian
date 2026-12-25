@@ -25,12 +25,7 @@ const ASK_TOOLS = new Set([
   "get_weather",
   "verify_ticket",
 ]);
-const LIVE_TOOLS = new Set([
-  "search_places",
-  "search_nearby",
-  "get_weather",
-  "verify_ticket",
-]);
+const LIVE_TOOLS = new Set(["search_places", "search_nearby", "get_weather"]);
 const MAX_ROUNDS = 6;
 
 const ASK_PROMPT = `你是「行间」行前问答助手，帮用户弄清楚他们已经生成的这份行程里的细节。
@@ -120,6 +115,14 @@ export async function runAsk(
 
   const sources = new Map<string, AskSource>();
   let live = false;
+  /** 门票核对和知识库检索都会返回知识条目，来源列表里只列一次 */
+  const citeKnowledge = (id: string) => {
+    const entry = session.knowledge.get(id);
+    if (entry) {
+      const { title, url } = entry;
+      sources.set(id, { id, title, ...(url ? { url } : {}) });
+    }
+  };
 
   for (let round = 0; round < MAX_ROUNDS; round += 1) {
     if (signal.aborted) {
@@ -179,6 +182,9 @@ export async function runAsk(
         const data = JSON.parse(outcome.content) as { results?: { id: string }[] };
         for (const item of data.results ?? []) {
           const source = session.verifiedSources.get(item.id);
+          if (source) {
+            live = true;
+          }
           if (source?.official) {
             sources.set(`web-${item.id}`, {
               id: item.id,
@@ -187,20 +193,12 @@ export async function runAsk(
               official: true,
             });
           }
+          citeKnowledge(item.id);
         }
       }
       if (call.name === "search_knowledge") {
-        const data = JSON.parse(outcome.content) as {
-          results?: { id: string; title: string }[];
-        };
-        for (const item of data.results ?? []) {
-          const url = session.knowledge.get(item.id)?.url;
-          sources.set(item.id, {
-            id: item.id,
-            title: item.title,
-            ...(url ? { url } : {}),
-          });
-        }
+        const data = JSON.parse(outcome.content) as { results?: { id: string }[] };
+        data.results?.forEach((item) => citeKnowledge(item.id));
       }
     });
   }

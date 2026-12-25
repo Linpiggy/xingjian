@@ -205,7 +205,7 @@ npm run dev                  # http://127.0.0.1:3000
 ## 测试与评测
 
 ```bash
-npm run check      # 密钥检查、格式、ESLint、类型、103 项单元测试
+npm run check      # 密钥检查、格式、ESLint、类型、111 项单元测试
 npm run e2e        # 端到端测试：28 个用例，桌面与手机各一遍，不需要密钥
 npm run evaluate   # 对照评测，会真实调用模型与高德，约 20 分钟
 ```

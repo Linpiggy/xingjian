@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { planRemedies } from "@/lib/contingency";
+import { buildTrack, locate } from "@/lib/crowd";
 import { runStats } from "@/lib/run-stats";
 import { tripRequestSchema, tripSchema, type AgentSpan } from "@/lib/schema";
 import { fortifyDay } from "@/lib/fortify";
@@ -82,6 +83,22 @@ describe("行程预演", () => {
     expect(simulateTrip(trip, request, "parents").days[1].finish.p50).toBeGreaterThan(
       usual,
     );
+  });
+});
+
+describe("预演动画", () => {
+  /** 一天结束时，每次出行所在的位置都要能画出来 */
+  const visible = (day: typeof lastDay) => {
+    const track = buildTrack(day, simulateDay(day, day, trip, request))!;
+    return track.forecast.traces.every((_, run) => {
+      const where = locate(track, run, track.end);
+      return (where.kind === "edge" ? track.edges : track.nodes)[where.index];
+    });
+  };
+
+  it("知道车站时走到车站，不知道时留在最后一站", () => {
+    expect(visible(lastDay)).toBe(true);
+    expect(visible({ ...lastDay, endLeg: null })).toBe(true);
   });
 });
 

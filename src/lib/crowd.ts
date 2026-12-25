@@ -88,7 +88,9 @@ export function locate(track: CrowdTrack, run: number, minute: number): Whereabo
   if (minute < left) {
     return { kind: "node", index: 0, since: -Infinity, until: left };
   }
-  for (let i = 0; i < trace.arrive.length; i += 1) {
+  // 只填了返程时间时车站位置未知，去车站的人留在最后一站
+  const known = Math.min(trace.arrive.length, track.nodes.length - 1);
+  for (let i = 0; i < known; i += 1) {
     const arrive = trace.arrive[i];
     if (minute < arrive) {
       return {

@@ -417,7 +417,7 @@ export const tools = {
         return {
           id: doc.id,
           official: isOfficialSource(url),
-          published: KNOWLEDGE_CHECKED_AT,
+          checked: KNOWLEDGE_CHECKED_AT,
           title: `知识库：${doc.title}`,
           site: url ? new URL(url).hostname : "",
           snippet: doc.content,
@@ -431,9 +431,17 @@ export const tools = {
       }
       session.ticketChecks += 1;
       const results = webSearchConfigured()
-        ? await searchTicketPolicy(session.request.city, place.name)
+        ? await searchTicketPolicy(session.request.city, place.name).catch(
+            (error: unknown) => {
+              // 联网不通时，知识库里的条目仍然可用
+              if (!notes.length) {
+                throw error;
+              }
+              return null;
+            },
+          )
         : [];
-      const found = results.map((result) => {
+      const found = (results ?? []).map((result) => {
         const id = `S${session.verifiedSources.size + 1}`;
         session.verifiedSources.set(id, {
           url: result.url,
@@ -455,11 +463,13 @@ export const tools = {
         {
           place: place.name,
           results: items,
-          hint: "以官方来源为准；说法不一时看发布时间最新的官方来源。官方写明免票就填 0，并把预约方式写进该站 tips；不确定时填估算",
+          hint: `${results ? "" : "这次没有连上网络搜索，只有知识库条目，按它回答即可。"}以官方来源为准；checked 是知识库核对原文的日期，不是发布日期；说法不一时看发布时间最新的官方来源。官方写明免票就填 0，并把预约方式写进该站 tips；不确定时填估算`,
         },
-        items.length
-          ? `找到 ${items.length} 条，其中官方来源 ${official} 条`
-          : "没有搜到相关信息",
+        !items.length
+          ? "没有搜到相关信息"
+          : results
+            ? `找到 ${items.length} 条，其中官方来源 ${official} 条`
+            : `联网没有成功，采用知识库里的 ${items.length} 条`,
       );
     },
   }),

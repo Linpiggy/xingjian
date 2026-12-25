@@ -337,6 +337,28 @@ describe("门票联网核对", () => {
     });
   });
 
+  it("联网失败时仍返回知识库条目；两边都没有时才算失败", async () => {
+    vi.stubEnv("TAVILY_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("", { status: 432 })),
+    );
+    const session = new AgentSession(request, fakeAmap, () => undefined);
+    session.register(
+      ["雷峰塔景区", "无名塔"].map((name) => ({
+        ...station(name, "0571"),
+        category: "sight" as const,
+      })),
+    );
+    const outcome = await tools.verify_ticket.run({ placeId: "雷峰塔景区" }, session);
+    expect(outcome.ok).toBe(true);
+    expect(outcome.summary).toContain("采用知识库");
+    expect(outcome.content).toContain("雷峰塔 40 元");
+    await expect(tools.verify_ticket.run({ placeId: "无名塔" }, session)).rejects.toThrow(
+      "联网搜索暂不可用",
+    );
+  });
+
   it("搜索结果官方来源排前，并只登记可引用的来源", async () => {
     vi.stubEnv("TAVILY_API_KEY", "test-key");
     vi.stubGlobal(
