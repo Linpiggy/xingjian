@@ -8,8 +8,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Coordinate, Day, Hotel, Place, Station } from "@/lib/schema";
 import {
+  checkSize,
   loadSdk,
-  MAP_STYLE,
+  mapStyle,
   quietly,
   type AMapMap,
   type AMapMarker,
@@ -17,6 +18,7 @@ import {
 } from "./amap";
 import { Crowd, type CrowdView } from "./crowd";
 import { buildMapData, type MapPoint } from "./map-data";
+import type { Inset } from "./map-slot";
 import { createPin, type PinSize } from "./pin";
 import { SchematicMap } from "./schematic-map";
 
@@ -43,7 +45,9 @@ export interface MapTarget {
 
 const COUNTRY = { zoom: 4.3, center: [104.5, 35.5] as Coordinate };
 const CITY_ZOOM = 11.6;
-const CINEMATIC_INSET: [number, number, number, number] = [110, 140, 100, 100];
+const PLAIN_INSET: Inset = [48, 48, 48, 48];
+/** 宽度够大才用照片标记与倾斜视角，小卡片里只画编号 */
+const RICH_WIDTH = 520;
 /** 一屏里最多几张候选照片，其余画成小圆点 */
 const CANDIDATE_PHOTOS = 16;
 
@@ -61,7 +65,7 @@ export function TripMap({
   className = "",
   framed = true,
   cinematic = false,
-  inset = CINEMATIC_INSET,
+  inset = PLAIN_INSET,
 }: {
   days: Day[];
   candidates?: Place[];
@@ -76,10 +80,10 @@ export function TripMap({
   className?: string;
   /** 是否带圆角边框（全屏时关闭） */
   framed?: boolean;
-  /** 常驻大地图：照片标记、倾斜视角与预演动画 */
+  /** 带预演动画的地图；放得够大时用照片标记与倾斜视角 */
   cinematic?: boolean;
-  /** 大地图四周留给浮层的空间：上、下、左、右 */
-  inset?: [number, number, number, number];
+  /** 大地图四周留给浮层的空间 */
+  inset?: Inset;
 }) {
   const frame = framed ? "rounded-lg border border-line" : "";
   const key = process.env.NEXT_PUBLIC_AMAP_JS_KEY;
@@ -96,6 +100,30 @@ export function TripMap({
   }, [onSelect]);
   const initial = useRef(target);
 
+  // 地图会在页面之间搬动，尺寸变化后换成合适的画法并重新取景
+  const [size, setSize] = useState<[number, number]>([0, 0]);
+  useEffect(() => {
+    const node = container.current;
+    if (!node) {
+      return;
+    }
+    const check = () => checkSize(node);
+    // 搬动后 SDK 用来监听尺寸的 iframe 会重新载入，等它接好监听再核对
+    const reloaded = (event: Event) => {
+      if (event.target instanceof HTMLIFrameElement) {
+        requestAnimationFrame(check);
+      }
+    };
+    const observer = new ResizeObserver(check);
+    observer.observe(node);
+    node.addEventListener("load", reloaded, true);
+    return () => {
+      observer.disconnect();
+      node.removeEventListener("load", reloaded, true);
+    };
+  }, [failed]);
+  const rich = cinematic && size[0] >= RICH_WIDTH;
+
   // 用 layout effect：离开页面时要赶在容器移除之前销毁，否则 SDK 的动画帧会拿到 0×0 的容器而报错
   useLayoutEffect(() => {
     if (!key || !container.current) {
@@ -106,19 +134,24 @@ export function TripMap({
     const timer = setTimeout(() => setFailed(true), 15_000);
     loadSdk(key)
       .then((sdk) => {
-        if (disposed || !container.current) {
+        const node = container.current;
+        if (disposed || !node) {
           return;
         }
-        instance = new sdk.Map(container.current, {
+        const measure = () => setSize([node.clientWidth, node.clientHeight]);
+        instance = new sdk.Map(node, {
           ...(initial.current ? COUNTRY : { zoom: 12 }),
           viewMode: cinematic ? "3D" : "2D",
-          mapStyle: MAP_STYLE,
+          ...mapStyle(),
           features: ["bg", "road", "building"],
           skyColor: "#eef1ee",
         });
+        // resize 在 SDK 采用新尺寸的前一刻发出，等它采用之后再取景
+        instance.on("resize", () => queueMicrotask(measure));
         instance.on("complete", () => {
           clearTimeout(timer);
           if (!disposed && instance) {
+            measure();
             setStage({ instance, sdk, pins: new Map(), lines: new Map() });
           }
         });
@@ -232,14 +265,14 @@ export function TripMap({
       seen.add(point.id);
       const active = point.id === activeId;
       const candidate = point.tone === "candidate";
-      let size: PinSize = candidate ? "mini" : "dot";
-      if (cinematic && active && point.photo) {
-        size = "card";
-      } else if (cinematic && point.photo && days.length < 2) {
+      let look: PinSize = candidate ? "mini" : "dot";
+      if (rich && active && point.photo) {
+        look = "card";
+      } else if (rich && point.photo && days.length < 2) {
         photos += candidate ? 1 : 0;
-        size = candidate && photos > CANDIDATE_PHOTOS ? "mini" : "photo";
+        look = candidate && photos > CANDIDATE_PHOTOS ? "mini" : "photo";
       }
-      const signature = [size, point.name, point.label, point.color, point.time].join(
+      const signature = [look, point.name, point.label, point.color, point.time].join(
         "|",
       );
       const known = pins.get(point.id);
@@ -249,23 +282,26 @@ export function TripMap({
       if (known && !same) {
         quietly(() => instance.remove([known.marker]));
       }
-      if (current?.key === signature) {
-        return;
-      }
-      const element = createPin(point, size, added.length);
       const zIndex = active
         ? 60
         : candidate
-          ? size === "photo"
+          ? look === "photo"
             ? 25
             : 20
           : point.tone === "sight"
             ? 40
             : 35;
+      if (current?.key === signature) {
+        current.element.dataset.active = String(active);
+        current.marker.setzIndex(zIndex);
+        return;
+      }
+      const element = createPin(point, look, added.length);
+      element.dataset.active = String(active);
       if (current) {
         current.marker.setContent(element);
         current.marker.setzIndex(zIndex);
-        pins.set(point.id, { ...current, element, key: signature, size, point });
+        pins.set(point.id, { ...current, element, key: signature, size: look, point });
         return;
       }
       const marker = new sdk.Marker({
@@ -277,7 +313,7 @@ export function TripMap({
       if (point.tone === "sight" || point.tone === "meal") {
         marker.on("click", () => select.current?.(point.id));
       }
-      pins.set(point.id, { marker, element, key: signature, size, point });
+      pins.set(point.id, { marker, element, key: signature, size: look, point });
       added.push(marker);
     });
     const removed = [...pins].filter(([id]) => !seen.has(id));
@@ -301,18 +337,25 @@ export function TripMap({
         instance.off("moveend", declutter);
       });
     };
-  }, [stage, data, activeId, cinematic, days.length]);
+  }, [stage, data, activeId, rich, days.length]);
 
-  // 视野：选中某站时推近，否则收进全部站点
+  // 视野：选中某站时推近，否则收进全部站点；小卡片里始终显示整天，选中项只加重标记
   const moved = useRef(false);
-  const focus = data.points.find((point) => point.id === activeId) ?? null;
+  const fitted = useRef<[number, number] | null>(null);
+  const focus =
+    cinematic && !rich
+      ? null
+      : (data.points.find((point) => point.id === activeId) ?? null);
   useEffect(() => {
     if (!stage) {
       return;
     }
     const { instance, sdk } = stage;
     const arrived = data.points.length > 0;
-    const now = still() || (!moved.current && !initial.current);
+    const resized = fitted.current !== null && fitted.current !== size;
+    fitted.current = size;
+    // 时长为 0 表示立即就位，同时取消还没走完的镜头移动
+    const pace = still() || resized || (!moved.current && !initial.current) ? 0 : 900;
     if (!arrived) {
       if (target?.location) {
         instance.setZoomAndCenter(CITY_ZOOM, target.location, still(), 2600);
@@ -324,10 +367,9 @@ export function TripMap({
     }
     moved.current = true;
     // 窄屏时浮层在地图之外，不必留出空间
-    const width = container.current?.clientWidth ?? 0;
-    const roomy = width - inset[2] - inset[3] > 400;
-    const padding = cinematic && roomy ? inset : [48, 48, 48, 48];
-    const pitch = !cinematic || days.length > 1 ? 0 : focus ? 48 : 36;
+    const roomy = size[0] - inset[2] - inset[3] > 240;
+    const padding = cinematic && roomy ? inset : PLAIN_INSET;
+    const pitch = !rich || days.length > 1 ? 0 : focus ? 48 : 36;
     const overlays = focus
       ? [new sdk.Marker({ position: focus.location })]
       : mainPoints(data.points).map(
@@ -340,10 +382,10 @@ export function TripMap({
     );
     const place: Coordinate = [center.getLng(), center.getLat()];
     if (cinematic) {
-      instance.setPitch(pitch, now, 900);
+      instance.setPitch(pitch, false, pace);
     }
-    instance.setZoomAndCenter(focus ? 15.2 : zoom, focus?.location ?? place, now, 900);
-  }, [stage, data, focus, target, cinematic, inset, days.length]);
+    instance.setZoomAndCenter(focus ? 15.2 : zoom, focus?.location ?? place, false, pace);
+  }, [stage, data, focus, target, cinematic, rich, inset, size, days.length]);
 
   const crowd = useMemo<CrowdView | null>(() => {
     if (!stage) {
@@ -404,10 +446,11 @@ function mainPoints(points: MapPoint[]): MapPoint[] {
     [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
   const lng = middle(points.map((point) => point.location[0]));
   const lat = middle(points.map((point) => point.location[1]));
-  const near = points.filter(
-    (point) => Math.hypot(point.location[0] - lng, point.location[1] - lat) < 0.22,
-  );
-  return near.length ? near : points;
+  const away = ({ location }: MapPoint) =>
+    Math.hypot(location[0] - lng, location[1] - lat);
+  return points
+    .toSorted((a, b) => away(a) - away(b))
+    .slice(0, Math.ceil(points.length * 0.85));
 }
 
 const PHOTO_HALF = 25;

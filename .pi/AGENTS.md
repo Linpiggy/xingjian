@@ -30,6 +30,8 @@
 - 交互基础组件在 `src/components/ui.tsx`，下拉用 `select.tsx`，可拖动分栏用 `split.tsx`，服务端组件需要的样式类在 `styles.ts`；新增同类控件先复用。
 - 演示行程在 `/demo`，只存在于内存；自己的行程在 `/plan`。地址一律用 `src/lib/trip-path.ts` 生成，正式页面不混入录制或演示数据。
 - 预演动画只由 `src/store/rehearsal.ts` 的时钟驱动，点的位置由 `src/lib/crowd.ts` 按时刻直接算出；没有高德 JS 密钥时画在示意图上。地图实例在 `useLayoutEffect` 清理中销毁，容器不能为零尺寸。
+- 行程各页共用一张地图：页面用 `src/features/map/map-slot.tsx` 的 `MapSlot` 声明放在哪里，切页或全屏时整张搬过去，不要另建实例；看哪一天、哪一站由 `src/store/stage.ts` 决定。
+- 浏览器可能开启防指纹保护：WebGL 上限按实际值取，读回画布前用 `src/lib/canvas.ts` 检测。
 - 加载、空态、错误、未配置、未知、冲突都要可见；控件可键盘操作并有可访问名称；尊重 reduced motion。
 - 网页不写开发进度或环境配置教程。
 

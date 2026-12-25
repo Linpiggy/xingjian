@@ -247,9 +247,9 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
           <Split
             name="memoir"
             label="调整素材与游记的宽度"
-            initial={260}
-            min={220}
-            max={420}
+            initial={380}
+            min={280}
+            max={560}
             left={
               <section aria-label="素材" className="no-print space-y-5">
                 <input

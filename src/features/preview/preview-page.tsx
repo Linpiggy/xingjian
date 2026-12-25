@@ -2,9 +2,10 @@
 
 import { Loader2, ShieldCheck, Sparkles, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button, Segmented } from "@/components/ui";
 import { startAgent } from "@/features/agent/agent-client";
+import { MapSlot, type Inset } from "@/features/map/map-slot";
 import { requestReschedule } from "@/features/trip/reschedule-client";
 import { TripGate } from "@/features/trip/trip-gate";
 import { buildTrack } from "@/lib/crowd";
@@ -21,7 +22,7 @@ import {
   type DayForecast,
 } from "@/lib/simulate";
 import { useRehearsal } from "@/store/rehearsal";
-import { useStage, useStageHandlers } from "@/store/stage";
+import { useStage } from "@/store/stage";
 import { useTrips, type TripRecord } from "@/store/trips";
 import { LiveRate } from "./live-rate";
 import { RehearsalBar } from "./rehearsal-bar";
@@ -34,6 +35,9 @@ const CONDITIONS: { value: Condition; label: string }[] = [
   { value: "holiday", label: "节假日" },
   { value: "storm", label: "暴雨天" },
 ];
+
+/** 大屏时左侧是结论、底部是播放条，路线显示在它们之间 */
+const INSET: Inset = [80, 140, 420, 90];
 
 export function PreviewPage({ id }: { id: string }) {
   return <TripGate id={id}>{(record) => <Preview record={record} />}</TripGate>;
@@ -75,8 +79,6 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
     useRehearsal.getState().load(track ? [track] : []);
   }, [activeDay, stops, active]);
   useEffect(() => () => useRehearsal.getState().clear(), []);
-  const pickDay = useCallback((day: number) => setSelected(day || null), []);
-  useStageHandlers({ onDay: pickDay });
 
   const fortify = async () => {
     if (!plan) {
@@ -115,40 +117,17 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
 
   return (
     <main id="main" className="mx-auto max-w-7xl px-5 pb-24 sm:px-8">
-      <h1 className="font-display text-2xl text-ink sm:text-3xl">
-        <span className="inline-block">出发前，</span>
-        <span className="inline-block">
-          先把{request.city}走上 {RUNS} 遍
-        </span>
-      </h1>
-      <p className="mt-2 max-w-2xl text-ink-soft">
-        每一遍都随机遇到堵车、排队和晚出门，看看计划在哪里最容易断。
-      </p>
-
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1.5 overflow-x-auto" role="tablist" aria-label="选择天">
-          {forecast.days.map((day) => (
-            <button
-              key={day.day}
-              type="button"
-              role="tab"
-              aria-selected={day.day === activeDay}
-              onClick={() => {
-                setSelected(day.day);
-                setApplied(null);
-              }}
-              className={`shrink-0 rounded-md px-3.5 py-1.5 text-left transition-colors ${
-                day.day === activeDay ? "bg-pine-soft" : "hover:bg-paper-deep"
-              }`}
-            >
-              <span className="block text-xs text-ink-soft">第 {day.day} 天</span>
-              <span
-                className={`tabular font-display text-lg leading-tight ${!isSteady(day.success) ? "text-clay" : "text-pine"}`}
-              >
-                {percent(day.success)}
-              </span>
-            </button>
-          ))}
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <div>
+          <h1 className="font-display text-2xl text-ink sm:text-3xl">
+            <span className="inline-block">出发前，</span>
+            <span className="inline-block">
+              先把{request.city}走上 {RUNS} 遍
+            </span>
+          </h1>
+          <p className="mt-1 max-w-2xl text-ink-soft">
+            每一遍都随机遇到堵车、排队和晚出门，看看计划在哪里最容易断。
+          </p>
         </div>
         <div className="w-full sm:w-auto">
           <Segmented
@@ -163,13 +142,46 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
         </div>
       </div>
 
+      <div
+        className="mt-4 flex gap-1.5 overflow-x-auto"
+        role="tablist"
+        aria-label="选择天"
+      >
+        {forecast.days.map((day) => (
+          <button
+            key={day.day}
+            type="button"
+            role="tab"
+            aria-selected={day.day === activeDay}
+            onClick={() => {
+              setSelected(day.day);
+              setApplied(null);
+            }}
+            className={`flex h-11 shrink-0 items-center gap-2.5 rounded-md px-3.5 transition-colors ${
+              day.day === activeDay ? "bg-pine-soft" : "hover:bg-paper-deep"
+            }`}
+          >
+            <span className="text-sm text-ink-soft">第 {day.day} 天</span>
+            <span
+              className={`tabular font-display text-lg ${!isSteady(day.success) ? "text-clay" : "text-pine"}`}
+            >
+              {percent(day.success)}
+            </span>
+          </button>
+        ))}
+      </div>
+
       <section
         aria-label="预演结论"
-        className="mt-4 rounded-lg border border-line bg-card p-5 sm:p-7"
+        className="relative mt-4 overflow-hidden rounded-lg border border-line bg-card"
       >
-        <div className="grid items-center gap-x-8 gap-y-5 sm:grid-cols-[auto_minmax(0,1fr)]">
+        <MapSlot
+          inset={INSET}
+          className="h-[320px] lg:h-[clamp(420px,calc(100dvh-280px),660px)]"
+        />
+        <div className="p-5 lg:absolute lg:left-5 lg:top-5 lg:z-10 lg:max-h-[calc(100%-40px)] lg:w-[340px] lg:overflow-y-auto lg:rounded-lg lg:bg-card/95 lg:p-6 lg:shadow-float lg:backdrop-blur">
           <LiveRate key={activeDay} success={active.success} />
-          <div className="min-w-0">
+          <div className="mt-5 border-t border-line-soft pt-4">
             {applied ? (
               <div aria-label="加固结果" role="status">
                 <p className="font-display text-lg text-pine-deep">
@@ -238,10 +250,14 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
             ) : null}
           </div>
         </div>
-        <RehearsalBar className="mt-5 border border-line shadow-none lg:hidden" />
-        <div className="mt-6 border-t border-line-soft pt-5">
-          <TrajectoryChart forecast={active} />
-        </div>
+        <RehearsalBar className="mx-5 mb-5 border border-line shadow-none lg:absolute lg:bottom-5 lg:left-[380px] lg:right-5 lg:z-10 lg:m-0 lg:border-0 lg:shadow-float" />
+      </section>
+
+      <section className="mt-6 rounded-lg border border-line bg-card p-5 sm:p-7">
+        <h2 className="mb-4 font-display text-xl text-ink">
+          第 {activeDay} 天，每一遍走到哪
+        </h2>
+        <TrajectoryChart forecast={active} />
       </section>
 
       <div className="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2">

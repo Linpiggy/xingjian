@@ -1,5 +1,6 @@
 /**
  * 全屏地图：查看某一天的完整路线，左侧（窄屏在下方）是站点与交通列表，与地图双向联动。
+ * 行程页里直接把共用的地图搬进来；分享页没有共用地图，单独加载一张。
  * 使用原生 dialog：Esc 关闭、焦点限制在弹层内、关闭后焦点回到触发按钮。
  */
 "use client";
@@ -11,8 +12,12 @@ import { duration, LEG_LABEL, stopLabel } from "@/lib/format";
 import type { Day, Hotel, Intercity } from "@/lib/schema";
 import { formatDateLabel } from "@/lib/time";
 import { useLayout } from "@/store/layout";
+import { useStage } from "@/store/stage";
 import { stationsForDay } from "./map-data";
+import { MapSlot, useMapPlace, type Inset } from "./map-slot";
 import { TripMap } from "./trip-map";
+
+const INSET: Inset = [90, 100, 150, 130];
 
 export function MapOverlay({
   days,
@@ -28,21 +33,27 @@ export function MapOverlay({
   intercity?: Intercity | null;
   /** 当前查看的天；null 表示关闭 */
   day: number | null;
-  onDayChange: (day: number) => void;
+  /** 不提供时只看这一天 */
+  onDayChange?: (day: number) => void;
   onClose: () => void;
   /** 在手册中定位到该站点（会关闭弹层） */
-  onLocate: (id: string) => void;
+  onLocate?: (id: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const list = useLayout((state) => state.widths.overlay) ?? 380;
   const resize = useLayout((state) => state.resize);
+  const shared = useMapPlace((state) => state.hosted);
+  const staged = useStage((state) => state.activeId);
   // 选中项与“天”绑定，切换天时自然失效，无需在 effect 中重置
   const [selection, setSelection] = useState<{ day: number | null; id: string | null }>({
     day: null,
     id: null,
   });
-  const activeId = selection.day === day ? selection.id : null;
-  const setActiveId = (id: string) => setSelection({ day, id });
+  const activeId = shared ? staged : selection.day === day ? selection.id : null;
+  const setActiveId = (id: string) =>
+    shared
+      ? useStage.getState().show(Number(id.split("-")[0]), id)
+      : setSelection({ day, id });
   const current = days.find((item) => item.day === day) ?? null;
   const startStation =
     current?.day === 1 && intercity?.outbound ? intercity.arrivalStation : null;
@@ -62,6 +73,22 @@ export function MapOverlay({
       node.close();
     }
   }, [day]);
+
+  // 打开期间由弹层控制共用地图，关闭后恢复成原来那一天、那一站
+  const open = day !== null;
+  useEffect(() => {
+    if (!open || !shared) {
+      return;
+    }
+    const { day: before, activeId: active, onSelect } = useStage.getState();
+    useStage.setState({ onSelect: undefined });
+    return () => useStage.setState({ day: before, activeId: active, onSelect });
+  }, [open, shared]);
+  useEffect(() => {
+    if (shared && day !== null && useStage.getState().day !== day) {
+      useStage.getState().show(day);
+    }
+  }, [shared, day]);
 
   useEffect(() => {
     if (activeId) {
@@ -87,23 +114,25 @@ export function MapOverlay({
               </p>
               <h2 className="truncate font-display text-xl">{current.theme}</h2>
             </div>
-            <div className="flex gap-1" role="group" aria-label="切换天">
-              {days.map((item) => (
-                <button
-                  key={item.day}
-                  type="button"
-                  aria-pressed={item.day === current.day}
-                  onClick={() => onDayChange(item.day)}
-                  className={`size-9 rounded-sm text-sm tabular ${
-                    item.day === current.day
-                      ? "bg-pine-soft font-medium text-pine-deep"
-                      : "text-ink-soft hover:bg-paper-deep"
-                  }`}
-                >
-                  {item.day}
-                </button>
-              ))}
-            </div>
+            {onDayChange ? (
+              <div className="flex gap-1" role="group" aria-label="切换天">
+                {days.map((item) => (
+                  <button
+                    key={item.day}
+                    type="button"
+                    aria-pressed={item.day === current.day}
+                    onClick={() => onDayChange(item.day)}
+                    className={`size-9 rounded-sm text-sm tabular ${
+                      item.day === current.day
+                        ? "bg-pine-soft font-medium text-pine-deep"
+                        : "text-ink-soft hover:bg-paper-deep"
+                    }`}
+                  >
+                    {item.day}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <button
               type="button"
               onClick={onClose}
@@ -128,16 +157,20 @@ export function MapOverlay({
               style={{ left: list - 8 }}
               className="absolute inset-y-0 z-10 hidden w-4 lg:flex"
             />
-            <TripMap
-              key={current.day}
-              days={[current]}
-              hotel={hotel}
-              stations={stationsForDay(current.day, days.length, intercity)}
-              activeId={activeId}
-              onSelect={setActiveId}
-              framed={false}
-              className="h-full lg:order-2"
-            />
+            {shared ? (
+              <MapSlot inset={INSET} className="h-full lg:order-2" />
+            ) : (
+              <TripMap
+                key={current.day}
+                days={[current]}
+                hotel={hotel}
+                stations={stationsForDay(current.day, days.length, intercity)}
+                activeId={activeId}
+                onSelect={setActiveId}
+                framed={false}
+                className="h-full lg:order-2"
+              />
+            )}
             <ol className="min-h-0 overflow-y-auto border-t border-line bg-card px-3 py-3 lg:order-1 lg:border-t-0">
               {current.startLeg && (startStation || hotel) ? (
                 <li className="flex items-center gap-2 px-2 py-2 text-sm text-ink-soft">
@@ -184,7 +217,7 @@ export function MapOverlay({
                           </span>
                         </span>
                       </button>
-                      {active ? (
+                      {active && onLocate ? (
                         <button
                           type="button"
                           onClick={() => onLocate(id)}

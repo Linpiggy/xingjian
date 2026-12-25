@@ -35,7 +35,7 @@ export function DartThrow({
   const stuck = useRef<DartPose[]>([]);
   const previous = useRef<Point | null>(null);
   /** 三维不可用时，直接展示绘制好的平面地图 */
-  const [flat, setFlat] = useState<string | null>(null);
+  const [flat, setFlat] = useState<HTMLCanvasElement | null>(null);
   const [ready, setReady] = useState(false);
   const [result, setResult] = useState<DartResult | null>(null);
   const [landed, setLanded] = useState(false);
@@ -66,14 +66,15 @@ export function DartThrow({
       if (disposed || !canvas.current) {
         return;
       }
-      const map = drawPaperMap();
-      render.current = createScene(canvas.current, map);
+      render.current = createScene(canvas.current, drawPaperMap);
       if (render.current) {
         // 落点还在查询时，先把墙上的地图显示出来
         const { clientWidth, clientHeight } = canvas.current;
         render.current(shotAt(0, [0, 0], clientWidth / clientHeight), [0, 0], []);
       } else {
-        setFlat(map.toDataURL("image/jpeg", 0.85));
+        const map = drawPaperMap(2048);
+        map.className = "w-full shadow-float";
+        setFlat(map);
       }
       setReady(true);
       void throwDart();
@@ -147,8 +148,7 @@ export function DartThrow({
       {flat ? (
         <div className="absolute inset-0 grid place-items-center p-6" aria-hidden>
           <div className="relative max-h-full w-full max-w-4xl">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={flat} alt="" className="w-full shadow-float" />
+            <div ref={(node) => node?.replaceChildren(flat)} />
             {spot && landed ? (
               <span
                 className="absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-clay"

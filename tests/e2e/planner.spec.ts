@@ -51,14 +51,28 @@ test.describe("规划主流程（fixture 回放）", () => {
       await overlay.getByRole("button", { name: "看详情" }).click();
       await expect(overlay).toBeHidden();
     } else {
-      // 桌面端地图常驻，点选某一站时手册滚动到对应卡片
-      const stage = page.getByTestId("stage");
-      await expect(stage.getByText("路线示意 · 未加载底图")).toBeVisible();
-      await stage.getByRole("button", { name: "第 2 天" }).click();
-      await stage
+      // 随读卡片：选天、选站时手册滚动到对应位置
+      const card = page.getByRole("complementary", { name: "地图与当天站点" });
+      const map = card.getByTestId("stage");
+      await expect(map.getByText("路线示意 · 未加载底图")).toBeVisible();
+      await card.getByRole("button", { name: /^第 2 天/ }).click();
+      await expect(page.locator("#day-2")).toBeInViewport();
+      await card
+        .getByRole("listitem")
         .getByRole("button", { name: fixtureTrip().days[1].stops[1].place.name })
         .click();
       await expect(page.locator("#stop-2-1")).toBeInViewport();
+      // 同一张地图可以展开成全屏，关闭后回到卡片里；不需要时可以收起
+      await card.getByRole("button", { name: "展开地图" }).click();
+      const overlay = page.getByRole("dialog", { name: "第 2 天路线地图" });
+      await expect(overlay.getByTestId("stage")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(map).toBeVisible();
+      await card.getByRole("button", { name: "收起地图" }).click();
+      await expect(map).toBeHidden();
+      await page.reload();
+      await card.getByRole("button", { name: "显示地图" }).click();
+      await expect(map).toBeVisible();
     }
     // 知识库引用可跳转到来源
     await expect(page.locator("#cite-hz-overview")).toContainText(

@@ -1,31 +1,17 @@
 /**
  * 拍照识景：上传一张旅行照片，视觉模型识别地点与风格，一键填入规划需求。
- * 上传前在浏览器里缩放并重新编码为 JPEG：既减小体积，也去掉 EXIF 中的拍摄位置等隐私信息。
  */
 "use client";
 
 import { Camera, ImagePlus, Loader2, MapPin, RefreshCw, Sparkle, X } from "lucide-react";
 import { useRef, useState } from "react";
+import { compressImage } from "@/features/media/compress";
 import type { PhotoInsight } from "@/lib/schema";
-
-const MAX_SIDE = 1280;
-const MAX_FILE_BYTES = 15 * 1024 * 1024;
 
 export interface PhotoApply {
   city: string;
   interests: PhotoInsight["interests"];
   note: string;
-}
-
-async function compress(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return canvas.toDataURL("image/jpeg", 0.85);
 }
 
 type State =
@@ -41,30 +27,10 @@ export function PhotoInspiration({ onApply }: { onApply: (value: PhotoApply) => 
 
   const analyze = async (file: File) => {
     setApplied(null);
-    if (
-      !/^image\/(jpeg|png|webp|heic|heif)$/.test(file.type) ||
-      file.size > MAX_FILE_BYTES
-    ) {
-      setState({
-        status: "error",
-        preview: null,
-        message: "请选择 15MB 以内的 JPG、PNG 或 WebP 照片",
-      });
-      return;
-    }
-    let preview: string;
+    let preview: string | null = null;
     try {
-      preview = await compress(file);
-    } catch {
-      setState({
-        status: "error",
-        preview: null,
-        message: "这张图片无法读取，换一张试试",
-      });
-      return;
-    }
-    setState({ status: "working", preview });
-    try {
+      preview = await compressImage(file);
+      setState({ status: "working", preview });
       const response = await fetch("/api/vision", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

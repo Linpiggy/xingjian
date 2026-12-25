@@ -272,13 +272,13 @@ function StopCard({
       </div>
       <article
         onClick={() => onFocus(id)}
-        className={`my-2 cursor-pointer overflow-hidden rounded-lg border bg-card transition-all duration-200 ${
+        className={`@container my-2 cursor-pointer overflow-hidden rounded-lg border bg-card transition-all duration-200 ${
           active ? "border-pine shadow-float" : "border-line hover:border-ink-faint"
         }`}
       >
-        <div>
+        <div className={photo ? "@2xl:grid @2xl:grid-cols-[2fr_3fr]" : ""}>
           {photo ? (
-            <div className="relative h-48 bg-paper-deep sm:h-56">
+            <div className="relative h-48 bg-paper-deep sm:h-56 @2xl:h-full @2xl:min-h-64">
               <PlacePhoto
                 src={photo}
                 alt={stop.place.name}
@@ -477,7 +477,6 @@ export function DayChapter({
   onExpandMap,
   intercity = null,
   totalDays = 0,
-  inlineMapClass = "",
 }: {
   day: Day;
   citations: Map<string, Citation>;
@@ -490,8 +489,6 @@ export function DayChapter({
   onExpandMap?: (day: number) => void;
   intercity?: Intercity | null;
   totalDays?: number;
-  /** 有常驻大地图时，用它隐藏章节内的小地图 */
-  inlineMapClass?: string;
 }) {
   const busy = editor?.busyDay === day.day;
   // 乘车抵达/离开的那天，起终点是车站而不是住处
@@ -545,7 +542,7 @@ export function DayChapter({
       </div>
 
       {onExpandMap ? (
-        <div className={`no-print relative mt-6 ${inlineMapClass}`}>
+        <div className="no-print relative mt-6">
           <LazyMount
             placeholder={
               <div className="h-[260px] rounded-lg bg-paper-deep sm:h-[340px]" />

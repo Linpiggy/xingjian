@@ -202,7 +202,7 @@
   input[type="number"]::-webkit-inner-spin-button {
     display: none;
   }
-  /* 拖动分栏时锁定光标，并避免选中文字 */
+  /* 拖动分隔条时锁定光标，并避免选中文字 */
   .resizing,
   .resizing * {
     cursor: col-resize !important;
@@ -255,6 +255,10 @@
     padding: 0 5px;
     grid-template-columns: auto;
     border-width: 2px;
+  }
+  .pin[data-size="dot"][data-active="true"] .pin-body {
+    transform: translate(-50%, -50%) scale(1.25);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--pin) 24%, transparent);
   }
   .pin img {
     display: block;

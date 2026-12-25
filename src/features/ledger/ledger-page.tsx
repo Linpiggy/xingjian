@@ -155,9 +155,9 @@ function Ledger({ record }: { record: TripRecord & { trip: Trip } }) {
           <Split
             name="ledger"
             label="调整记账与统计的宽度"
-            initial={280}
-            min={240}
-            max={440}
+            initial={360}
+            min={280}
+            max={520}
             left={
               <div className="space-y-6">
                 <section aria-label="花费合计" aria-live="polite">

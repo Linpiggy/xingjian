@@ -7,7 +7,7 @@
 import { Minus, Plus, Scan } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { loadSdk, MAP_STYLE, type AMapMap, type AMapSdk } from "@/features/map/amap";
+import { loadSdk, mapStyle, type AMapMap, type AMapSdk } from "@/features/map/amap";
 import { DESTINATIONS, destinationFor, QUICK_CITIES } from "@/lib/destinations";
 import type { Coordinate } from "@/lib/schema";
 import { useMotionReduced } from "@/features/home/reveal";
@@ -111,7 +111,7 @@ export function HeroMap({
           center: [104, 34],
           zooms: [3, 12],
           viewMode: "2D",
-          mapStyle: MAP_STYLE,
+          ...mapStyle(),
           features: ["bg", "road"],
           // 滚轮留给页面滚动；触屏单指也留给页面，双指可缩放
           scrollWheel: false,

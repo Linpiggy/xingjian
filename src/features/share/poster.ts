@@ -4,6 +4,7 @@
  */
 "use client";
 
+import { assertCanvasReadable } from "@/lib/canvas";
 import { destinationFor } from "@/lib/destinations";
 import { proxiedPhoto } from "@/lib/photo";
 import { describeTrain } from "@/lib/train";
@@ -132,6 +133,7 @@ function collectText(trip: Trip, request: TripRequest): string {
 }
 
 export async function renderPoster(trip: Trip, request: TripRequest): Promise<Blob> {
+  assertCanvasReadable();
   await ensureFonts(collectText(trip, request));
   const destination = destinationFor(request.city);
   const cover = destination ? await loadImage(destination.photo) : null;

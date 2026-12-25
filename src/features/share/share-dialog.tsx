@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { CANVAS_BLOCKED, canvasReadable } from "@/lib/canvas";
 import type { Trip, TripRequest } from "@/lib/schema";
 import { encodeShare } from "@/lib/share";
 import { renderPoster } from "./poster";
@@ -106,7 +107,7 @@ export function ShareDialog({
         }
       } catch {
         if (!cancelled) {
-          setError("生成失败，请稍后重试");
+          setError(canvasReadable() ? "生成失败，请稍后重试" : CANVAS_BLOCKED);
         }
       }
     })();
@@ -269,8 +270,14 @@ export function ShareDialog({
               />
             ) : (
               <div className="flex h-80 items-center justify-center gap-2 text-sm text-ink-faint">
-                <Loader2 size={16} className="animate-spin" aria-hidden />
-                正在绘制长图…
+                {error ? (
+                  "长图没有画出来"
+                ) : (
+                  <>
+                    <Loader2 size={16} className="animate-spin" aria-hidden />
+                    正在绘制长图…
+                  </>
+                )}
               </div>
             )}
           </div>

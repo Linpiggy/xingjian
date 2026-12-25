@@ -11,11 +11,14 @@ import { tripToMarkdown } from "@/lib/format";
 import type { Citation } from "@/lib/schema";
 import { todayInShanghai } from "@/lib/time";
 import { useHydrated } from "@/store/use-hydrated";
-import { useStage, useStageHandlers } from "@/store/stage";
+import { useStage, useStageSelect } from "@/store/stage";
 import { useTrips, type TripRecord } from "@/store/trips";
+import { useDesktop } from "@/components/use-desktop";
 import { DayChapter } from "./day-chapter";
+import { DayGlance } from "./day-glance";
 import { PlanningView } from "./planning-view";
 import { ReviseDock } from "./revise-dock";
+import { SideCard } from "./side-card";
 import { TripCover } from "./trip-cover";
 import { SwapDialog } from "./swap-dialog";
 import { TripOverview } from "./trip-overview";
@@ -104,6 +107,7 @@ function TripBook({ record }: { record: TripRecord }) {
   const { request } = record;
   const activeId = useStage((state) => state.activeId);
   const activeDay = useStage((state) => state.day);
+  const desktop = useDesktop();
   const [copied, setCopied] = useState(false);
   const [mapDay, setMapDay] = useState<number | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
@@ -159,11 +163,12 @@ function TripBook({ record }: { record: TripRecord }) {
 
   const openDay = useCallback((day: number) => {
     holdUntil.current = performance.now() + 1200;
+    useStage.getState().show(day);
     document
       .getElementById(day ? `day-${day}` : "overview")
       ?.scrollIntoView({ behavior: "smooth" });
   }, []);
-  useStageHandlers({ onDay: openDay, onSelect: focusStop });
+  useStageSelect(focusStop);
 
   const copy = async () => {
     await navigator.clipboard.writeText(tripToMarkdown(trip, request));
@@ -173,11 +178,11 @@ function TripBook({ record }: { record: TripRecord }) {
 
   return (
     <>
-      <main id="main" className="mx-auto max-w-7xl px-5 pb-48 sm:px-8">
+      <main id="main" className="pb-40">
         {editor.error ? (
           <p
             role="alert"
-            className="no-print mb-4 rounded-md border border-danger/30 bg-card px-4 py-2.5 text-sm text-danger"
+            className="no-print mx-5 mb-4 rounded-md border border-danger/30 bg-card px-4 py-2.5 text-sm text-danger sm:mx-8 lg:mb-12"
           >
             {editor.error}
           </p>
@@ -209,28 +214,30 @@ function TripBook({ record }: { record: TripRecord }) {
 
         <nav
           aria-label="章节"
-          className="no-print sticky top-0 z-20 -mx-5 mt-6 flex gap-1 overflow-x-auto border-b border-line bg-paper/95 px-5 py-2 backdrop-blur sm:-mx-8 sm:px-8"
+          className="no-print sticky top-0 z-20 mt-6 border-b border-line bg-paper/95 backdrop-blur lg:mt-0"
         >
-          <a href="#overview" className={`${tabClass(false)} leading-9`}>
-            总览
-          </a>
-          {trip.days.map((day) => (
-            <a
-              key={day.day}
-              href={`#day-${day.day}`}
-              aria-current={activeDay === day.day ? "true" : undefined}
-              className={`${tabClass(activeDay === day.day)} leading-9`}
-            >
-              第 {day.day} 天 · {day.theme}
+          <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-5 py-2 sm:px-8">
+            <a href="#overview" className={`${tabClass(false)} leading-9`}>
+              总览
             </a>
-          ))}
-          <a href="#tips" className={`${tabClass(false)} leading-9`}>
-            贴士与来源
-          </a>
+            {trip.days.map((day) => (
+              <a
+                key={day.day}
+                href={`#day-${day.day}`}
+                aria-current={activeDay === day.day ? "true" : undefined}
+                className={`${tabClass(activeDay === day.day)} leading-9`}
+              >
+                第 {day.day} 天 · {day.theme}
+              </a>
+            ))}
+            <a href="#tips" className={`${tabClass(false)} leading-9`}>
+              贴士与来源
+            </a>
+          </div>
         </nav>
 
-        <div className="mx-auto mt-8 max-w-[960px]">
-          <div className="min-w-0">
+        <div className="mx-auto mt-8 max-w-7xl gap-x-10 px-5 sm:px-8 lg:mt-10 lg:grid lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="mx-auto w-full min-w-0 max-w-[960px]">
             <div data-day={0}>
               <TripOverview trip={trip} request={request} />
             </div>
@@ -246,8 +253,7 @@ function TripBook({ record }: { record: TripRecord }) {
                 totalDays={trip.days.length}
                 editor={editor}
                 onSwap={(day, index) => setSwapTarget({ day, index })}
-                onExpandMap={setMapDay}
-                inlineMapClass="lg:hidden"
+                onExpandMap={desktop ? undefined : setMapDay}
               />
             ))}
             <SwapDialog
@@ -282,6 +288,21 @@ function TripBook({ record }: { record: TripRecord }) {
               </div>
             </section>
           </div>
+          {desktop ? (
+            <SideCard
+              title={activeDay ? `第 ${activeDay} 天` : "全程"}
+              onExpand={() => setMapDay(activeDay || 1)}
+              className="top-[73px] max-h-[calc(100dvh-97px)]"
+            >
+              <DayGlance
+                trip={trip}
+                day={activeDay}
+                activeId={activeId}
+                onDay={openDay}
+                onStop={focusStop}
+              />
+            </SideCard>
+          ) : null}
         </div>
       </main>
       <button

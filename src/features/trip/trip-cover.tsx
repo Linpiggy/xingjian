@@ -35,7 +35,7 @@ export function TripCover({
   const end = addDays(request.startDate, request.days - 1);
 
   return (
-    <section className="relative overflow-hidden rounded-lg bg-ink text-white lg:-mx-8 lg:-mt-8 lg:rounded-none">
+    <section className="relative mx-5 overflow-hidden rounded-lg bg-ink text-white sm:mx-8 lg:mx-0 lg:-mt-8 lg:rounded-none">
       {photo ? (
         <>
           {destination ? (
@@ -44,7 +44,7 @@ export function TripCover({
               alt=""
               fill
               priority
-              sizes="(min-width: 1024px) 600px, 100vw"
+              sizes="100vw"
               className="object-cover"
             />
           ) : (
@@ -60,7 +60,7 @@ export function TripCover({
       ) : (
         <div className="absolute inset-0 bg-pine-deep paper-grain" />
       )}
-      <div className="relative flex min-h-[320px] flex-col justify-end p-6 sm:min-h-[380px] sm:p-12 lg:p-8">
+      <div className="relative mx-auto flex min-h-[320px] max-w-7xl flex-col justify-end p-6 sm:min-h-[380px] sm:p-8 lg:min-h-[440px] lg:py-10">
         <p className="font-display text-lg text-white/80">{request.city}</p>
         <h1 className="mt-2 max-w-5xl font-display text-3xl sm:text-4xl leading-tight text-balance text-white">
           <Phrases text={trip.title} />

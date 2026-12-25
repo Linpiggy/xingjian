@@ -195,8 +195,14 @@ const SHADOW_STEPS = 12;
 
 type Program = { use: () => void; at: (name: string) => WebGLUniformLocation | null };
 
+/** 地图贴图的理想宽度 */
+const MAP_WIDTH = 3200;
+
 /** 返回绘制函数；浏览器不支持 WebGL2 时返回 null */
-export function createScene(canvas: HTMLCanvasElement, map: HTMLCanvasElement) {
+export function createScene(
+  canvas: HTMLCanvasElement,
+  drawMap: (width: number) => HTMLCanvasElement,
+) {
   const gl = canvas.getContext("webgl2", { antialias: true, stencil: true });
   if (!gl) {
     return null;
@@ -261,7 +267,16 @@ export function createScene(canvas: HTMLCanvasElement, map: HTMLCanvasElement) {
   };
 
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, map);
+  // 部分浏览器（如开启防指纹的 Firefox）只允许 2048 的贴图，超过上限会得到一张黑纸
+  const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    drawMap(Math.min(MAP_WIDTH, limit)),
+  );
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);

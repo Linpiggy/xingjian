@@ -1,6 +1,8 @@
 /** 上传前在浏览器里缩放并重新编码为 JPEG：减小体积，同时去掉 EXIF 中的拍摄位置等隐私信息 */
 "use client";
 
+import { assertCanvasReadable } from "@/lib/canvas";
+
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
 
 export async function compressImage(file: File, maxSide = 1280): Promise<string> {
@@ -10,6 +12,7 @@ export async function compressImage(file: File, maxSide = 1280): Promise<string>
   ) {
     throw new Error("请选择 15MB 以内的 JPG、PNG 或 WebP 图片");
   }
+  assertCanvasReadable();
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);

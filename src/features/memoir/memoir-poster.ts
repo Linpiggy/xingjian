@@ -10,6 +10,7 @@ import {
   SERIF,
   wrap,
 } from "@/features/share/poster";
+import { assertCanvasReadable } from "@/lib/canvas";
 import type { MemoirText } from "@/lib/companion";
 
 const WIDTH = 1080;
@@ -22,6 +23,7 @@ export async function renderMemoir(
   footer: string,
   photos: { day: number; caption: string; data: string }[],
 ): Promise<Blob> {
+  assertCanvasReadable();
   await ensureFonts(
     [
       text.title,

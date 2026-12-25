@@ -3,19 +3,19 @@
 
 import { Loader2, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { LazyMount } from "@/components/lazy-mount";
 import { PlacePhoto } from "@/components/place-photo";
 import { Button } from "@/components/ui";
 import { cancelAgent } from "@/features/agent/agent-client";
 import { AgentTrace, Elapsed } from "@/features/agent/agent-trace";
 import { CheckBadge } from "@/features/agent/check-badge";
-import { TripMap } from "@/features/map/trip-map";
+import { MapSlot, type Inset } from "@/features/map/map-slot";
 import { shortPlace } from "@/lib/format";
 import type { Day, DayCheck } from "@/lib/schema";
 import { addDays, formatDateLabel } from "@/lib/time";
-import { latestChecks, type TraceItem, type TripRecord } from "@/store/trips";
+import type { TraceItem, TripRecord } from "@/store/trips";
 
 const RUNS_PER_CHECK = 1000;
+const INSET: Inset = [60, 60, 80, 80];
 
 /** 四个环节各自对应的工具 */
 const PHASES = [
@@ -43,9 +43,6 @@ export function PlanningView({
   const checks = record.liveChecks ?? [];
   const failed = record.run === "error";
   const tools = record.trace.filter((item): item is ToolItem => item.kind === "tool");
-  const risky = latestChecks(checks)
-    .filter((check) => !check.passed)
-    .map((check) => check.day);
 
   const done = (names: string[]) =>
     tools.filter((item) => names.includes(item.name) && item.state === "ok").length;
@@ -62,8 +59,8 @@ export function PlanningView({
 
   return (
     <main id="main" className="mx-auto max-w-7xl px-5 pb-16 sm:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <div className="flex flex-wrap items-center gap-x-9 gap-y-4">
+        <div className="mr-auto">
           <h1 className="font-display text-2xl text-ink sm:text-3xl">
             {failed ? "规划没有完成" : `正在为你规划${request.city}`}
           </h1>
@@ -73,15 +70,54 @@ export function PlanningView({
           </p>
         </div>
         {failed ? null : (
-          <div className="flex items-center gap-4">
-            <span className="font-display text-xl text-ink">
-              <Elapsed since={startedAt} />
-            </span>
-            <Button variant="secondary" size="sm" onClick={() => cancelAgent(record.id)}>
-              <X size={15} aria-hidden />
-              取消
-            </Button>
-          </div>
+          <>
+            <ol className="order-last grid w-full grid-cols-4 gap-x-4 lg:order-none lg:flex lg:w-auto lg:gap-x-8">
+              {PHASES.map((phase, index) => {
+                const running = tools.some(
+                  (item) => phase.tools.includes(item.name) && item.state === "running",
+                );
+                const { value, unit } = counts[index];
+                return (
+                  <li key={phase.label}>
+                    <span className="flex items-center gap-1.5 whitespace-nowrap text-xs text-ink-soft">
+                      <span
+                        aria-hidden
+                        className={`size-1.5 rounded-full max-sm:hidden ${
+                          running
+                            ? "animate-pulse-dot bg-pine"
+                            : value
+                              ? "bg-pine"
+                              : "bg-line"
+                        }`}
+                      />
+                      {phase.label}
+                    </span>
+                    <span
+                      className={`tabular block whitespace-nowrap font-display text-2xl leading-tight ${value ? "text-ink" : "text-ink-faint/50"}`}
+                    >
+                      {value.toLocaleString("en-US")}
+                      <span className="ml-1 text-xs font-normal text-ink-soft">
+                        {unit}
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+            <div className="flex items-center gap-4">
+              <span className="font-display text-xl text-ink">
+                <Elapsed since={startedAt} />
+              </span>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => cancelAgent(record.id)}
+              >
+                <X size={15} aria-hidden />
+                取消
+              </Button>
+            </div>
+          </>
         )}
       </div>
 
@@ -90,57 +126,22 @@ export function PlanningView({
           <p className="text-ink">{record.error}</p>
           <div className="mt-4 flex gap-2">{recovery}</div>
         </div>
-      ) : (
-        <ol className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4">
-          {PHASES.map((phase, index) => {
-            const running = tools.some(
-              (item) => phase.tools.includes(item.name) && item.state === "running",
-            );
-            const { value, unit } = counts[index];
-            return (
-              <li key={phase.label} className="bg-card px-4 py-3">
-                <span className="flex items-center gap-1.5 text-xs text-ink-soft">
-                  <span
-                    aria-hidden
-                    className={`size-1.5 rounded-full ${
-                      running
-                        ? "animate-pulse-dot bg-pine"
-                        : value
-                          ? "bg-pine"
-                          : "bg-line"
-                    }`}
-                  />
-                  {phase.label}
-                </span>
-                <span
-                  className={`tabular mt-0.5 block font-display text-2xl leading-tight ${value ? "text-ink" : "text-ink-faint/50"}`}
-                >
-                  {value.toLocaleString("en-US")}
-                  <span className="ml-1 text-xs font-normal text-ink-soft">{unit}</span>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      )}
+      ) : null}
 
-      <div className="mt-6 lg:hidden">
-        <LazyMount placeholder={<div className="h-[260px]" />}>
-          <TripMap
-            days={liveDays}
-            candidates={livePlaces}
-            risky={risky}
-            className="h-[260px]"
-          />
-        </LazyMount>
-      </div>
-
-      <div className="mt-6 h-[300px] rounded-lg border border-line bg-card p-4">
-        <AgentTrace trace={record.trace} live={!failed} />
+      <div className="mt-5 grid gap-4 lg:h-[clamp(320px,calc(100dvh-380px),600px)] lg:grid-cols-[minmax(0,1fr)_380px]">
+        <MapSlot
+          inset={INSET}
+          className="h-[280px] rounded-lg border border-line lg:h-full"
+        />
+        <div className="h-[300px] min-h-0 rounded-lg border border-line bg-card p-4 lg:h-full">
+          <AgentTrace trace={record.trace} live={!failed} />
+        </div>
       </div>
 
       {failed ? null : (
-        <ol className="mt-6 grid gap-4 sm:grid-cols-2">
+        <ol
+          className={`mt-4 grid gap-4 sm:grid-cols-2 ${request.days > 2 && request.days !== 4 ? "xl:grid-cols-3" : ""}`}
+        >
           {Array.from({ length: request.days }, (_, i) => i + 1).map((number) => (
             <DayCard
               key={number}
@@ -179,7 +180,7 @@ function DayCard({
   const last = checks.at(-1);
   if (!day) {
     return (
-      <li className="rounded-lg border border-dashed border-line p-5">
+      <li className="rounded-lg border border-dashed border-line p-4">
         <p className="font-display text-lg text-ink-soft">第 {number} 天</p>
         <p className="mt-0.5 flex items-center gap-2 text-sm text-ink-soft">
           {busy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : null}
@@ -199,7 +200,7 @@ function DayCard({
   }
   return (
     <li
-      className={`animate-rise rounded-lg border bg-card p-5 transition-colors duration-500 ${
+      className={`animate-rise rounded-lg border bg-card p-4 transition-colors duration-500 ${
         last && !last.passed ? "border-clay/45" : "border-line"
       }`}
     >

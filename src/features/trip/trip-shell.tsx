@@ -1,108 +1,50 @@
 /**
- * 行程各页面的共用外壳。桌面端为“导航 + 面板 + 常驻地图”，窄屏为页头与切换栏。
- * 各页面板宽度一致，切换时导航、面板与地图都不移动；只有观测台占满整屏。
+ * 行程各页面的共用外壳：桌面端左侧是固定导航，窄屏为页头与切换栏。
+ * 地图只加载一次，由各页面用 MapSlot 决定放在哪里、放多大。
  */
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
+import { MapHost } from "@/features/map/map-slot";
+import { isDemo } from "@/lib/trip-path";
 import { useHydrated } from "@/store/use-hydrated";
 import { useStage } from "@/store/stage";
 import { useTrips } from "@/store/trips";
 import { TripRail, TripTabs } from "./trip-nav";
 import { TRIP_VIEWS, viewIndex } from "./trip-nav-items";
 import { TripStage } from "./trip-stage";
-import { Divider } from "@/components/split";
-import { isDemo } from "@/lib/trip-path";
-import { useLayout } from "@/store/layout";
 import { StorageNotice } from "./storage-notice";
-
-const RAIL = 88;
-/** 面板默认占比，以及拖动分隔条时两侧各自的最小宽度 */
-const PANEL = { share: 0.54, min: 540, comfortable: [600, 760], map: 340 };
-
-function panelLimits(viewport: number) {
-  const [low, high] = PANEL.comfortable;
-  const usual = Math.round((viewport - RAIL) * PANEL.share);
-  return {
-    max: Math.max(PANEL.min, viewport - RAIL - PANEL.map),
-    initial: Math.max(low, Math.min(high, usual)),
-  };
-}
-
-/** 桌面端视口宽度；窄屏返回 null，此时不加载常驻地图 */
-function useDesktopWidth(): number | null {
-  const [width, setWidth] = useState<number | null>(null);
-  useEffect(() => {
-    const measure = () => {
-      const value = document.documentElement.clientWidth;
-      setWidth(matchMedia("(min-width: 1024px)").matches ? value : null);
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, []);
-  return width;
-}
 
 export function TripShell({ id, children }: { id: string; children: ReactNode }) {
   const hydrated = useHydrated();
   const record = useTrips((state) => state.records[id]);
-  const view = TRIP_VIEWS[viewIndex(usePathname(), id)];
-  const width = useDesktopWidth();
+  const view = TRIP_VIEWS[viewIndex(usePathname(), id)].path;
   const ready = Boolean(hydrated && record?.trip && record.run !== "planning");
-  const exists = Boolean(hydrated && record);
 
-  // 换行程，或进入不跟随某一天的页面时，地图回到全程
-  const wholeTrip = ["", "/ledger", "/memoir"].includes(view.path);
+  // 换行程或回到手册时，地图回到全程；预演与旅途会各自指定当天
   useEffect(() => {
-    if (wholeTrip) {
+    if (view === "") {
       useStage.getState().show(0);
     }
-  }, [id, view.path, wholeTrip]);
-
-  const saved = useLayout((state) => state.widths.trip);
-  const resize = useLayout((state) => state.resize);
-  const limits = panelLimits(width ?? 1440);
-  const chosen = (hydrated ? saved : undefined) ?? limits.initial;
-  const size = Math.max(PANEL.min, Math.min(limits.max, chosen));
-  const panel = view.map && exists ? size : null;
-  const demo = ready && isDemo(id) ? record : null;
+  }, [id, view]);
 
   return (
-    <div
-      className="lg:pl-[88px]"
-      style={{ "--panel": panel === null ? "100%" : `${panel}px` } as CSSProperties}
-    >
+    <div className="lg:pl-[88px]">
       <div className="lg:hidden">
         <SiteHeader />
       </div>
       <TripRail id={id} ready={ready} />
       {ready ? <TripTabs id={id} /> : null}
-      {exists && record && width !== null ? (
-        <div
-          className="no-print fixed inset-y-0 right-0 z-0"
-          style={{ left: RAIL + size }}
-        >
+      {hydrated && record ? (
+        <MapHost>
           <TripStage record={record} />
-        </div>
+        </MapHost>
       ) : null}
-      {panel !== null && width !== null ? (
-        <Divider
-          label="调整面板与地图的宽度"
-          value={size}
-          min={PANEL.min}
-          max={limits.max}
-          onResize={(value) => resize("trip", value)}
-          onReset={() => resize("trip", null)}
-          style={{ left: RAIL + size - 8 }}
-          className="fixed inset-y-0 z-20 flex w-4"
-        />
-      ) : null}
-      <div className="relative z-10 bg-paper lg:min-h-dvh lg:w-[var(--panel)] lg:pt-8">
-        {demo ? (
+      <div className="lg:pt-8">
+        {ready && isDemo(id) ? (
           <p className="no-print mx-5 mb-4 flex flex-wrap items-center justify-between gap-x-6 rounded-md bg-amber-soft px-4 py-2 text-sm text-amber sm:mx-8 lg:mx-0 lg:-mt-8 lg:mb-8 lg:rounded-none lg:px-8">
             演示行程，可以随意操作，改动不会保存。
             <Link href="/new" className="font-medium underline underline-offset-4">

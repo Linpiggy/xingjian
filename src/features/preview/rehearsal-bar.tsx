@@ -56,9 +56,9 @@ export function RehearsalBar({ className = "" }: { className?: string }) {
     <div
       role="group"
       aria-label="预演播放"
-      className={`rounded-lg bg-card/95 px-4 py-3 shadow-float backdrop-blur ${className}`}
+      className={`@container rounded-lg bg-card/95 px-4 py-3 shadow-float backdrop-blur ${className}`}
     >
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 @xl:flex-nowrap">
         <button
           type="button"
           onClick={toggle}
@@ -71,7 +71,7 @@ export function RehearsalBar({ className = "" }: { className?: string }) {
           ref={clock}
           className="tabular font-display text-4xl leading-none text-ink"
         />
-        <dl className="ml-auto flex gap-5 text-right">
+        <dl className="ml-auto flex gap-5 text-right @xl:order-last @xl:ml-1">
           <div>
             <dt className="text-xs text-ink-soft">走得通</dt>
             <dd className="tabular font-display text-xl leading-tight text-pine">
@@ -85,17 +85,17 @@ export function RehearsalBar({ className = "" }: { className?: string }) {
             </dd>
           </div>
         </dl>
+        <input
+          ref={slider}
+          type="range"
+          min={begin}
+          max={end}
+          defaultValue={begin}
+          aria-label="拖动查看任意时刻"
+          onChange={(event) => seek(Number(event.target.value))}
+          className="slider w-full @xl:min-w-0 @xl:flex-1"
+        />
       </div>
-      <input
-        ref={slider}
-        type="range"
-        min={begin}
-        max={end}
-        defaultValue={begin}
-        aria-label="拖动查看任意时刻"
-        onChange={(event) => seek(Number(event.target.value))}
-        className="slider mt-2 w-full"
-      />
     </div>
   );
 }

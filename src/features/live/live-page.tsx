@@ -20,7 +20,9 @@ import {
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { PlacePhoto } from "@/components/place-photo";
 import { Button, ButtonLink, tabClass, tileClass } from "@/components/ui";
+import { MapOverlay } from "@/features/map/map-overlay";
 import { requestReschedule } from "@/features/trip/reschedule-client";
+import { SideCard } from "@/features/trip/side-card";
 import { TripGate } from "@/features/trip/trip-gate";
 import {
   INCIDENT_TEXT,
@@ -162,6 +164,7 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [change, setChange] = useState<Change | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
 
   useEffect(() => {
     if (!real) {
@@ -341,7 +344,7 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
           />
         )}
 
-        <div className="mt-6 grid gap-8 ">
+        <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-6">
             {current ? (
               <section
@@ -553,8 +556,11 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
             ) : null}
           </div>
 
-          <aside>
-            <h2 className="font-display text-xl text-ink">今天的路线</h2>
+          <SideCard
+            title="今天的路线"
+            onExpand={() => setMapOpen(true)}
+            className="top-8 max-h-[calc(100dvh-56px)]"
+          >
             <ol className="mt-3">
               {day.stops.map((stop, index) => {
                 const done = index < doneCount;
@@ -619,9 +625,16 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
                 今天从头开始
               </Button>
             ) : null}
-          </aside>
+          </SideCard>
         </div>
       </main>
+      <MapOverlay
+        days={trip.days}
+        hotel={trip.hotel}
+        intercity={trip.intercity}
+        day={mapOpen ? day.day : null}
+        onClose={() => setMapOpen(false)}
+      />
     </>
   );
 }

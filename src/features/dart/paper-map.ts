@@ -79,7 +79,7 @@ export async function loadMapFonts(): Promise<void> {
   ]);
 }
 
-export function drawPaperMap(width = 3200): HTMLCanvasElement {
+export function drawPaperMap(width: number): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   const unit = width / PAPER.width;
   canvas.width = width;
