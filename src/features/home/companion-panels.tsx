@@ -175,7 +175,7 @@ function LedgerPanel({ link }: { link: ReactNode }) {
             ["金额", "¥146"],
             ["类别", "餐饮"],
             ["日期", "第 2 天"],
-            ["结算", "你给旅伴 2 ¥73"],
+            ["结算", "旅伴 1 给旅伴 2 ¥73"],
           ].map(([term, value]) => (
             <div key={term}>
               <dt className="text-xs text-ink-soft">{term}</dt>
