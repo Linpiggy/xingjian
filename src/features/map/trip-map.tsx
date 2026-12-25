@@ -5,9 +5,8 @@
  */
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Coordinate, Day, Hotel, Place, Station } from "@/lib/schema";
-import { useRehearsal } from "@/store/rehearsal";
 import {
   loadSdk,
   MAP_STYLE,
@@ -16,7 +15,7 @@ import {
   type AMapMarker,
   type AMapSdk,
 } from "./amap";
-import { drawCrowd } from "./crowd-layer";
+import { Crowd, type CrowdView } from "./crowd";
 import { buildMapData, type MapPoint } from "./map-data";
 import { createPin, type PinSize } from "./pin";
 import { SchematicMap } from "./schematic-map";
@@ -97,7 +96,8 @@ export function TripMap({
   }, [onSelect]);
   const initial = useRef(target);
 
-  useEffect(() => {
+  // 用 layout effect：离开页面时要赶在容器移除之前销毁，否则 SDK 的动画帧会拿到 0×0 的容器而报错
+  useLayoutEffect(() => {
     if (!key || !container.current) {
       return;
     }
@@ -344,9 +344,28 @@ export function TripMap({
     instance.setZoomAndCenter(focus ? 15.2 : zoom, focus?.location ?? place, now, 900);
   }, [stage, data, focus, target, cinematic, inset, days.length]);
 
+  const crowd = useMemo<CrowdView | null>(() => {
+    if (!stage) {
+      return null;
+    }
+    const { instance } = stage;
+    const events = ["mapmove", "zoomchange", "viewchange", "resize", "moveend"];
+    return {
+      projection: () => (location) => {
+        const pixel = instance.lngLatToContainer(location);
+        return [pixel.getX(), pixel.getY()];
+      },
+      watch: (redraw) => {
+        events.forEach((name) => instance.on(name, redraw));
+        return () => quietly(() => events.forEach((name) => instance.off(name, redraw)));
+      },
+    };
+  }, [stage]);
+
   if (failed) {
     return (
       <SchematicMap
+        inset={cinematic ? inset : null}
         data={data}
         activeId={activeId}
         onSelect={onSelect}
@@ -360,11 +379,11 @@ export function TripMap({
       {/* 高德 SDK 会把容器改为 position:relative，因此用文档流内的全尺寸而不是 absolute 铺满 */}
       <div
         ref={container}
-        className="h-full w-full"
+        className="h-full min-h-px w-full min-w-px"
         role="application"
         aria-label="行程地图"
       />
-      {cinematic && stage ? <Crowd stage={stage} /> : null}
+      {cinematic && crowd ? <Crowd view={crowd} /> : null}
       {!stage ? (
         <div className="absolute inset-0 grid place-items-center text-sm text-ink-faint">
           地图加载中…
@@ -472,37 +491,4 @@ function arrange({ instance, pins }: Stage, { clientWidth, clientHeight }: HTMLE
       taken.push(boxes[side]);
     }
   }
-}
-
-/** 预演动画画布，随播放时钟与地图视角刷新 */
-function Crowd({ stage }: { stage: Stage }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const { instance } = stage;
-    const project = (location: Coordinate): [number, number] => {
-      const pixel = instance.lngLatToContainer(location);
-      return [pixel.getX(), pixel.getY()];
-    };
-    const draw = () => {
-      const { tracks, minute } = useRehearsal.getState();
-      if (canvas.current) {
-        quietly(() => drawCrowd(canvas.current!, tracks, minute, project));
-      }
-    };
-    draw();
-    const events = ["mapmove", "zoomchange", "viewchange", "resize", "moveend"];
-    events.forEach((name) => instance.on(name, draw));
-    const stop = useRehearsal.subscribe(draw);
-    return () => {
-      stop();
-      quietly(() => events.forEach((name) => instance.off(name, draw)));
-    };
-  }, [stage]);
-  return (
-    <canvas
-      ref={canvas}
-      aria-hidden
-      className="pointer-events-none absolute inset-0 size-full"
-    />
-  );
 }

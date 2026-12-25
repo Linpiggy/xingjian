@@ -145,6 +145,9 @@ export const percent = (value: number) =>
 export function shortPlace(name: string, limit = 14): string {
   const base = name.replace(/[（(].*$/u, "").trim() || name;
   const tail = base.split(/[-—]/u).at(-1)?.trim() ?? "";
-  const text = tail.length >= 2 ? tail : base;
+  const full = tail.length >= 2 ? tail : base;
+  // “店名·招牌菜”只留店名；前半太短（如“中国·某馆”）则保留全称
+  const brand = full.split("·")[0].trim();
+  const text = brand.length >= 3 ? brand : full;
   return text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
 }

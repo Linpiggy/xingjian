@@ -150,15 +150,15 @@ function LedgerPanel({ link }: { link: ReactNode }) {
       </p>
       <div className="mt-8 grid grid-cols-[0.85fr_1fr] items-center gap-5 sm:gap-7">
         <div className="-rotate-3 bg-white px-4 py-5 text-xs leading-relaxed text-ink shadow-float">
-          <p className="text-center text-sm font-medium">湖滨片儿川面馆</p>
+          <p className="text-center text-sm font-medium">印湖饭店</p>
           <p className="mt-2 border-t border-dashed border-ink-faint pt-2">
-            2026-12-27 12:41
+            2026-12-27 13:14
           </p>
           {[
-            ["片儿川 ×2", "56.00"],
-            ["葱包桧 ×2", "16.00"],
-            ["酸梅汤 ×2", "18.00"],
-            ["会员优惠", "-6.50"],
+            ["龙井虾仁", "88.00"],
+            ["叫化童鸡", "68.00"],
+            ["米饭 ×2", "6.00"],
+            ["会员优惠", "-16.00"],
           ].map(([name, price]) => (
             <p key={name} className="tabular flex justify-between">
               <span>{name}</span>
@@ -167,15 +167,15 @@ function LedgerPanel({ link }: { link: ReactNode }) {
           ))}
           <p className="tabular mt-2 flex justify-between border-t border-dashed border-ink-faint pt-2 text-sm font-medium">
             <span>实付</span>
-            <span>83.50</span>
+            <span>146.00</span>
           </p>
         </div>
         <dl className="space-y-3 text-sm">
           {[
-            ["金额", "¥83.5"],
+            ["金额", "¥146"],
             ["类别", "餐饮"],
             ["日期", "第 2 天"],
-            ["结算", "旅伴 2 给你 ¥41.75"],
+            ["结算", "你给旅伴 2 ¥73"],
           ].map(([term, value]) => (
             <div key={term}>
               <dt className="text-xs text-ink-soft">{term}</dt>
@@ -205,7 +205,7 @@ function MemoirPanel({ memoir }: { memoir: ShowcaseData["memoir"] }) {
       <div className="flex flex-col p-6 sm:p-8">
         <h3 className="font-display text-2xl text-ink">放进照片，写成游记</h3>
         <p className="mt-2 text-sm text-ink-soft">
-          AI 认出每张拍在哪一站，连同走过的路一起写。
+          AI 认出照片拍在哪一站，认错了可以改，再连同走过的路写成一篇。
         </p>
         <ul className="mt-6 grid grid-cols-3 gap-2.5">
           {memoir.photos.slice(0, -1).map((photo) => (

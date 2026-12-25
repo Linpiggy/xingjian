@@ -13,6 +13,16 @@ test.describe("首页入口与行程切换栏", () => {
     const before = await final();
     await rehearsal.getByRole("radio", { name: "改过之后" }).click();
     await expect.poll(final).toBeGreaterThan(before);
+    // 没有底图时，示意图上同样画出预演的光点
+    await expect
+      .poll(() =>
+        rehearsal.locator("canvas").evaluate((node: HTMLCanvasElement) => {
+          const { width, height } = node;
+          const pixels = node.getContext("2d")?.getImageData(0, 0, width, height).data;
+          return pixels?.some((value, index) => index % 4 === 3 && value > 0) ?? false;
+        }),
+      )
+      .toBe(true);
 
     const live = page.locator("article", { hasText: "计划赶不上变化时" });
     await live.getByRole("button", { name: "走不动了" }).click();
@@ -62,10 +72,12 @@ test.describe("首页入口与行程切换栏", () => {
     const dialog = page.getByRole("dialog", { name: "扔飞镖选目的地" });
     const city = dialog.getByTestId("picked-city");
     await expect(city).toBeVisible({ timeout: 20_000 });
-    await expect(dialog.getByText(/东经 .+北纬/)).toBeVisible();
+    const spot = dialog.getByText(/东经 .+北纬/);
+    const first = (await spot.textContent()) ?? "";
     await dialog.getByRole("button", { name: "再扔一次" }).click();
-    await expect(city).toBeHidden();
-    await expect(city).toBeVisible({ timeout: 20_000 });
+    // 软件渲染很慢时，第二次飞行可能在两次检查之间就结束，所以比较落点而不是等结果消失
+    await expect(spot).not.toHaveText(first, { timeout: 20_000 });
+    await expect(city).toBeVisible();
 
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();

@@ -20,6 +20,12 @@ export const INCIDENT_TEXT: Record<Incident, string> = {
   tired: "走不动了",
 };
 
+/** 去掉一站的理由，按同行人说 */
+const LIGHTER: Partial<Record<TripRequest["travelerType"], string>> = {
+  elderly: "少走一站，爸妈能多歇会儿。",
+  family: "少走一站，孩子能多歇会儿。",
+};
+
 export interface Remedy {
   id: string;
   title: string;
@@ -251,7 +257,7 @@ export function planRemedies(input: {
       add(
         "drop",
         `去掉「${shortPlace(first.stop.place.name)}」`,
-        "少走一站，后面更从容。",
+        LIGHTER[request.travelerType] ?? "少走一站，后面更从容。",
         rest.filter((_, i) => i !== first.index),
       );
     }

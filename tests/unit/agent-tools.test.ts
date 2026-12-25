@@ -270,6 +270,22 @@ describe("agent tools", () => {
     expect(outcome.ok).toBe(false);
     expect(outcome.content).toContain("第 1、2 天");
   });
+
+  it("总览提到没排进行程的餐厅时退回一次，改好即可交付", async () => {
+    const { s } = session();
+    s.register([place("r9", 120.16, { category: "food", name: "山外山菜馆(玉泉店)" })]);
+    await tools.save_day_plan.run(validDay(1), s);
+    await tools.save_day_plan.run(validDay(2, ["s3", "s4"]), s);
+    const finalize = (overview: string) =>
+      tools.finalize_trip.run(
+        tools.finalize_trip.schema.parse({ title: "t", subtitle: "", overview }),
+        s,
+      );
+    const first = await finalize("第二天中午在山外山菜馆吃饭。");
+    expect(first.ok).toBe(false);
+    expect(first.summary).toContain("山外山菜馆");
+    expect((await finalize("两天都住在湖边。")).ok).toBe(true);
+  });
 });
 
 describe("budget", () => {

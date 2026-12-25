@@ -6,7 +6,7 @@
 
 import { Minus, Plus, Scan } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { loadSdk, MAP_STYLE, type AMapMap, type AMapSdk } from "@/features/map/amap";
 import { DESTINATIONS, destinationFor, QUICK_CITIES } from "@/lib/destinations";
 import type { Coordinate } from "@/lib/schema";
@@ -87,13 +87,15 @@ export function HeroMap({
   const reduced = useMotionReduced();
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<{ instance: AMapMap; sdk: AMapSdk } | null>(null);
+  const [failed, setFailed] = useState(!key);
   const zoomed = useRef(false);
   const handlers = useRef({ onCity, onPin });
   useEffect(() => {
     handlers.current = { onCity, onPin };
   }, [onCity, onPin]);
 
-  useEffect(() => {
+  // 用 layout effect：离开页面时要赶在容器移除之前销毁，否则 SDK 的动画帧会拿到 0×0 的容器而报错
+  useLayoutEffect(() => {
     if (!key || !container.current) {
       return;
     }
@@ -132,7 +134,7 @@ export function HeroMap({
           }
         });
       })
-      .catch(() => undefined);
+      .catch(() => setFailed(true));
     return () => {
       disposed = true;
       try {
@@ -227,7 +229,7 @@ export function HeroMap({
             sizes="(min-width: 1024px) 65vw, 100vw"
             className="object-cover"
           />
-          {key ? null : (
+          {!failed ? null : (
             <ul className="absolute inset-x-4 top-4 flex flex-wrap gap-1.5">
               {QUICK_CITIES.map((city) => (
                 <li key={city}>

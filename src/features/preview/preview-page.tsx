@@ -224,7 +224,9 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
                   <p className="mt-1 text-sm text-ink-soft">
                     {risky.length
                       ? `第 ${risky.map((day) => day.day).join("、")} 天还需要加固。`
-                      : `全程不误车、不吃闭门羹的概率是 ${percent(forecast.success)}。`}
+                      : trip.days.length > 1
+                        ? `${trip.days.length} 天全都不误车、不吃闭门羹的概率是 ${percent(forecast.success)}。`
+                        : "不误车，也不吃闭门羹。"}
                   </p>
                 )}
               </>

@@ -106,7 +106,9 @@ export default async function ExplorePage({
           <section className="mt-12">
             <h2 className="font-display text-2xl text-ink">在地图上选</h2>
             <p className="mb-5 mt-1 text-ink-soft">
-              点一座城市，或者在任意位置落一枚图钉。
+              {process.env.NEXT_PUBLIC_AMAP_JS_KEY
+                ? "点一座城市，或者在任意位置落一枚图钉。"
+                : "点一座城市，看看怎么玩。"}
             </p>
             <MapPicker />
           </section>

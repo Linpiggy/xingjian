@@ -52,6 +52,8 @@ export interface DayDraft {
 
 export class AgentSession {
   readonly places = new Map<string, Place>();
+  /** 总览与最终安排不符时只退回一次 */
+  overviewReturned = false;
   readonly knowledge = new Map<string, RetrievedChunk>();
   readonly days = new Map<number, Day>();
   weather: Weather[] | null = null;

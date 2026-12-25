@@ -17,7 +17,8 @@ export default function HomePage() {
         <Hero />
         <section id="rehearsal" aria-labelledby="rehearsal-title" className={SECTION}>
           <h2 id="rehearsal-title" className={TITLE}>
-            看上去没问题的行程，走起来呢？
+            <span className="inline-block">看上去没问题的行程，</span>
+            <span className="inline-block">走起来呢？</span>
           </h2>
           <p className="mb-8 mt-2 max-w-3xl text-ink-soft">
             地图上的每个点，是按同一份计划出发的一次旅行。堵车、排队、晚出门各不相同，走不通的会变红。
@@ -51,8 +52,8 @@ export default function HomePage() {
           <DemoCards />
         </section>
       </main>
-      <footer className="border-t border-line px-5 py-8 text-xs text-ink-soft sm:px-8">
-        <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-x-8 gap-y-2">
+      <footer className="border-t border-line text-xs text-ink-soft">
+        <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-x-8 gap-y-2 px-5 py-8 sm:px-8">
           <p>
             地点、路线与天气数据：高德开放平台。行程由 AI
             生成，票价与开放时间请以官方公告为准。

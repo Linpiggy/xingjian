@@ -4,6 +4,7 @@
  * 工具结果只返回精简字段，降低 token 消耗，也避免把供应商原始响应交给模型。
  */
 import { z } from "zod";
+import { shortPlace } from "@/lib/format";
 import { clusterByArea, distanceMeters, orderByShortestPath } from "@/lib/geo";
 import { describeOpening } from "@/lib/opening";
 import { dayLimits } from "@/lib/schedule";
@@ -139,7 +140,10 @@ const stopArgs = z.object({
 const saveDayArgs = z.object({
   day: z.number().int().min(1),
   theme: z.string().max(20).describe("当日主题，4-10 字"),
-  summary: z.string().max(160),
+  summary: z
+    .string()
+    .max(160)
+    .describe("当天概述；时刻由排程计算，不要写“开园即到”这类说法"),
   stops: z.array(stopArgs).min(2).max(10),
 });
 
@@ -218,7 +222,10 @@ const finalizeArgs = z.object({
     .string()
     .max(60)
     .describe("一句话说清这趟的看点；出发地、人数和日期页面已显示，不要重复"),
-  overview: z.string().max(400),
+  overview: z
+    .string()
+    .max(400)
+    .describe("总览；只提最终排进行程的地点，时刻以排程返回的为准"),
   tips: z
     .array(
       z.object({
@@ -758,10 +765,18 @@ export const tools = {
       }
       session.staleDays.clear();
       const repaired = await repairDays(session);
+      const overview = cleanText(args.overview) || previous?.overview || "";
+      const absent = absentRestaurants(session, overview);
+      if (absent.length && !session.overviewReturned) {
+        session.overviewReturned = true;
+        return fail(
+          `overview 提到了没有排进行程的餐厅：${absent.join("、")}。请按最终安排改写后重新提交`,
+        );
+      }
       const trip = assembleTrip(session, {
         title: cleanText(args.title) || previous?.title || `${session.request.city}之旅`,
         subtitle: cleanText(args.subtitle) || previous?.subtitle || "",
-        overview: cleanText(args.overview) || previous?.overview || "",
+        overview,
         tips: args.tips.length
           ? args.tips.map((tip) => ({
               text: cleanText(tip.text),
@@ -784,6 +799,19 @@ export const tools = {
     },
   }),
 };
+
+/** 文字里提到、却没有排进最终行程的餐厅 */
+function absentRestaurants(session: AgentSession, text: string): string[] {
+  const planned = [...session.days.values()].flatMap((day) =>
+    day.stops.map((stop) => shortPlace(stop.place.name)),
+  );
+  const names = [...session.places.values()]
+    .filter((place) => place.category === "food")
+    .map((place) => shortPlace(place.name));
+  return [...new Set(names)].filter(
+    (name) => name.length >= 4 && text.includes(name) && !planned.includes(name),
+  );
+}
 
 export type ToolName = keyof typeof tools;
 
