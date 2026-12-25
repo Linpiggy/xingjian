@@ -5,38 +5,98 @@
 "use client";
 
 import { Mic, MicOff, Minus, Plus } from "lucide-react";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import Link from "next/link";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
+export { inputClass, tabClass, textareaClass, tileClass } from "./styles";
 import { useSpeechInput, useSpeechSupport } from "@/features/voice/speech";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "light" | "glass";
+type Size = "sm" | "md" | "lg";
 
 const VARIANTS: Record<Variant, string> = {
-  primary:
-    "bg-pine text-on-pine hover:bg-pine-deep disabled:bg-ink-faint shadow-[0_1px_0_rgb(0_0_0/0.15)]",
-  secondary: "bg-card text-ink border border-line hover:border-ink-faint hover:bg-paper",
+  primary: "bg-pine text-on-pine hover:bg-pine-deep disabled:bg-ink-faint",
+  secondary: "bg-card text-ink border border-line hover:border-ink-faint",
   ghost: "text-ink-soft hover:bg-paper-deep hover:text-ink",
   danger: "bg-card text-danger border border-line hover:border-danger",
+  // 放在照片上的两种：实底与半透明
+  light: "bg-white text-ink hover:bg-paper-deep",
+  glass: "border border-white/45 bg-black/25 text-white hover:bg-white hover:text-ink",
+};
+const SIZES: Record<Size, string> = {
+  sm: "h-9 px-3.5 text-sm gap-1.5",
+  md: "h-11 px-5 text-sm gap-2",
+  lg: "h-13 px-7 text-base gap-2",
 };
 
+interface ButtonStyle {
+  variant?: Variant;
+  size?: Size;
+  className?: string;
+}
+
+function buttonClass({ variant = "primary", size = "md", className = "" }: ButtonStyle) {
+  return `inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-md font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${SIZES[size]} ${VARIANTS[variant]} ${className}`;
+}
+
 export function Button({
-  variant = "primary",
-  size = "md",
+  variant,
+  size,
+  className,
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & ButtonStyle) {
+  return (
+    <button
+      type="button"
+      className={buttonClass({ variant, size, className })}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** 外观与按钮一致的链接；站外地址与下载使用原生链接 */
+export function ButtonLink({
+  variant,
+  size,
+  className,
+  children,
+  href,
+  ...props
+}: AnchorHTMLAttributes<HTMLAnchorElement> & ButtonStyle & { href: string }) {
+  const look = buttonClass({ variant, size, className });
+  return href.startsWith("/") ? (
+    <Link href={href} className={look} {...props}>
+      {children}
+    </Link>
+  ) : (
+    <a href={href} className={look} {...props}>
+      {children}
+    </a>
+  );
+}
+
+/** 只有图标的按钮，必须提供 aria-label */
+export function IconButton({
+  tone = "plain",
   className = "",
   children,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: Variant;
-  size?: "sm" | "md" | "lg";
+  "aria-label": string;
+  tone?: "plain" | "danger" | "solid";
 }) {
-  const sizes = {
-    sm: "h-9 px-3 text-sm gap-1.5",
-    md: "h-11 px-4 text-sm gap-2",
-    lg: "h-13 px-6 text-base gap-2",
+  const tones = {
+    plain: "text-ink-soft hover:bg-paper-deep hover:text-ink",
+    danger: "text-ink-soft hover:bg-paper-deep hover:text-danger",
+    solid:
+      "bg-pine text-on-pine hover:bg-pine-deep disabled:bg-line disabled:text-ink-faint",
   };
   return (
     <button
       type="button"
-      className={`inline-flex shrink-0 items-center justify-center rounded-lg font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${sizes[size]} ${VARIANTS[variant]} ${className}`}
+      className={`grid size-9 shrink-0 place-items-center rounded-md transition-colors duration-150 disabled:opacity-40 ${tones[tone]} ${className}`}
       {...props}
     >
       {children}
@@ -84,7 +144,7 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="flex flex-wrap gap-1 rounded-lg bg-paper-deep p-1"
+      className="flex flex-wrap gap-1 rounded-md bg-paper-deep p-1"
     >
       {options.map((option) => (
         <button
@@ -93,9 +153,9 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`h-9 flex-1 whitespace-nowrap rounded-md px-3 text-sm transition-all duration-150 ${
+          className={`h-9 flex-1 whitespace-nowrap rounded-sm px-3 text-sm transition-all duration-150 ${
             value === option.value
-              ? "bg-card font-medium text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)]"
+              ? "bg-card font-medium text-ink shadow-raised"
               : "text-ink-soft hover:text-ink"
           }`}
         >
@@ -122,7 +182,7 @@ export function Stepper({
   unit: string;
 }) {
   return (
-    <div className="flex h-11 items-center justify-between rounded-lg border border-line bg-card">
+    <div className="flex h-11 items-center justify-between rounded-md border border-line bg-card">
       <button
         type="button"
         aria-label={`减少${label}`}
@@ -174,9 +234,6 @@ export function Field({
     </div>
   );
 }
-
-export const inputClass =
-  "h-11 w-full rounded-lg border border-line bg-card px-3.5 text-sm text-ink placeholder:text-ink-faint transition-colors focus:border-pine focus:outline-none focus:ring-2 focus:ring-pine-soft";
 
 /** 语音输入按钮：识别中的文字实时回传，结束后保留在输入框由用户确认 */
 export function MicButton({

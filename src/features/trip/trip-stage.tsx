@@ -8,6 +8,7 @@ import { useMemo } from "react";
 import { stationsForDay, TripMap } from "@/features/map/trip-map";
 import { useStage } from "@/store/stage";
 import type { TripRecord } from "@/store/trips";
+import { tabClass } from "@/components/ui";
 
 export function TripStage({ record }: { record: TripRecord }) {
   const { day, activeId, show, onDay, onSelect } = useStage();
@@ -50,7 +51,7 @@ export function TripStage({ record }: { record: TripRecord }) {
       />
       <div className="pointer-events-none absolute inset-x-4 top-4">
         {trip ? (
-          <div className="pointer-events-auto max-w-full rounded-2xl bg-card/95 p-1.5 shadow-lift backdrop-blur">
+          <div className="pointer-events-auto w-fit max-w-full rounded-lg bg-card/95 p-1.5 shadow-lift backdrop-blur">
             <div className="flex gap-1" role="group" aria-label="切换地图日程">
               {[0, ...trip.days.map((item) => item.day)].map((value) => (
                 <button
@@ -58,11 +59,7 @@ export function TripStage({ record }: { record: TripRecord }) {
                   type="button"
                   aria-pressed={value === (current?.day ?? 0)}
                   onClick={() => pickDay(value)}
-                  className={`h-9 shrink-0 rounded-lg px-3 text-sm transition-colors ${
-                    value === (current?.day ?? 0)
-                      ? "bg-pine font-medium text-on-pine"
-                      : "text-ink-soft hover:bg-paper-deep hover:text-ink"
-                  }`}
+                  className={tabClass(value === (current?.day ?? 0))}
                 >
                   {value ? `第 ${value} 天` : "全程"}
                 </button>
@@ -79,8 +76,8 @@ export function TripStage({ record }: { record: TripRecord }) {
                         type="button"
                         aria-pressed={active}
                         onClick={() => pickStop(id)}
-                        className={`w-full rounded-lg px-2.5 py-1.5 text-left transition-colors ${
-                          active ? "bg-pine text-on-pine" : "bg-paper hover:bg-paper-deep"
+                        className={`w-full rounded-md px-2.5 py-1.5 text-left transition-colors ${
+                          active ? "bg-pine-soft text-pine-deep" : "hover:bg-paper-deep"
                         }`}
                       >
                         <span className="tabular block text-xs">{stop.start}</span>
@@ -97,7 +94,7 @@ export function TripStage({ record }: { record: TripRecord }) {
         ) : record.run === "planning" && record.livePlaces.length ? (
           <p
             aria-live="polite"
-            className="w-fit rounded-xl bg-card/95 px-4 py-2.5 text-sm text-ink shadow-lift backdrop-blur"
+            className="w-fit rounded-lg bg-card/95 px-4 py-2.5 text-sm text-ink shadow-lift backdrop-blur"
           >
             已找到 <b className="tabular text-pine">{record.livePlaces.length}</b>{" "}
             个候选地点，排好 <b className="tabular text-pine">{record.liveDays.length}</b>{" "}

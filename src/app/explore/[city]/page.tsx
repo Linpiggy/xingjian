@@ -39,7 +39,7 @@ export default async function CityPage({ params }: Props) {
       <SiteHeader />
       <main id="main" className="mx-auto max-w-7xl px-5 pb-32 sm:px-8">
         <header
-          className={`relative flex min-h-[280px] flex-col justify-end overflow-hidden rounded-2xl p-6 text-white sm:min-h-[380px] sm:p-10 ${destination ? "bg-ink" : "paper-grain bg-pine-deep"}`}
+          className={`relative flex min-h-[280px] flex-col justify-end overflow-hidden rounded-lg p-6 text-white sm:min-h-[380px] sm:p-10 ${destination ? "bg-ink" : "paper-grain bg-pine-deep"}`}
         >
           {destination ? (
             <>
@@ -71,7 +71,7 @@ export default async function CityPage({ params }: Props) {
           <ul className="mt-4 grid gap-4 sm:grid-cols-3">
             {gallery.map((photo) => (
               <li key={photo.src}>
-                <span className="relative block aspect-[3/2] overflow-hidden rounded-xl bg-paper-deep">
+                <span className="relative block aspect-[3/2] overflow-hidden rounded-lg bg-paper-deep">
                   <Image
                     src={photo.src}
                     alt={photo.caption}

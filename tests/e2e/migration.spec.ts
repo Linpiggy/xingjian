@@ -18,7 +18,7 @@ test("旧版本本地行程可以正常打开", async ({ page }) => {
   delete request.origin;
   const stored = {
     state: {
-      order: ["old"],
+      order: ["old", "demo"],
       records: {
         old: {
           id: "old",
@@ -32,6 +32,8 @@ test("旧版本本地行程可以正常打开", async ({ page }) => {
           error: null,
           versions: [],
         },
+        // 旧版本混在列表里的示例，没有改动过，应当移除
+        demo: { id: "demo", sample: true, request, trip, versions: [], trace: [] },
       },
     },
     version: 2,
@@ -49,7 +51,8 @@ test("旧版本本地行程可以正常打开", async ({ page }) => {
   const migrated = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("xingjian-trips") ?? "{}"),
   );
-  expect(migrated.version).toBe(4);
+  expect(migrated.state.order).toEqual(["old"]);
+  expect(migrated.version).toBe(5);
   expect(migrated.state.records.old.trip.days[0].stops[0].place.signatureDishes).toEqual(
     [],
   );

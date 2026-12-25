@@ -1,17 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { settleAt } from "./helpers";
+import { openTrip, settleAt } from "./helpers";
 
 /** 1×1 PNG，用于模拟上传照片 */
 const PIXEL = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
 );
-
-async function openSample(page: import("@playwright/test").Page) {
-  await settleAt(page, "/", "#samples");
-  await page.getByRole("button", { name: /两天，灵隐听钟/ }).click();
-  await expect(page.locator("#overview")).toBeVisible();
-}
 
 test.describe("问答、分享与拍照识景", () => {
   test("行前问答：流式回答、工具步骤与来源", async ({ page }) => {
@@ -41,7 +35,7 @@ test.describe("问答、分享与拍照识景", () => {
         body: events.map((event) => JSON.stringify(event)).join("\n"),
       });
     });
-    await openSample(page);
+    await openTrip(page);
     await page.getByRole("tab", { name: /问问 AI/ }).click();
     await page.locator("#ask-input").fill("灵隐寺要预约吗？");
     await page.getByRole("button", { name: "发送问题" }).click();
@@ -60,7 +54,7 @@ test.describe("问答、分享与拍照识景", () => {
     page,
     context,
   }) => {
-    await openSample(page);
+    await openTrip(page);
     await page.getByRole("button", { name: "分享" }).click();
     const dialog = page.getByRole("dialog", { name: "分享这份手册" });
     await expect(dialog.getByRole("link", { name: "下载长图" })).toBeVisible({

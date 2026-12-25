@@ -1,10 +1,9 @@
 "use client";
 
 import { Check, Copy, Map as MapIcon, Printer, RotateCcw, Share2, X } from "lucide-react";
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LazyMount } from "@/components/lazy-mount";
-import { Button } from "@/components/ui";
+import { Button, ButtonLink, tabClass } from "@/components/ui";
 import { AgentTrace } from "@/features/agent/agent-trace";
 import { cancelAgent, isRunning, startAgent } from "@/features/agent/agent-client";
 import { MapOverlay } from "@/features/map/map-overlay";
@@ -42,16 +41,13 @@ export function TripPage({ id }: { id: string }) {
     return (
       <>
         <main id="main" className="mx-auto max-w-xl px-5 py-24 text-center">
-          <h1 className="font-display text-3xl">找不到这份行程</h1>
+          <h1 className="font-display text-2xl text-ink sm:text-3xl">找不到这份行程</h1>
           <p className="mt-3 text-ink-soft">
             行程保存在当前浏览器中，可能已被清除或来自其他设备。
           </p>
-          <Link
-            href="/new"
-            className="mt-8 inline-flex h-11 items-center rounded-lg bg-pine px-5 text-white"
-          >
+          <ButtonLink href="/new" className="mt-8">
             重新规划
-          </Link>
+          </ButtonLink>
         </main>
       </>
     );
@@ -77,7 +73,7 @@ function PlanningView({ record }: { record: TripRecord }) {
         id="main"
         className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-5 pb-16 sm:px-8"
       >
-        <aside className="order-2 h-[52vh] rounded-2xl border border-line bg-card p-4">
+        <aside className="order-2 h-[52vh] rounded-lg border border-line bg-card p-4">
           <AgentTrace trace={record.trace} live={!failed} startedAt={startedAt} />
         </aside>
 
@@ -88,7 +84,7 @@ function PlanningView({ record }: { record: TripRecord }) {
                 {formatDateLabel(request.startDate)} 出发 · {request.days} 天 ·{" "}
                 {request.travelers} 人
               </p>
-              <h1 className="mt-1 font-display text-3xl text-ink sm:text-4xl">
+              <h1 className="mt-1 font-display text-2xl text-ink sm:text-3xl">
                 {failed ? "规划没有完成" : `正在为你规划${request.city}`}
               </h1>
             </div>
@@ -107,7 +103,7 @@ function PlanningView({ record }: { record: TripRecord }) {
           {failed ? (
             <div
               role="alert"
-              className="order-1 rounded-xl border border-danger/30 bg-card p-5"
+              className="order-1 rounded-lg border border-danger/30 bg-card p-5"
             >
               <p className="text-ink">{record.error}</p>
               <div className="mt-4 flex gap-2">
@@ -117,12 +113,12 @@ function PlanningView({ record }: { record: TripRecord }) {
                   <RotateCcw size={16} aria-hidden />
                   重新生成
                 </Button>
-                <Link
+                <ButtonLink
                   href={`/new?city=${encodeURIComponent(request.city)}&days=${request.days}&with=${request.travelerType}&people=${request.travelers}`}
-                  className="inline-flex h-11 items-center rounded-lg px-4 text-ink-soft hover:bg-paper-deep"
+                  variant="ghost"
                 >
                   修改需求
-                </Link>
+                </ButtonLink>
               </div>
             </div>
           ) : null}
@@ -157,7 +153,7 @@ function PlanningView({ record }: { record: TripRecord }) {
               ? pendingDays.map((day) => (
                   <div
                     key={day}
-                    className="mt-10 rounded-xl border border-dashed border-line px-5 py-8"
+                    className="mt-10 rounded-lg border border-dashed border-line px-5 py-8"
                   >
                     <p className="font-display text-xl text-ink-faint">第 {day} 天</p>
                     <p className="mt-1 text-sm text-ink-faint">
@@ -165,8 +161,8 @@ function PlanningView({ record }: { record: TripRecord }) {
                       编排
                     </p>
                     <div className="mt-4 space-y-2" aria-hidden>
-                      <div className="h-3 w-2/3 animate-pulse rounded bg-paper-deep" />
-                      <div className="h-3 w-1/2 animate-pulse rounded bg-paper-deep" />
+                      <div className="h-3 w-2/3 animate-pulse rounded-sm bg-paper-deep" />
+                      <div className="h-3 w-1/2 animate-pulse rounded-sm bg-paper-deep" />
                     </div>
                   </div>
                 ))
@@ -256,7 +252,7 @@ function TripBook({ record }: { record: TripRecord }) {
         {editor.error ? (
           <p
             role="alert"
-            className="no-print mb-4 rounded-lg border border-danger/30 bg-card px-4 py-2.5 text-sm text-danger"
+            className="no-print mb-4 rounded-md border border-danger/30 bg-card px-4 py-2.5 text-sm text-danger"
           >
             {editor.error}
           </p>
@@ -290,10 +286,7 @@ function TripBook({ record }: { record: TripRecord }) {
           aria-label="章节"
           className="no-print sticky top-0 z-20 -mx-5 mt-6 flex gap-1 overflow-x-auto border-b border-line bg-paper/95 px-5 py-2 backdrop-blur sm:-mx-8 sm:px-8"
         >
-          <a
-            href="#overview"
-            className="shrink-0 rounded-md px-3 py-1.5 text-sm text-ink-soft hover:bg-paper-deep hover:text-ink"
-          >
+          <a href="#overview" className={`${tabClass(false)} leading-9`}>
             总览
           </a>
           {trip.days.map((day) => (
@@ -301,19 +294,12 @@ function TripBook({ record }: { record: TripRecord }) {
               key={day.day}
               href={`#day-${day.day}`}
               aria-current={activeDay === day.day ? "true" : undefined}
-              className={`shrink-0 rounded-md px-3 py-1.5 text-sm transition-colors ${
-                activeDay === day.day
-                  ? "bg-pine text-on-pine"
-                  : "text-ink-soft hover:bg-paper-deep hover:text-ink"
-              }`}
+              className={`${tabClass(activeDay === day.day)} leading-9`}
             >
               第 {day.day} 天 · {day.theme}
             </a>
           ))}
-          <a
-            href="#tips"
-            className="shrink-0 rounded-md px-3 py-1.5 text-sm text-ink-soft hover:bg-paper-deep hover:text-ink"
-          >
+          <a href="#tips" className={`${tabClass(false)} leading-9`}>
             贴士与来源
           </a>
         </nav>
@@ -354,7 +340,7 @@ function TripBook({ record }: { record: TripRecord }) {
             <section id="tips" className="scroll-mt-24 pt-16">
               <TripTips trip={trip} citations={citations} />
 
-              <details className="no-print mt-10 rounded-xl border border-line bg-card p-4">
+              <details className="no-print mt-10 rounded-lg border border-line bg-card p-4">
                 <summary className="cursor-pointer text-sm font-medium text-ink">
                   查看 AI 的完整规划过程
                 </summary>
@@ -364,12 +350,9 @@ function TripBook({ record }: { record: TripRecord }) {
               </details>
 
               <div className="no-print mt-10 flex flex-wrap gap-3">
-                <Link
-                  href="/new"
-                  className="inline-flex h-11 items-center rounded-lg border border-line bg-card px-4 text-ink-soft hover:text-ink"
-                >
+                <ButtonLink href="/new" variant="secondary">
                   规划新的旅行
-                </Link>
+                </ButtonLink>
                 <Button
                   variant="ghost"
                   onClick={() => void startAgent(record.id, { mode: "plan", request })}
@@ -425,12 +408,13 @@ function CoverAction({
   children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="glass"
+      size="sm"
       onClick={onClick}
-      className={`h-10 items-center gap-1.5 rounded-lg border border-white/45 bg-black/25 px-3.5 text-sm text-white transition-colors hover:bg-white hover:text-ink ${wide ? "hidden sm:flex" : "flex"}`}
+      className={wide ? "max-sm:hidden" : ""}
     >
       {children}
-    </button>
+    </Button>
   );
 }

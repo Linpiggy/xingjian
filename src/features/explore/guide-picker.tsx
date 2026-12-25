@@ -1,9 +1,9 @@
 "use client";
 
 import { ArrowRight, Check, Plus } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 import { INTERESTS } from "@/lib/schema";
+import { ButtonLink } from "@/components/ui";
 
 interface Guide {
   id: string;
@@ -62,7 +62,7 @@ export function GuidePicker({
                     aria-pressed={active}
                     aria-label={`对“${guide.title}”感兴趣`}
                     onClick={() => toggle(guide.id)}
-                    className={`mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm transition-colors ${
+                    className={`mt-3 inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm transition-colors ${
                       active
                         ? "border-pine bg-pine-soft text-pine-deep"
                         : "border-line bg-card text-ink-soft hover:border-ink-faint hover:text-ink"
@@ -106,13 +106,10 @@ export function GuidePicker({
               ? `会带上：${interests.join("、")}`
               : "勾选感兴趣的笔记，规划时会优先安排"}
           </p>
-          <Link
-            href={`/new?${params.toString()}`}
-            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-lg bg-pine px-5 font-medium text-white hover:bg-pine-deep"
-          >
+          <ButtonLink href={`/new?${params.toString()}`}>
             规划{city}
             <ArrowRight size={17} aria-hidden />
-          </Link>
+          </ButtonLink>
         </div>
       </div>
     </>

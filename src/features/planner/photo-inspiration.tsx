@@ -124,7 +124,7 @@ export function PhotoInspiration({ onApply }: { onApply: (value: PhotoApply) => 
         <button
           type="button"
           onClick={() => input.current?.click()}
-          className="group flex w-full items-center gap-4 rounded-xl border border-dashed border-line bg-paper/60 px-4 py-3.5 text-left transition-colors hover:border-pine hover:bg-pine-soft/40"
+          className="group flex w-full items-center gap-4 rounded-lg border border-dashed border-line bg-paper/60 px-4 py-3.5 text-left transition-colors hover:border-pine hover:bg-pine-soft/40"
         >
           <span className="grid size-11 shrink-0 place-items-center rounded-full bg-card text-pine shadow-lift transition-transform group-hover:scale-105">
             <ImagePlus size={20} aria-hidden />
@@ -137,13 +137,13 @@ export function PhotoInspiration({ onApply }: { onApply: (value: PhotoApply) => 
           </span>
         </button>
       ) : (
-        <div className="flex gap-4 rounded-xl border border-line bg-paper/60 p-3 sm:p-4">
+        <div className="flex gap-4 rounded-lg border border-line bg-paper/60 p-3 sm:p-4">
           {state.preview ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={state.preview}
               alt="上传的照片"
-              className="size-24 shrink-0 rounded-lg object-cover sm:size-28"
+              className="size-24 shrink-0 rounded-md object-cover sm:size-28"
             />
           ) : null}
           <div className="min-w-0 flex-1" aria-live="polite">
@@ -180,7 +180,7 @@ export function PhotoInspiration({ onApply }: { onApply: (value: PhotoApply) => 
             type="button"
             onClick={reset}
             aria-label="移除照片"
-            className="self-start rounded-md p-1 text-ink-faint hover:bg-paper-deep hover:text-ink"
+            className="self-start rounded-sm p-1 text-ink-faint hover:bg-paper-deep hover:text-ink"
           >
             <X size={16} />
           </button>
@@ -256,9 +256,9 @@ function InsightView({
               onClick={() => onApply(item.city)}
               aria-pressed={applied === item.city}
               title={item.reason}
-              className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition-colors ${
+              className={`flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-colors ${
                 applied === item.city
-                  ? "border-pine bg-pine text-white"
+                  ? "border-pine bg-pine-soft font-medium text-pine-deep"
                   : "border-line bg-card text-ink hover:border-pine"
               }`}
             >

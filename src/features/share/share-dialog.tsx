@@ -14,6 +14,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Trip, TripRequest } from "@/lib/schema";
 import { encodeShare } from "@/lib/share";
 import { renderPoster } from "./poster";
+import { Button, ButtonLink } from "@/components/ui";
 
 /** 文件名去掉 Windows/手机系统不允许的字符 */
 function safeName(title: string): string {
@@ -153,7 +154,7 @@ export function ShareDialog({
         }
       }}
       aria-labelledby="share-title"
-      className="m-auto w-[min(880px,calc(100vw-24px))] rounded-2xl border border-line bg-card p-0 text-ink shadow-float backdrop:bg-ink/40"
+      className="m-auto w-[min(880px,calc(100vw-24px))] rounded-lg border border-line bg-card p-0 text-ink shadow-float backdrop:bg-ink/40"
     >
       <div className="flex max-h-[min(860px,90dvh)] flex-col">
         <div className="flex items-start justify-between gap-3 border-b border-line-soft px-5 py-4 sm:px-6">
@@ -169,7 +170,7 @@ export function ShareDialog({
             type="button"
             onClick={onClose}
             aria-label="关闭"
-            className="rounded-md p-1.5 text-ink-soft hover:bg-paper-deep"
+            className="rounded-sm p-1.5 text-ink-soft hover:bg-paper-deep"
           >
             <X size={18} />
           </button>
@@ -188,24 +189,19 @@ export function ShareDialog({
                   aria-label="分享链接"
                   value={link ?? "生成中…"}
                   onFocus={(event) => event.currentTarget.select()}
-                  className="h-11 min-w-0 flex-1 truncate rounded-lg border border-line bg-paper px-3 text-sm text-ink-soft"
+                  className="h-11 min-w-0 flex-1 truncate rounded-md border border-line bg-paper px-3 text-sm text-ink-soft"
                 />
-                <button
-                  type="button"
-                  disabled={!link}
-                  onClick={copy}
-                  className="flex h-11 shrink-0 items-center gap-1.5 rounded-lg bg-pine px-4 text-sm font-medium text-white hover:bg-pine-deep disabled:opacity-50"
-                >
+                <Button disabled={!link} onClick={copy}>
                   {copied ? (
                     <Check size={15} aria-hidden />
                   ) : (
                     <Copy size={15} aria-hidden />
                   )}
                   {copied ? "已复制" : "复制"}
-                </button>
+                </Button>
               </div>
               {env.localOnly ? (
-                <p className="mt-2 rounded-md bg-amber-soft px-3 py-2 text-xs leading-relaxed text-amber">
+                <p className="mt-2 rounded-sm bg-amber-soft px-3 py-2 text-xs leading-relaxed text-amber">
                   当前是本机地址（{env.host}
                   ），只有这台电脑能打开。要发给别人，请用部署后的网址或局域网地址访问本站后再分享。
                 </p>
@@ -225,32 +221,28 @@ export function ShareDialog({
               {poster ? (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {canShareFile ? (
-                    <button
-                      type="button"
-                      onClick={sharePoster}
-                      className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-pine px-4 text-sm font-medium text-white hover:bg-pine-deep"
-                    >
+                    <Button onClick={sharePoster}>
                       <Share size={15} aria-hidden />
                       保存或发送长图
-                    </button>
+                    </Button>
                   ) : null}
-                  <a
+                  <ButtonLink
                     href={poster}
                     download={posterFile?.name ?? "行程长图.png"}
-                    className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-4 text-sm font-medium text-ink hover:border-ink-faint"
+                    variant="secondary"
                   >
                     <Download size={15} aria-hidden />
                     下载长图
-                  </a>
-                  <a
+                  </ButtonLink>
+                  <ButtonLink
                     href={poster}
                     target="_blank"
                     rel="noopener"
-                    className="inline-flex h-11 items-center gap-1.5 rounded-lg px-3 text-sm text-ink-soft hover:bg-paper-deep hover:text-ink"
+                    variant="ghost"
                   >
                     <ExternalLink size={15} aria-hidden />
                     查看原图
-                  </a>
+                  </ButtonLink>
                 </div>
               ) : null}
               {env.inApp ? (
@@ -267,7 +259,7 @@ export function ShareDialog({
             ) : null}
           </div>
 
-          <div className="relative overflow-hidden rounded-xl border border-line bg-paper-deep md:max-h-[640px] md:overflow-y-auto">
+          <div className="relative overflow-hidden rounded-lg border border-line bg-paper-deep md:max-h-[640px] md:overflow-y-auto">
             {poster ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img

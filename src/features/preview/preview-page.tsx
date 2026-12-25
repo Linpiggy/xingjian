@@ -21,6 +21,7 @@ import {
 import { useStage, useStageHandlers } from "@/store/stage";
 import { useTrips, type TripRecord } from "@/store/trips";
 import { TrajectoryChart } from "./trajectory-chart";
+import { tripPath } from "@/lib/trip-path";
 
 const CONDITIONS: { value: Condition; label: string }[] = [
   { value: "auto", label: "按日期与天气" },
@@ -122,7 +123,7 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
         300,
       );
     void startAgent(id, { mode: "revise", request, trip, instruction });
-    router.push(`/plan/${id}`);
+    router.push(tripPath(id));
   };
 
   return (
@@ -156,7 +157,7 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
             <div className="lg:text-right" aria-live="polite">
               <p
                 data-testid="success-rate"
-                className={`tabular font-display text-7xl leading-none ${forecast.success >= 0.9 ? "text-pine" : "text-clay"}`}
+                className={`tabular font-display text-5xl leading-none ${forecast.success >= 0.9 ? "text-pine" : "text-clay"}`}
               >
                 {percent(forecast.success)}
               </p>
@@ -168,7 +169,7 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
           {applied ? (
             <section
               aria-label="加固结果"
-              className="mt-6 rounded-xl border border-pine/30 bg-pine-soft/50 p-5"
+              className="mt-6 rounded-lg border border-pine/30 bg-pine-soft/50 p-5"
             >
               <p className="font-medium text-pine-deep">
                 已按真实路线重排：成功率 {percent(applied.before)} →{" "}
@@ -204,10 +205,10 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
                     role="tab"
                     aria-selected={day.day === active.day}
                     onClick={() => setSelected(day.day)}
-                    className={`shrink-0 rounded-lg border px-4 py-2 text-left transition-colors ${
+                    className={`shrink-0 rounded-md border px-4 py-2 text-left transition-colors ${
                       day.day === active.day
-                        ? "border-ink bg-card"
-                        : "border-line hover:border-ink-faint"
+                        ? "border-pine bg-pine-soft"
+                        : "border-line bg-card hover:border-ink-faint"
                     }`}
                   >
                     <span className="block text-sm text-ink">第 {day.day} 天</span>
@@ -219,7 +220,7 @@ function Preview({ record }: { record: TripRecord & { trip: Trip } }) {
                   </button>
                 ))}
               </div>
-              <div className="rounded-xl border border-line bg-card p-4 sm:p-6">
+              <div className="rounded-lg border border-line bg-card p-4 sm:p-6">
                 <p className="mb-3 text-sm font-medium text-ink">
                   {describeWeakest(active)}
                 </p>

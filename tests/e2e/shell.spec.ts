@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { planEvents, toNdjson } from "../fixtures/trip";
 
 test.describe("首页入口与行程切换栏", () => {
-  test("首页功能区可操作，并能用示例行程进入对应页面", async ({ page }) => {
+  test("首页功能区可操作，并能进入演示里的对应页面", async ({ page }) => {
     await page.goto("/");
     const preview = page.locator("article", { hasText: "堵车、排队、晚出门" });
     const rate = preview.locator("[aria-live] p").first();
@@ -17,15 +17,8 @@ test.describe("首页入口与行程切换栏", () => {
       "aria-pressed",
       "true",
     );
-    await live.getByRole("button", { name: "进入旅途模式" }).click();
-    await page.waitForURL(/\/plan\/.+\/live$/);
-
-    // 再次打开同一份示例时复用已有行程
-    const first = page.url().split("/")[4];
-    await page.goto("/");
-    await page.getByRole("button", { name: "打开账本" }).click();
-    await page.waitForURL(/\/ledger$/);
-    expect(page.url().split("/")[4]).toBe(first);
+    await live.getByRole("link", { name: "进入旅途模式" }).click();
+    await page.waitForURL("/demo/hangzhou/live");
   });
 
   test("首屏快速规划：缺城市时提示，填写后直接生成", async ({ page }) => {
@@ -42,7 +35,8 @@ test.describe("首页入口与行程切换栏", () => {
     await form.getByRole("button", { name: "直接生成" }).click();
     await expect(page.locator("#hero-error")).toBeVisible();
     await form.getByLabel("去哪座城市").fill("杭州");
-    await form.getByLabel("玩几天").selectOption("2");
+    await form.getByLabel("玩几天").click();
+    await form.getByRole("option", { name: "2 天" }).click();
     await form.getByRole("button", { name: "直接生成" }).click();
     await expect(page.getByRole("heading", { name: "测试两日·湖与城" })).toBeVisible();
     expect(days).toBe(2);
@@ -79,7 +73,7 @@ test.describe("首页入口与行程切换栏", () => {
 
   test("切换各页面时，切换栏的位置和长度不变", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "打开完整预演" }).click();
+    await page.getByRole("link", { name: "打开完整预演" }).click();
     const nav = page.getByRole("navigation", { name: "行程视图" });
     await expect(nav).toBeVisible();
     const box = await nav.boundingBox();
@@ -90,5 +84,32 @@ test.describe("首页入口与行程切换栏", () => {
       await page.evaluate(() => scrollTo(0, 0));
       await expect.poll(() => nav.boundingBox(), { message: label }).toEqual(box);
     }
+  });
+
+  test("分隔条可用鼠标与键盘调整宽度，刷新后保留，双击恢复", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "窄屏没有分栏");
+    await page.setViewportSize({ width: 1440, height: 810 });
+    await page.goto("/demo/hangzhou");
+    const divider = page.getByRole("separator", { name: /面板与地图/ });
+    const width = async () => Number(await divider.getAttribute("aria-valuenow"));
+    await expect(divider).toBeVisible();
+    const initial = await width();
+    const box = (await divider.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, 400);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 - 90, 400, { steps: 4 });
+    await page.mouse.up();
+    expect(await width()).toBe(initial - 90);
+    await divider.press("ArrowRight");
+    expect(await width()).toBe(initial - 66);
+    const stage = (await page.getByTestId("stage").boundingBox())!;
+    expect(Math.round(stage.x)).toBe(88 + initial - 66);
+    await page.reload();
+    await expect(divider).toHaveAttribute("aria-valuenow", String(initial - 66));
+    await divider.dblclick();
+    expect(await width()).toBe(initial);
   });
 });

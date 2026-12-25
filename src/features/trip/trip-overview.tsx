@@ -150,12 +150,12 @@ export function TripOverview({ trip, request }: { trip: Trip; request: TripReque
       {trip.intercity ? <IntercityCard intercity={trip.intercity} /> : null}
 
       {trip.hotel ? (
-        <div className="mt-8 flex gap-4 rounded-xl border border-line bg-card p-4 sm:p-5">
+        <div className="mt-8 flex gap-4 rounded-lg border border-line bg-card p-4 sm:p-5">
           {trip.hotel.place.photos[0] ? (
             <PlacePhoto
               src={trip.hotel.place.photos[0]}
               alt={trip.hotel.place.name}
-              className="hidden size-24 shrink-0 rounded-lg object-cover sm:block"
+              className="hidden size-24 shrink-0 rounded-md object-cover sm:block"
             />
           ) : null}
           <div className="min-w-0">

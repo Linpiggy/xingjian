@@ -5,10 +5,12 @@
 "use client";
 
 import { BedDouble, TrainFront, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Divider } from "@/components/split";
 import { duration, LEG_LABEL, stopLabel } from "@/lib/format";
 import type { Day, Hotel, Intercity } from "@/lib/schema";
 import { formatDateLabel } from "@/lib/time";
+import { useLayout } from "@/store/layout";
 import { stationsForDay, TripMap } from "./trip-map";
 
 export function MapOverlay({
@@ -31,6 +33,8 @@ export function MapOverlay({
   onLocate: (id: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const list = useLayout((state) => state.widths.overlay) ?? 380;
+  const resize = useLayout((state) => state.resize);
   // 选中项与“天”绑定，切换天时自然失效，无需在 effect 中重置
   const [selection, setSelection] = useState<{ day: number | null; id: string | null }>({
     day: null,
@@ -89,9 +93,9 @@ export function MapOverlay({
                   type="button"
                   aria-pressed={item.day === current.day}
                   onClick={() => onDayChange(item.day)}
-                  className={`size-9 rounded-md text-sm tabular ${
+                  className={`size-9 rounded-sm text-sm tabular ${
                     item.day === current.day
-                      ? "bg-pine text-white"
+                      ? "bg-pine-soft font-medium text-pine-deep"
                       : "text-ink-soft hover:bg-paper-deep"
                   }`}
                 >
@@ -103,13 +107,26 @@ export function MapOverlay({
               type="button"
               onClick={onClose}
               aria-label="关闭地图"
-              className="grid size-9 place-items-center rounded-md text-ink-soft hover:bg-paper-deep hover:text-ink"
+              className="grid size-9 place-items-center rounded-sm text-ink-soft hover:bg-paper-deep hover:text-ink"
             >
               <X size={20} />
             </button>
           </header>
 
-          <div className="grid min-h-0 flex-1 grid-rows-[55%_1fr] lg:grid-cols-[380px_1fr] lg:grid-rows-1">
+          <div
+            style={{ "--list": `${list}px` } as CSSProperties}
+            className="relative grid min-h-0 flex-1 grid-rows-[55%_1fr] lg:grid-cols-[var(--list)_1fr] lg:grid-rows-1"
+          >
+            <Divider
+              label="调整列表与地图的宽度"
+              value={list}
+              min={280}
+              max={640}
+              onResize={(value) => resize("overlay", value)}
+              onReset={() => resize("overlay", null)}
+              style={{ left: list - 8 }}
+              className="absolute inset-y-0 z-10 hidden w-4 lg:flex"
+            />
             <TripMap
               key={current.day}
               days={[current]}
@@ -120,7 +137,7 @@ export function MapOverlay({
               framed={false}
               className="h-full lg:order-2"
             />
-            <ol className="min-h-0 overflow-y-auto border-t border-line bg-card px-3 py-3 lg:order-1 lg:border-r lg:border-t-0">
+            <ol className="min-h-0 overflow-y-auto border-t border-line bg-card px-3 py-3 lg:order-1 lg:border-t-0">
               {current.startLeg && (startStation || hotel) ? (
                 <li className="flex items-center gap-2 px-2 py-2 text-sm text-ink-soft">
                   {startStation ? (
@@ -144,7 +161,7 @@ export function MapOverlay({
                       </p>
                     ) : null}
                     <div
-                      className={`flex items-start gap-3 rounded-lg px-2 py-2 transition-colors ${
+                      className={`flex items-start gap-3 rounded-md px-2 py-2 transition-colors ${
                         active ? "bg-pine-soft" : "hover:bg-paper"
                       }`}
                     >
@@ -174,7 +191,7 @@ export function MapOverlay({
                         <button
                           type="button"
                           onClick={() => onLocate(id)}
-                          className="shrink-0 rounded-md px-2 py-1 text-xs text-pine hover:bg-card"
+                          className="shrink-0 rounded-sm px-2 py-1 text-xs text-pine hover:bg-card"
                         >
                           看详情
                         </button>

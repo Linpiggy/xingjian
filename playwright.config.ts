@@ -34,10 +34,11 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run dev -- --port 3100",
+    // 测试生产构建：与线上一致，也不受开发服务器中途退出影响
+    command: "(npx next build || npx next build) && npx next start -p 3100 -H 127.0.0.1",
     url: "http://127.0.0.1:3100",
     reuseExistingServer: false,
-    timeout: 120_000,
+    timeout: 240_000,
     env: {
       TRAVEL_E2E: "1",
       NEXT_PUBLIC_AMAP_JS_KEY: "",

@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Trip } from "@/lib/schema";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useTrips, type TripRecord } from "@/store/trips";
+import { ButtonLink } from "@/components/ui";
+import { tripPath } from "@/lib/trip-path";
 
 /** 预演、旅途等子页面的共同入口：等待本地数据就绪，并处理行程不存在或尚未生成 */
 export function TripGate({
@@ -23,7 +24,7 @@ export function TripGate({
     return (
       <>
         <main id="main" className="mx-auto max-w-xl px-5 py-24 text-center">
-          <h1 className="font-display text-3xl">
+          <h1 className="font-display text-2xl text-ink sm:text-3xl">
             {record ? "行程还没有生成" : "找不到这份行程"}
           </h1>
           <p className="mt-3 text-ink-soft">
@@ -31,12 +32,9 @@ export function TripGate({
               ? "手册生成完成后，才能预演或开始旅途。"
               : "行程保存在当前浏览器中，可能已被清除或来自其他设备。"}
           </p>
-          <Link
-            href={record ? `/plan/${id}` : "/new"}
-            className="mt-8 inline-flex h-11 items-center rounded-lg bg-pine px-5 text-white"
-          >
+          <ButtonLink href={record ? tripPath(id) : "/new"} className="mt-8">
             {record ? "查看规划进度" : "重新规划"}
-          </Link>
+          </ButtonLink>
         </main>
       </>
     );

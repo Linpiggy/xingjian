@@ -21,7 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { MicButton } from "@/components/ui";
+import { MicButton, IconButton } from "@/components/ui";
 import { cancelAgent, startAgent } from "@/features/agent/agent-client";
 import { AnswerText } from "@/features/ask/answer-text";
 import { useAsk } from "@/features/ask/use-ask";
@@ -102,12 +102,12 @@ export function ReviseDock({ record }: { record: TripRecord }) {
 
   return (
     <div className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-3 sm:px-6 sm:pb-5 lg:left-[calc(88px+var(--panel,0px))] lg:px-5">
-      <div className="pointer-events-auto mx-auto max-w-3xl rounded-2xl border border-line bg-card/97 p-3 shadow-float backdrop-blur sm:p-4">
+      <div className="pointer-events-auto mx-auto max-w-3xl rounded-lg border border-line bg-card/97 p-3 shadow-float backdrop-blur sm:p-4">
         <div className="mb-2 flex items-center justify-between gap-2">
           <div
             role="tablist"
             aria-label="AI 对话模式"
-            className="flex gap-1 rounded-lg bg-paper-deep p-0.5"
+            className="flex gap-1 rounded-md bg-paper-deep p-1"
           >
             {(
               [
@@ -121,9 +121,9 @@ export function ReviseDock({ record }: { record: TripRecord }) {
                 role="tab"
                 aria-selected={mode === value}
                 onClick={() => setMode(value)}
-                className={`flex h-8 items-center gap-1.5 rounded-md px-3 text-xs transition-colors ${
+                className={`flex h-8 items-center gap-1.5 rounded-sm px-3 text-sm transition-colors ${
                   mode === value
-                    ? "bg-card font-medium text-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)]"
+                    ? "bg-card font-medium text-ink shadow-raised"
                     : "text-ink-soft hover:text-ink"
                 }`}
               >
@@ -143,7 +143,7 @@ export function ReviseDock({ record }: { record: TripRecord }) {
                 type="button"
                 onClick={() => setThreadOpen((value) => !value)}
                 aria-expanded={threadOpen}
-                className="flex h-8 items-center gap-1 rounded-md px-2 text-xs text-ink-soft hover:bg-paper-deep"
+                className="flex h-8 items-center gap-1 rounded-sm px-2 text-xs text-ink-soft hover:bg-paper-deep"
               >
                 <ChevronDown
                   size={14}
@@ -152,15 +152,15 @@ export function ReviseDock({ record }: { record: TripRecord }) {
                 />
                 {threadOpen ? "收起" : "展开"}
               </button>
-              <button
-                type="button"
+              <IconButton
+                tone="danger"
                 onClick={clear}
                 disabled={asking}
                 aria-label="清空问答记录"
-                className="grid size-8 place-items-center rounded-md text-ink-faint hover:bg-paper-deep hover:text-danger disabled:opacity-40"
+                className="size-8"
               >
                 <Trash2 size={14} />
-              </button>
+              </IconButton>
             </div>
           ) : null}
         </div>
@@ -202,7 +202,7 @@ export function ReviseDock({ record }: { record: TripRecord }) {
               <button
                 type="button"
                 onClick={() => undo(record.id)}
-                className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-ink-soft hover:bg-paper-deep hover:text-ink"
+                className="flex shrink-0 items-center gap-1 rounded-sm px-2 py-1 text-ink-soft hover:bg-paper-deep hover:text-ink"
               >
                 <Undo2 size={14} aria-hidden />
                 撤销
@@ -225,7 +225,7 @@ export function ReviseDock({ record }: { record: TripRecord }) {
               turn.role === "user" ? (
                 <p
                   key={index}
-                  className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-pine-soft px-3.5 py-2 text-sm text-pine-deep"
+                  className="ml-auto w-fit max-w-[85%] rounded-lg rounded-br-md bg-pine-soft px-3.5 py-2 text-sm text-pine-deep"
                 >
                   {turn.content}
                 </p>
@@ -362,23 +362,24 @@ export function ReviseDock({ record }: { record: TripRecord }) {
             }}
           />
           {mode === "ask" && asking ? (
-            <button
-              type="button"
+            <IconButton
+              tone="solid"
               onClick={stop}
               aria-label="停止回答"
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-pine text-on-pine hover:bg-pine-deep"
+              className="size-11"
             >
               <Square size={14} aria-hidden />
-            </button>
+            </IconButton>
           ) : (
-            <button
+            <IconButton
+              tone="solid"
               type="submit"
               disabled={disabled || text.trim().length < 2}
               aria-label={mode === "revise" ? "发送调整要求" : "发送问题"}
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-pine text-white transition-colors hover:bg-pine-deep disabled:bg-line disabled:text-ink-faint"
+              className="size-11"
             >
               <ArrowUp size={18} aria-hidden />
-            </button>
+            </IconButton>
           )}
         </form>
       </div>

@@ -9,7 +9,7 @@ export default function CreditsPage() {
     <>
       <SiteHeader />
       <main id="main" className="mx-auto max-w-3xl px-5 pb-24 pt-6 sm:px-8 sm:pt-10">
-        <h1 className="font-display text-3xl text-ink sm:text-4xl">图片来源</h1>
+        <h1 className="font-display text-2xl text-ink sm:text-3xl">图片来源</h1>
         <p className="mt-2 text-ink-soft">
           目的地照片来自 Wikimedia Commons，经过缩放。行程中的地点实景图来自高德地图。
           飞镖用的纸质地图由高德行政区数据简化绘制，仅作示意。

@@ -223,7 +223,7 @@ export function TripMap({
   /** 常驻大地图：路线逐段画出，选中的站点显示实景图 */
   cinematic?: boolean;
 }) {
-  const frame = framed ? "rounded-2xl border border-line" : "";
+  const frame = framed ? "rounded-lg border border-line" : "";
   const key = process.env.NEXT_PUBLIC_AMAP_JS_KEY;
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<{ instance: AMapMap; sdk: AMapSdk } | null>(null);
@@ -413,7 +413,7 @@ export function TripMap({
 
 function Legend() {
   return (
-    <div className="pointer-events-none absolute bottom-3 left-3 flex gap-3 rounded-md bg-card/95 px-2.5 py-1.5 text-xs text-ink-soft shadow-lift">
+    <div className="pointer-events-none absolute bottom-3 left-3 flex gap-3 rounded-sm bg-card/95 px-2.5 py-1.5 text-xs text-ink-soft shadow-lift">
       <span className="flex items-center gap-1">
         <i className="size-2.5 rounded-full bg-pine" />
         景点
@@ -455,7 +455,7 @@ function SchematicMap({
   if (!all.length) {
     return (
       <div
-        className={`grid place-items-center ${framed ? "rounded-2xl border border-dashed border-line" : ""} bg-paper-deep/50 text-sm text-ink-faint ${className}`}
+        className={`grid place-items-center ${framed ? "rounded-lg border border-dashed border-line" : ""} bg-paper-deep/50 text-sm text-ink-faint ${className}`}
       >
         地点确定后会显示在这里
       </div>
@@ -478,7 +478,7 @@ function SchematicMap({
   ];
   return (
     <div
-      className={`relative overflow-hidden ${framed ? "rounded-2xl border border-line" : ""} bg-paper-deep/60 paper-grain ${className}`}
+      className={`relative overflow-hidden ${framed ? "rounded-lg border border-line" : ""} bg-paper-deep/60 paper-grain ${className}`}
     >
       <svg
         viewBox="0 0 400 300"
@@ -543,7 +543,7 @@ function SchematicMap({
           );
         })}
       </svg>
-      <span className="absolute bottom-3 right-3 rounded bg-card/90 px-2 py-0.5 text-xs text-ink-faint">
+      <span className="absolute bottom-3 right-3 rounded-sm bg-card/90 px-2 py-0.5 text-xs text-ink-faint">
         路线示意 · 未加载底图
       </span>
     </div>

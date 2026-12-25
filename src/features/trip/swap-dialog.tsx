@@ -58,7 +58,7 @@ export function SwapDialog({
         }
       }}
       aria-labelledby="swap-title"
-      className="m-auto w-[min(560px,calc(100vw-24px))] rounded-2xl border border-line bg-card p-0 text-ink shadow-float backdrop:bg-ink/40"
+      className="m-auto w-[min(560px,calc(100vw-24px))] rounded-lg border border-line bg-card p-0 text-ink shadow-float backdrop:bg-ink/40"
     >
       {stop ? (
         <div className="flex max-h-[min(640px,85dvh)] flex-col">
@@ -75,7 +75,7 @@ export function SwapDialog({
               type="button"
               onClick={onClose}
               aria-label="关闭"
-              className="rounded-md p-1.5 text-ink-soft hover:bg-paper-deep"
+              className="rounded-sm p-1.5 text-ink-soft hover:bg-paper-deep"
             >
               <X size={18} />
             </button>
@@ -87,9 +87,9 @@ export function SwapDialog({
                   <button
                     type="button"
                     onClick={() => onPick(place)}
-                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-paper focus-visible:bg-paper"
+                    className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors hover:bg-paper focus-visible:bg-paper"
                   >
-                    <span className="relative size-14 shrink-0 overflow-hidden rounded-md bg-paper-deep">
+                    <span className="relative size-14 shrink-0 overflow-hidden rounded-sm bg-paper-deep">
                       {place.photos[0] ? (
                         <PlacePhoto
                           src={place.photos[0]}

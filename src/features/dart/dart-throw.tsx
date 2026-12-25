@@ -184,7 +184,7 @@ export function DartThrow({
             <p className="text-sm text-ink-soft">飞镖落在</p>
             <p
               data-testid="picked-city"
-              className="mt-1 font-display text-3xl text-ink sm:text-4xl"
+              className="mt-1 font-display text-2xl text-ink sm:text-3xl"
             >
               {result.title}
             </p>

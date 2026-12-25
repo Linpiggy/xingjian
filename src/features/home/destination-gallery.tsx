@@ -21,7 +21,7 @@ export function DestinationCard({
   return (
     <Link
       href={destinationHref(item.city)}
-      className={`group relative block overflow-hidden rounded-xl bg-paper-deep ${className}`}
+      className={`group relative block overflow-hidden rounded-lg bg-paper-deep ${className}`}
     >
       <Image
         src={item.photo}

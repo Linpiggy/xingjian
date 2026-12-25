@@ -8,6 +8,7 @@ import { useCallback, useRef, useState } from "react";
 import { destinationFor, QUICK_CITIES } from "@/lib/destinations";
 import type { Coordinate } from "@/lib/schema";
 import { HeroMap, type Picked } from "./hero-map";
+import { ButtonLink } from "@/components/ui";
 
 export function MapPicker() {
   const lookup = useRef(0);
@@ -55,7 +56,7 @@ export function MapPicker() {
 
   const destination = destinationFor(picked?.city ?? "");
   return (
-    <div className="relative h-[480px] overflow-hidden rounded-2xl border border-line lg:h-[620px]">
+    <div className="relative h-[480px] overflow-hidden rounded-lg border border-line lg:h-[620px]">
       <HeroMap
         picked={picked}
         onCity={pickCity}
@@ -65,7 +66,7 @@ export function MapPicker() {
         <div
           key={`${picked.via}${picked.location}`}
           aria-live="polite"
-          className="absolute right-4 top-4 w-[220px] animate-rise overflow-hidden rounded-xl bg-card shadow-float sm:w-[260px]"
+          className="absolute right-4 top-4 w-[220px] animate-rise overflow-hidden rounded-lg bg-card shadow-float sm:w-[260px]"
         >
           {destination ? (
             <span className="relative block h-28 sm:h-36">
@@ -86,7 +87,7 @@ export function MapPicker() {
               setPicked(null);
               setPin("idle");
             }}
-            className="absolute right-2 top-2 grid size-8 place-items-center rounded-lg bg-card/90 text-ink-soft hover:text-ink"
+            className="absolute right-2 top-2 grid size-8 place-items-center rounded-md bg-card/90 text-ink-soft hover:text-ink"
           >
             <X size={16} aria-hidden />
           </button>
@@ -111,13 +112,14 @@ export function MapPicker() {
                 {destination ? (
                   <p className="text-sm text-ink-soft">{destination.tagline}</p>
                 ) : null}
-                <Link
+                <ButtonLink
                   href={`/new?city=${encodeURIComponent(picked.city)}`}
-                  className="mt-3 flex h-10 items-center justify-center gap-1.5 rounded-lg bg-pine px-3 text-sm font-medium text-on-pine hover:bg-pine-deep"
+                  size="sm"
+                  className="mt-3 w-full"
                 >
                   规划这里
                   <ArrowRight size={15} aria-hidden />
-                </Link>
+                </ButtonLink>
                 {destination && QUICK_CITIES.includes(destination.city) ? (
                   <Link
                     href={`/explore/${encodeURIComponent(destination.city)}`}

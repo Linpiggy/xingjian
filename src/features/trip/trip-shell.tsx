@@ -14,13 +14,21 @@ import { useTrips } from "@/store/trips";
 import { TripRail, TripTabs } from "./trip-nav";
 import { TRIP_VIEWS, viewIndex } from "./trip-nav-items";
 import { TripStage } from "./trip-stage";
+import { Divider } from "@/components/split";
+import { isDemo } from "@/lib/trip-path";
+import { useLayout } from "@/store/layout";
 
 const RAIL = 88;
-const PANEL = { min: 600, max: 760, share: 0.54 };
+/** 面板默认占比，以及拖动分隔条时两侧各自的最小宽度 */
+const PANEL = { share: 0.54, min: 540, comfortable: [600, 760], map: 340 };
 
-function panelWidth(viewport: number): number {
-  const width = Math.round((viewport - RAIL) * PANEL.share);
-  return Math.max(PANEL.min, Math.min(PANEL.max, width));
+function panelLimits(viewport: number) {
+  const [low, high] = PANEL.comfortable;
+  const usual = Math.round((viewport - RAIL) * PANEL.share);
+  return {
+    max: Math.max(PANEL.min, viewport - RAIL - PANEL.map),
+    initial: Math.max(low, Math.min(high, usual)),
+  };
 }
 
 /** 桌面端视口宽度；窄屏返回 null，此时不加载常驻地图 */
@@ -54,11 +62,13 @@ export function TripShell({ id, children }: { id: string; children: ReactNode })
     }
   }, [id, view.path, wholeTrip]);
 
-  const panel = view.map && exists ? panelWidth(width ?? 1440) : null;
-  const sample =
-    ready && record?.sample && record.trip
-      ? { request: record.request, trip: record.trip }
-      : null;
+  const saved = useLayout((state) => state.widths.trip);
+  const resize = useLayout((state) => state.resize);
+  const limits = panelLimits(width ?? 1440);
+  const chosen = (hydrated ? saved : undefined) ?? limits.initial;
+  const size = Math.max(PANEL.min, Math.min(limits.max, chosen));
+  const panel = view.map && exists ? size : null;
+  const demo = ready && isDemo(id) ? record : null;
 
   return (
     <div
@@ -73,17 +83,27 @@ export function TripShell({ id, children }: { id: string; children: ReactNode })
       {exists && record && width !== null ? (
         <div
           className="no-print fixed inset-y-0 right-0 z-0"
-          style={{ left: RAIL + panelWidth(width) }}
+          style={{ left: RAIL + size }}
         >
           <TripStage record={record} />
         </div>
       ) : null}
-      <div className="relative z-10 bg-paper lg:min-h-dvh lg:w-[var(--panel)] lg:border-r lg:border-line lg:pt-8">
-        {sample ? (
-          <p className="no-print mx-5 mb-4 flex flex-wrap items-center justify-between gap-x-6 rounded-lg bg-pine-soft px-4 py-2 text-sm text-pine-deep sm:mx-8 lg:mx-0 lg:-mt-8 lg:mb-8 lg:rounded-none lg:px-8">
-            {sample.request.city}示例行程，
-            {new Date(sample.trip.generatedAt).toLocaleDateString("zh-CN")}{" "}
-            生成，可以随意改动。天气与营业信息可能已变化。
+      {panel !== null && width !== null ? (
+        <Divider
+          label="调整面板与地图的宽度"
+          value={size}
+          min={PANEL.min}
+          max={limits.max}
+          onResize={(value) => resize("trip", value)}
+          onReset={() => resize("trip", null)}
+          style={{ left: RAIL + size - 8 }}
+          className="fixed inset-y-0 z-20 flex w-4"
+        />
+      ) : null}
+      <div className="relative z-10 bg-paper lg:min-h-dvh lg:w-[var(--panel)] lg:pt-8">
+        {demo ? (
+          <p className="no-print mx-5 mb-4 flex flex-wrap items-center justify-between gap-x-6 rounded-md bg-amber-soft px-4 py-2 text-sm text-amber sm:mx-8 lg:mx-0 lg:-mt-8 lg:mb-8 lg:rounded-none lg:px-8">
+            演示行程，可以随意操作，改动不会保存。
             <Link href="/new" className="font-medium underline underline-offset-4">
               规划我自己的
             </Link>

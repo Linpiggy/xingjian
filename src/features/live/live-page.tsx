@@ -1,7 +1,7 @@
 /**
  * 旅途模式：跟着行程走。到站、离站由用户确认；遇到突发情况时先给出几套方案与预计后果，
  * 选定后由服务端用真实路线重排剩余站点，已走完的部分保持不变。
- * 不在行程日期内时使用演示时钟，方便提前熟悉。
+ * 自己的行程只在行程日期内可用，按北京时间走；演示行程使用可拨动的模拟时钟。
  */
 "use client";
 
@@ -17,9 +17,9 @@ import {
   Undo2,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { PlacePhoto } from "@/components/place-photo";
-import { Button } from "@/components/ui";
+import { Button, ButtonLink, tabClass, tileClass } from "@/components/ui";
 import { requestReschedule } from "@/features/trip/reschedule-client";
 import { TripGate } from "@/features/trip/trip-gate";
 import {
@@ -30,9 +30,10 @@ import {
   type Remedy,
 } from "@/lib/contingency";
 import type { Leg, Stop, Trip } from "@/lib/schema";
-import { toClock, todayInShanghai, toMinutes } from "@/lib/time";
+import { formatDateLabel, toClock, todayInShanghai, toMinutes } from "@/lib/time";
 import { useStage } from "@/store/stage";
 import { useTrips, type Journey, type TripRecord } from "@/store/trips";
+import { isDemo, tripPath } from "@/lib/trip-path";
 
 const INCIDENTS: { key: Incident; icon: LucideIcon }[] = [
   { key: "late", icon: Clock },
@@ -59,7 +60,64 @@ function navigationUrl(stop: Stop, leg: Leg | null): string {
 }
 
 export function LivePage({ id }: { id: string }) {
-  return <TripGate id={id}>{(record) => <Live record={record} />}</TripGate>;
+  return (
+    <TripGate id={id}>
+      {(record) =>
+        isDemo(id) || record.trip.days.some((day) => day.date === todayInShanghai()) ? (
+          <Live record={record} />
+        ) : (
+          <OffDate record={record} />
+        )
+      }
+    </TripGate>
+  );
+}
+
+/** 还没出发或已经结束：告诉用户什么时候能用，并指向此刻有用的页面 */
+function OffDate({ record }: { record: TripRecord & { trip: Trip } }) {
+  const { id, trip, request } = record;
+  const today = todayInShanghai();
+  const first = trip.days[0];
+  const wait = Math.round((Date.parse(first.date) - Date.parse(today)) / 86_400_000);
+  return (
+    <main id="main" className="mx-auto max-w-7xl px-5 pb-24 sm:px-8">
+      <h1 className="font-display text-2xl text-ink sm:text-3xl">
+        {wait > 0 ? `距${request.city}之行还有 ${wait} 天` : "这趟旅行已经结束"}
+      </h1>
+      <p className="mt-2 max-w-xl text-ink-soft">
+        {wait > 0
+          ? "出发当天打开这里，就能跟着行程走：到站提醒、导航，以及遇到变化时重新安排。"
+          : "把照片放进回忆录，写成一篇游记吧。"}
+      </p>
+      <div className="mt-6 flex flex-wrap gap-2">
+        {wait > 0 ? (
+          <>
+            <ButtonLink href={tripPath(id, "/preview")}>出发前先预演一遍</ButtonLink>
+            <ButtonLink href="/demo/hangzhou/live" variant="secondary">
+              在演示里试试旅途模式
+            </ButtonLink>
+          </>
+        ) : (
+          <ButtonLink href={tripPath(id, "/memoir")}>去写回忆录</ButtonLink>
+        )}
+      </div>
+      {wait > 0 ? (
+        <section className="mt-10">
+          <h2 className="font-display text-xl text-ink">
+            第一天，{formatDateLabel(first.date)}
+          </h2>
+          <ol className="mt-3 divide-y divide-line-soft">
+            {first.stops.map((stop, index) => (
+              <li key={`${stop.place.id}-${index}`} className="flex gap-5 py-2.5">
+                <span className="tabular text-sm text-ink-soft">{stop.start}</span>
+                <span className="text-sm text-ink">{stop.place.name}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+    </main>
+  );
 }
 
 interface Change {
@@ -74,16 +132,22 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
   const commitEdit = useTrips((state) => state.commitEdit);
   const undo = useTrips((state) => state.undo);
 
+  const demo = isDemo(id);
   const today = todayInShanghai();
   const todayDay = trip.days.find((day) => day.date === today);
-  const journey: Journey = record.journey ?? {
-    day: todayDay?.day ?? 1,
-    doneCount: 0,
-    phase: "heading",
-    log: [],
-  };
+  const saved = record.journey;
+  // 自己的行程始终停在今天；跨天后进度从头开始，旅途记录保留
+  const journey: Journey =
+    saved && (demo || saved.day === todayDay?.day)
+      ? saved
+      : {
+          day: (demo ? null : todayDay?.day) ?? 1,
+          doneCount: 0,
+          phase: "heading",
+          log: saved?.log ?? [],
+        };
   const day = trip.days.find((item) => item.day === journey.day) ?? trip.days[0];
-  const real = day.date === today;
+  const real = !demo;
   const doneCount = Math.min(journey.doneCount, day.stops.length);
 
   const [realClock, setRealClock] = useState(shanghaiClock);
@@ -231,44 +295,47 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
               <span className="inline-block">{request.city}</span>{" "}
               <span className="inline-block">{day.theme}</span>
             </h1>
-            <div className="mt-3 flex gap-1.5" role="group" aria-label="选择天数">
-              {trip.days.map((item) => (
-                <button
-                  key={item.day}
-                  type="button"
-                  aria-pressed={item.day === day.day}
-                  onClick={() => switchDay(item.day)}
-                  className={`h-9 rounded-lg px-3 text-sm ${
-                    item.day === day.day
-                      ? "bg-pine text-on-pine"
-                      : "text-ink-soft hover:bg-paper-deep"
-                  }`}
-                >
-                  第 {item.day} 天
-                </button>
-              ))}
-            </div>
+            {demo ? (
+              <div className="mt-3 flex gap-1.5" role="group" aria-label="选择天数">
+                {trip.days.map((item) => (
+                  <button
+                    key={item.day}
+                    type="button"
+                    aria-pressed={item.day === day.day}
+                    onClick={() => switchDay(item.day)}
+                    className={tabClass(item.day === day.day)}
+                  >
+                    第 {item.day} 天
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-1 text-sm text-ink-soft">
+                第 {day.day} 天，共 {trip.days.length} 天
+              </p>
+            )}
           </div>
           <div className="shrink-0 sm:text-right">
             <p className="tabular font-display text-4xl text-ink" data-testid="clock">
               {clock}
             </p>
             <p className="text-xs text-ink-soft">
-              {real ? "北京时间" : "演示时钟，今天不在行程日期内"}
+              {real ? "北京时间" : "模拟时钟，可以拨动"}
             </p>
           </div>
         </div>
         {real ? null : (
           <input
             type="range"
-            aria-label="拨动演示时钟"
+            aria-label="拨动模拟时钟"
             aria-valuetext={clock}
             min={360}
             max={1439}
             step={5}
             value={now}
             onChange={(event) => setDemoClock(toClock(Number(event.target.value)))}
-            className="mt-3 w-full accent-pine"
+            className="slider mt-3 w-full"
+            style={{ "--fill": `${((now - 360) / 1079) * 100}%` } as CSSProperties}
           />
         )}
 
@@ -277,7 +344,7 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
             {current ? (
               <section
                 aria-label="当前站点"
-                className="overflow-hidden rounded-2xl border border-line bg-card"
+                className="overflow-hidden rounded-lg border border-line bg-card"
               >
                 {current.place.photos[0] ? (
                   <PlacePhoto
@@ -326,27 +393,27 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
                           <Check size={17} aria-hidden />
                           我到了
                         </Button>
-                        <a
+                        <ButtonLink
                           href={navigationUrl(current, leg)}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex h-11 items-center gap-2 rounded-lg border border-line bg-card px-4 text-sm font-medium text-ink hover:border-ink-faint"
+                          variant="secondary"
                         >
                           <Navigation size={17} aria-hidden />
                           导航
-                        </a>
+                        </ButtonLink>
                       </>
                     )}
                   </div>
                 </div>
               </section>
             ) : (
-              <section className="rounded-2xl border border-line bg-card p-6">
+              <section className="rounded-lg border border-line bg-card p-6">
                 <h2 className="font-display text-2xl text-ink">今天走完了</h2>
                 <p className="mt-2 text-ink-soft">
                   {day.endLeg ? `返回：${day.endLeg.summary}` : "好好休息，明天继续。"}
                 </p>
-                {trip.days.some((item) => item.day === day.day + 1) ? (
+                {demo && trip.days.some((item) => item.day === day.day + 1) ? (
                   <Button className="mt-4" onClick={() => switchDay(day.day + 1)}>
                     开始第 {day.day + 1} 天
                   </Button>
@@ -369,11 +436,7 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
                         setChange(null);
                         setError(null);
                       }}
-                      className={`flex h-12 items-center justify-center gap-2 rounded-lg border text-sm transition-colors ${
-                        incident === key
-                          ? "border-clay bg-clay-soft text-clay"
-                          : "border-line bg-card text-ink hover:border-ink-faint"
-                      }`}
+                      className={`flex h-11 items-center justify-center gap-2 ${tileClass(incident === key)}`}
                     >
                       <Icon size={17} aria-hidden />
                       {INCIDENT_TEXT[key]}
@@ -393,7 +456,7 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
                         type="button"
                         aria-pressed={lateBy === minutes}
                         onClick={() => setLateBy(minutes)}
-                        className={`h-9 rounded-lg px-3 ${lateBy === minutes ? "bg-pine text-on-pine" : "bg-paper-deep text-ink-soft"}`}
+                        className={tabClass(lateBy === minutes)}
                       >
                         {minutes} 分钟
                       </button>
@@ -401,7 +464,7 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
                   </div>
                 ) : null}
                 {incident ? (
-                  <ul className="mt-4 divide-y divide-line-soft rounded-xl border border-line bg-card">
+                  <ul className="mt-4 divide-y divide-line-soft rounded-lg border border-line bg-card">
                     {remedies.map((remedy, index) => (
                       <li
                         key={remedy.id}
@@ -455,7 +518,7 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
             {change ? (
               <section
                 aria-label="改动对比"
-                className="rounded-xl border border-pine/30 bg-pine-soft/50 p-5"
+                className="rounded-lg border border-pine/30 bg-pine-soft/50 p-5"
               >
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="font-medium text-pine-deep">已改好：{change.title}</h2>

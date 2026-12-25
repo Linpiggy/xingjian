@@ -4,7 +4,6 @@
 "use client";
 
 import { Download, Loader2 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { SiteHeader } from "@/components/site-header";
@@ -16,6 +15,7 @@ import { TripTips } from "@/features/trip/trip-tips";
 import type { Citation, Trip, TripRequest } from "@/lib/schema";
 import { decodeShare } from "@/lib/share";
 import { useTrips } from "@/store/trips";
+import { Button, ButtonLink } from "@/components/ui";
 
 type State =
   | { status: "loading" }
@@ -24,7 +24,7 @@ type State =
 
 export function SharedTrip() {
   const router = useRouter();
-  const importTrip = useTrips((store) => store.importSample);
+  const importTrip = useTrips((store) => store.importTrip);
   const [state, setState] = useState<State>({ status: "loading" });
   const [mapDay, setMapDay] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -65,16 +65,15 @@ export function SharedTrip() {
             </p>
           ) : (
             <>
-              <h1 className="font-display text-3xl">打不开这份手册</h1>
+              <h1 className="font-display text-2xl text-ink sm:text-3xl">
+                打不开这份手册
+              </h1>
               <p className="mt-3 text-ink-soft" role="alert">
                 {state.message}
               </p>
-              <Link
-                href="/new"
-                className="mt-8 inline-flex h-11 items-center rounded-lg bg-pine px-5 text-white"
-              >
+              <ButtonLink href="/new" className="mt-8">
                 自己规划一份
-              </Link>
+              </ButtonLink>
             </>
           )}
         </main>
@@ -84,7 +83,7 @@ export function SharedTrip() {
 
   const { trip, request } = state;
   const save = () => {
-    const id = importTrip(request, trip, false);
+    const id = importTrip(request, trip);
     router.push(`/plan/${id}`);
   };
 
@@ -92,19 +91,15 @@ export function SharedTrip() {
     <>
       <SiteHeader />
       <main id="main" className="mx-auto max-w-7xl px-5 pb-24 sm:px-8">
-        <div className="no-print mb-4 flex flex-col gap-3 rounded-lg border border-line bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="no-print mb-4 flex flex-col gap-3 rounded-md border border-line bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-ink-soft">
             这是朋友分享给你的旅行手册（只读）。存到自己的行程后，可以修改、锁定或让 AI
             调整。
           </p>
-          <button
-            type="button"
-            onClick={save}
-            className="flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-pine px-4 text-sm font-medium text-white hover:bg-pine-deep"
-          >
+          <Button onClick={save} size="sm" className="max-sm:w-full">
             <Download size={15} aria-hidden />
             存到我的行程
-          </button>
+          </Button>
         </div>
         <TripCover trip={trip} request={request} />
         <div className="mx-auto mt-10 max-w-[960px]">

@@ -12,6 +12,7 @@ import { defaultRequest } from "@/features/planner/default-request";
 import { tripRequestSchema, type Traveler } from "@/lib/schema";
 import { useTrips } from "@/store/trips";
 import { PhotoWall } from "./photo-wall";
+import { Select } from "@/components/select";
 
 const DartThrow = dynamic(
   () => import("@/features/dart/dart-throw").then((module) => module.DartThrow),
@@ -25,6 +26,8 @@ const COMPANIONS: { value: Traveler; label: string; travelers: number }[] = [
   { value: "family", label: "带孩子", travelers: 3 },
   { value: "elderly", label: "带长辈", travelers: 3 },
 ];
+
+const DAYS = [1, 2, 3, 4, 5, 6, 7].map((value) => ({ value, label: `${value} 天` }));
 
 export function Hero() {
   const router = useRouter();
@@ -65,7 +68,7 @@ export function Hero() {
 
   const field =
     "h-7 w-full bg-transparent text-base text-ink outline-none placeholder:text-ink-faint";
-  const cell = "rounded-xl px-4 py-2 text-xs text-ink-soft focus-within:bg-paper-deep";
+  const cell = "rounded-md px-4 py-2 text-xs text-ink-soft focus-within:bg-paper-deep";
   const detail = new URLSearchParams({
     city,
     days: String(days),
@@ -86,7 +89,7 @@ export function Hero() {
             onSubmit={submit}
             noValidate
             aria-label="快速规划"
-            className="mt-7 grid grid-cols-2 gap-1 rounded-2xl border border-line bg-card p-2 text-left shadow-float sm:grid-cols-[1.4fr_0.8fr_1fr_auto]"
+            className="mt-7 grid grid-cols-2 gap-1 rounded-lg border border-line bg-card p-2 text-left shadow-float sm:grid-cols-[1.4fr_0.8fr_1fr_auto]"
           >
             <label className={`${cell} col-span-2 sm:col-span-1`}>
               去哪座城市
@@ -102,37 +105,30 @@ export function Hero() {
                 className={field}
               />
             </label>
-            <label className={cell}>
-              玩几天
-              <select
+            <div className={cell}>
+              <label htmlFor="hero-days">玩几天</label>
+              <Select
+                bare
+                id="hero-days"
                 value={days}
-                onChange={(event) => setDays(Number(event.target.value))}
-                className={`${field} -ml-1`}
-              >
-                {[1, 2, 3, 4, 5, 6, 7].map((value) => (
-                  <option key={value} value={value}>
-                    {value} 天
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={cell}>
-              和谁去
-              <select
+                options={DAYS}
+                onChange={setDays}
+              />
+            </div>
+            <div className={cell}>
+              <label htmlFor="hero-with">和谁去</label>
+              <Select
+                bare
+                id="hero-with"
                 value={companion}
-                onChange={(event) => setCompanion(event.target.value as Traveler)}
-                className={`${field} -ml-1`}
-              >
-                {COMPANIONS.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={COMPANIONS}
+                onChange={setCompanion}
+              />
+            </div>
             <Button
               type="submit"
-              className="col-span-2 h-14 rounded-xl px-7 text-base sm:col-span-1 sm:h-full"
+              size="lg"
+              className="col-span-2 sm:col-span-1 sm:h-full"
             >
               直接生成
               <ArrowRight size={18} aria-hidden />

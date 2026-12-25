@@ -2,8 +2,12 @@
 
 /*
  * 行间设计系统：近白底色、墨色文字、一种绿色强调；色彩主要来自地图与照片。
- * 字号共 9 级、字重共 3 档（400 正文、500 控件与强调、600 标题），组件不写零散数值。
- * 颜色、字体、阴影只在这里定义，组件里通过 Tailwind 语义类使用。
+ * 字号 9 级：xs 注释，sm 控件与次要正文，base 正文，lg/xl/2xl 小节标题，3xl 页面标题，4xl/5xl 首屏与大数字。
+ * 字重 3 档：400 正文，500 控件与强调，600 标题。
+ * 圆角 3 级：sm 列表项与小图标按钮，md 按钮与输入框，lg 卡片与弹层；另有 full 用于标签和圆点。
+ * 阴影 3 级：raised 贴着底面的选中块，lift 浮在照片或地图上的控件，float 弹层与对话框。
+ * 控件高度 3 档：36 / 44 / 52。选中态一律浅绿底深绿字，实心绿只用于主要操作。
+ * Tailwind 默认的圆角、阴影与超大字号已清空，写了档位以外的类不会生效。
  */
 @theme {
   --color-paper: #fafaf8;
@@ -30,11 +34,12 @@
     "Noto Sans SC Variable", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-serif: "Noto Serif SC Variable", "Songti SC", "STSong", serif;
 
+  --text-*: initial;
   --text-xs: 0.75rem;
   --text-xs--line-height: 1.6;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.65;
-  --text-base: 1rem;
+  --text-base: 0.9375rem;
   --text-base--line-height: 1.7;
   --text-lg: 1.125rem;
   --text-lg--line-height: 1.55;
@@ -49,6 +54,13 @@
   --text-5xl: 2.625rem;
   --text-5xl--line-height: 1.2;
 
+  --radius-*: initial;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  --shadow-*: initial;
+  --shadow-raised: 0 1px 2px rgb(29 37 33 / 0.1);
   --shadow-lift: 0 1px 2px rgb(29 37 33 / 0.04), 0 6px 20px -8px rgb(29 37 33 / 0.12);
   --shadow-float: 0 1px 3px rgb(29 37 33 / 0.05), 0 16px 40px -16px rgb(29 37 33 / 0.18);
 
@@ -89,13 +101,16 @@
   }
   body {
     min-height: 100dvh;
-    font-size: 15px;
-    line-height: 1.7;
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
   }
   h1,
   h2,
   h3 {
     text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
   }
   ::selection {
     background: var(--color-pine-soft);
@@ -103,6 +118,15 @@
   :focus-visible {
     outline: 2px solid var(--color-pine);
     outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="option"],
+  summary {
+    cursor: pointer;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line) transparent;
   }
   input,
   textarea,
@@ -121,6 +145,66 @@
   /* 游记等叙事性文字使用宋体，与界面文字区分 */
   .font-story {
     font-family: var(--font-serif);
+  }
+  /* 滑块、勾选框与数字框去掉系统外观，与其他控件一致 */
+  .slider {
+    --fill: 50%;
+    appearance: none;
+    height: 20px;
+    background: linear-gradient(
+        to right,
+        var(--color-pine) var(--fill),
+        var(--color-line) var(--fill)
+      )
+      center / 100% 4px no-repeat;
+    border-radius: 2px;
+    cursor: pointer;
+  }
+  .slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border: 1px solid var(--color-line);
+    border-radius: 50%;
+    background: var(--color-card);
+    box-shadow: var(--shadow-lift);
+  }
+  .slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--color-line);
+    border-radius: 50%;
+    background: var(--color-card);
+    box-shadow: var(--shadow-lift);
+  }
+  .check {
+    appearance: none;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--color-ink-faint);
+    border-radius: 5px;
+    background: var(--color-card);
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  .check:checked {
+    border-color: var(--color-pine);
+    background: var(--color-pine)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E")
+      center / 14px no-repeat;
+  }
+  input[type="number"] {
+    appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button {
+    display: none;
+  }
+  /* 拖动分栏时锁定光标，并避免选中文字 */
+  .resizing,
+  .resizing * {
+    cursor: col-resize !important;
+    user-select: none;
   }
   .tabular {
     font-variant-numeric: tabular-nums;

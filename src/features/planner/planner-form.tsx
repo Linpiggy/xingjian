@@ -7,10 +7,11 @@ import {
   Button,
   Chip,
   Field,
-  inputClass,
   MicButton,
   Segmented,
   Stepper,
+  inputClass,
+  textareaClass,
 } from "@/components/ui";
 import { DatePicker } from "@/components/date-picker";
 import { defaultRequest } from "./default-request";
@@ -111,7 +112,7 @@ export function PlannerForm({
       <Field label="想去哪里" htmlFor="field-city">
         <input
           id="field-city"
-          className={`${inputClass} h-13 text-lg font-medium`}
+          className={inputClass}
           placeholder="输入城市，例如 杭州"
           value={form.city}
           onChange={(event) => set("city", event.target.value)}
@@ -130,9 +131,9 @@ export function PlannerForm({
               key={city}
               type="button"
               onClick={() => set("city", city)}
-              className={`rounded-md px-2 py-0.5 text-sm transition-colors ${
+              className={`rounded-sm px-2 py-0.5 text-sm transition-colors ${
                 form.city === city
-                  ? "bg-pine text-on-pine"
+                  ? "bg-pine-soft font-medium text-pine-deep"
                   : "text-ink-soft hover:bg-paper-deep hover:text-ink"
               }`}
             >
@@ -194,7 +195,7 @@ export function PlannerForm({
           <TimeSelect
             id="field-arrivalTime"
             value={form.arrivalTime}
-            placeholder={form.origin ? "不限，AI 挑车次" : "不限，全天可玩"}
+            placeholder="不限"
             onChange={(value) => set("arrivalTime", value)}
           />
         </Field>
@@ -206,7 +207,7 @@ export function PlannerForm({
           <TimeSelect
             id="field-departureTime"
             value={form.departureTime}
-            placeholder={form.origin ? "不限，AI 挑车次" : "不限，玩到晚上"}
+            placeholder="不限"
             onChange={(value) => set("departureTime", value)}
           />
         </Field>
@@ -290,7 +291,7 @@ export function PlannerForm({
               id="field-notes"
               rows={3}
               maxLength={500}
-              className={`${inputClass} h-auto resize-none py-2.5 pr-12 leading-relaxed`}
+              className={`${textareaClass} pr-12`}
               placeholder="例如：第一天下午才到；想拍日落；希望晚上有夜景可看"
               value={form.notes}
               onFocus={() => setNotesBase(form.notes)}
@@ -332,7 +333,7 @@ export function PlannerForm({
           <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-soft">
             <input
               type="checkbox"
-              className="size-4 accent-pine"
+              className="check"
               checked={form.accessibility}
               onChange={(event) => set("accessibility", event.target.checked)}
             />

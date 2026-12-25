@@ -234,7 +234,7 @@ export function HeroMap({
                   <button
                     type="button"
                     onClick={() => onCity(city)}
-                    className="h-9 rounded-lg bg-card/95 px-3 text-sm text-ink hover:bg-card"
+                    className="h-9 rounded-md bg-card px-3.5 text-sm text-ink shadow-lift hover:bg-paper-deep"
                   >
                     {city}
                   </button>
@@ -258,7 +258,7 @@ export function HeroMap({
         <div
           role="group"
           aria-label="地图缩放"
-          className="absolute left-4 top-4 divide-y divide-line-soft overflow-hidden rounded-xl bg-card shadow-lift"
+          className="absolute left-4 top-4 divide-y divide-line-soft overflow-hidden rounded-lg bg-card shadow-lift"
         >
           <button
             type="button"

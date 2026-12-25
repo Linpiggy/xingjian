@@ -140,7 +140,7 @@ function ToolButton({
         event.stopPropagation();
         onClick();
       }}
-      className={`grid size-8 place-items-center rounded-md transition-colors disabled:opacity-30 ${
+      className={`grid size-8 place-items-center rounded-sm transition-colors disabled:opacity-30 ${
         pressed
           ? "bg-pine-soft text-pine-deep"
           : "text-ink-soft hover:bg-paper-deep hover:text-ink"
@@ -214,7 +214,7 @@ function StopToolbar({
         type="button"
         disabled={busy || locked}
         onClick={() => onSwap(day, index)}
-        className="flex h-8 items-center gap-1 rounded-md px-2 text-xs text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink disabled:opacity-30"
+        className="flex h-8 items-center gap-1 rounded-sm px-2 text-xs text-ink-soft transition-colors hover:bg-paper-deep hover:text-ink disabled:opacity-30"
       >
         <Repeat size={14} aria-hidden />
         <span className="sr-only sm:not-sr-only">换一个</span>
@@ -274,7 +274,7 @@ function StopCard({
       </div>
       <article
         onClick={() => onFocus(id)}
-        className={`my-2 cursor-pointer overflow-hidden rounded-2xl border bg-card transition-all duration-200 ${
+        className={`my-2 cursor-pointer overflow-hidden rounded-lg border bg-card transition-all duration-200 ${
           active ? "border-pine shadow-float" : "border-line hover:border-ink-faint"
         }`}
       >
@@ -295,7 +295,7 @@ function StopCard({
           <div className="p-4 sm:p-5">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
               <span
-                className={`rounded px-1.5 py-0.5 font-medium ${
+                className={`rounded-sm px-1.5 py-0.5 font-medium ${
                   meal ? "bg-clay-soft text-clay" : "bg-pine-soft text-pine-deep"
                 }`}
               >
@@ -351,12 +351,12 @@ function StopCard({
                     return (
                       <li
                         key={dish}
-                        className="flex items-center gap-1 rounded-md bg-clay-soft/70 px-2 py-0.5 text-sm text-ink"
+                        className="flex items-center gap-1 rounded-sm bg-clay-soft/70 px-2 py-0.5 text-sm text-ink"
                         title={signature ? "高德收录的该店招牌菜" : "AI 根据当地口味推荐"}
                       >
                         {dish}
                         {signature ? (
-                          <span className="rounded bg-clay px-1 text-xs leading-4 text-white">
+                          <span className="rounded-sm bg-clay px-1 text-xs leading-4 text-white">
                             招牌
                           </span>
                         ) : null}
@@ -390,7 +390,7 @@ function StopCard({
             ) : null}
 
             {stop.warnings.length ? (
-              <ul className="mt-3 space-y-1 rounded-md bg-amber-soft/70 px-3 py-2">
+              <ul className="mt-3 space-y-1 rounded-sm bg-amber-soft/70 px-3 py-2">
                 {stop.warnings.map((warning) => (
                   <li key={warning} className="flex gap-1.5 text-xs text-amber">
                     <AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />
@@ -416,7 +416,7 @@ function StopCard({
                   className="flex max-w-60 items-center gap-1 truncate text-pine hover:underline"
                 >
                   <span
-                    className={`rounded px-1 text-xs leading-4 ${
+                    className={`rounded-sm px-1 text-xs leading-4 ${
                       stop.ticketSource.official
                         ? "bg-pine text-white"
                         : "bg-paper-deep text-ink-soft"
@@ -533,7 +533,7 @@ export function DayChapter({
           <button
             type="button"
             onClick={() => (speaking ? stop() : speak(dayNarration(day)))}
-            className="no-print flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm text-ink-soft hover:bg-paper-deep hover:text-ink"
+            className="no-print flex shrink-0 items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-sm text-ink-soft hover:bg-paper-deep hover:text-ink"
             aria-label={speaking ? "停止朗读" : `朗读第 ${day.day} 天行程`}
           >
             {speaking ? (
@@ -550,7 +550,7 @@ export function DayChapter({
         <div className={`no-print relative mt-6 ${inlineMapClass}`}>
           <LazyMount
             placeholder={
-              <div className="h-[260px] rounded-2xl bg-paper-deep sm:h-[340px]" />
+              <div className="h-[260px] rounded-lg bg-paper-deep sm:h-[340px]" />
             }
           >
             <TripMap
@@ -565,7 +565,7 @@ export function DayChapter({
           <button
             type="button"
             onClick={() => onExpandMap(day.day)}
-            className="absolute right-3 top-3 flex items-center gap-1.5 rounded-lg bg-card/95 px-3 py-1.5 text-sm text-ink shadow-lift transition-colors hover:bg-card"
+            className="absolute right-3 top-3 flex items-center gap-1.5 rounded-md bg-card/95 px-3 py-1.5 text-sm text-ink shadow-lift transition-colors hover:bg-card"
           >
             <Maximize2 size={14} aria-hidden />
             全屏查看
@@ -574,7 +574,7 @@ export function DayChapter({
       ) : null}
 
       {day.warnings.length ? (
-        <ul className="mt-4 space-y-1 rounded-lg border border-amber/25 bg-amber-soft/60 px-4 py-3">
+        <ul className="mt-4 space-y-1 rounded-md border border-amber/25 bg-amber-soft/60 px-4 py-3">
           {day.warnings.map((warning) => (
             <li key={warning} className="flex gap-2 text-sm text-amber">
               <AlertTriangle size={15} className="mt-1 shrink-0" aria-hidden />

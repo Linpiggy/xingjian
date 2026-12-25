@@ -125,7 +125,7 @@ export function DatePicker({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => (open ? close() : openPicker())}
-        className={`flex h-11 w-full items-center gap-2.5 rounded-lg border bg-card px-3.5 text-left transition-colors ${
+        className={`flex h-11 w-full items-center gap-2.5 rounded-md border bg-card px-3.5 text-left transition-colors ${
           open
             ? "border-pine ring-2 ring-pine-soft"
             : "border-line hover:border-ink-faint"
@@ -146,7 +146,7 @@ export function DatePicker({
         <div
           role="dialog"
           aria-label="选择出发日期"
-          className="animate-rise absolute left-0 top-[calc(100%+6px)] z-40 w-[312px] rounded-xl border border-line bg-card p-3 shadow-float"
+          className="animate-rise absolute left-0 top-[calc(100%+6px)] z-40 w-[312px] rounded-lg border border-line bg-card p-3 shadow-float"
         >
           <div className="mb-2 flex items-center justify-between">
             <button
@@ -154,7 +154,7 @@ export function DatePicker({
               aria-label="上个月"
               disabled={prevDisabled}
               onClick={() => shiftMonth(-1)}
-              className="grid size-8 place-items-center rounded-md text-ink-soft hover:bg-paper-deep disabled:opacity-30"
+              className="grid size-8 place-items-center rounded-sm text-ink-soft hover:bg-paper-deep disabled:opacity-30"
             >
               <ChevronLeft size={17} />
             </button>
@@ -166,7 +166,7 @@ export function DatePicker({
               aria-label="下个月"
               disabled={nextDisabled}
               onClick={() => shiftMonth(1)}
-              className="grid size-8 place-items-center rounded-md text-ink-soft hover:bg-paper-deep disabled:opacity-30"
+              className="grid size-8 place-items-center rounded-sm text-ink-soft hover:bg-paper-deep disabled:opacity-30"
             >
               <ChevronRight size={17} />
             </button>

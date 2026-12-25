@@ -1,19 +1,13 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
-import { settleAt } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { openTrip } from "./helpers";
+import { addDays, todayInShanghai } from "@/lib/time";
 
 const PHOTO = {
   name: "photo.jpg",
   mimeType: "image/jpeg",
   buffer: readFileSync("public/images/destinations/hangzhou.jpg"),
 };
-
-async function openSample(page: Page): Promise<string> {
-  await settleAt(page, "/", "#samples");
-  await page.getByRole("button", { name: /两天，灵隐听钟/ }).click();
-  await expect(page.locator("#overview")).toBeVisible();
-  return page.url();
-}
 
 test.describe("账本、回忆录与目的地", () => {
   test("账本：手动记账、小票识别、结算与删除", async ({ page }) => {
@@ -24,13 +18,13 @@ test.describe("账本、回忆录与目的地", () => {
             isReceipt: true,
             merchant: "测试面馆",
             amount: 80,
-            date: "2026-11-22",
+            date: addDays(todayInShanghai(), 1),
             category: "meals",
           },
         },
       }),
     );
-    await openSample(page);
+    await openTrip(page);
     await page.getByRole("link", { name: "账本" }).click();
     await page.getByLabel("金额（整单，元）").fill("120");
     await page.getByLabel("花在哪").fill("门票");
@@ -39,8 +33,9 @@ test.describe("账本、回忆录与目的地", () => {
 
     await page.getByLabel("上传小票").setInputFiles(PHOTO);
     await expect(page.getByLabel("花在哪")).toHaveValue("测试面馆");
-    await expect(page.getByLabel("哪一天")).toHaveValue("2");
-    await page.getByLabel("谁付的").selectOption("1");
+    await expect(page.getByLabel("哪一天")).toHaveText("第 2 天");
+    await page.getByLabel("谁付的").click();
+    await page.getByRole("option", { name: "旅伴 2" }).click();
     await page.getByRole("button", { name: "记一笔" }).click();
     await expect(page.getByTestId("spent")).toHaveText("¥100");
     await expect(page.getByLabel("结算", { exact: true })).toContainText("¥20");
@@ -70,11 +65,13 @@ test.describe("账本、回忆录与目的地", () => {
         },
       });
     });
-    await openSample(page);
+    await openTrip(page);
     await page.getByRole("link", { name: "回忆" }).click();
     await page.getByLabel("添加旅行照片").setInputFiles(PHOTO);
     await expect(page.getByLabel("照片 1 的图说")).toHaveValue("湖心小岛");
-    await expect(page.getByLabel("照片 1 的拍摄地点")).toHaveValue("1-1");
+    await expect(page.getByRole("button", { name: /照片 1 的拍摄地点/ })).toHaveText(
+      "第 1 天 灵隐寺",
+    );
     await page.getByRole("button", { name: "写成游记" }).click();
     await expect(page.getByRole("heading", { name: "两天杭州" })).toBeVisible();
     expect(written!.days[0].photos).toHaveLength(1);
@@ -101,7 +98,7 @@ test.describe("账本、回忆录与目的地", () => {
   });
 
   test("新页面在窄屏不横向溢出", async ({ page }) => {
-    const url = await openSample(page);
+    const url = await openTrip(page);
     for (const path of [
       url,
       `${url}/ledger`,

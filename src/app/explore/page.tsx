@@ -5,6 +5,8 @@ import { SiteHeader } from "@/components/site-header";
 import { DestinationCard } from "@/features/home/destination-gallery";
 import { DESTINATIONS } from "@/lib/destinations";
 import { discoverCities, guideCities } from "@/server/rag/retriever";
+import { inputClass } from "@/components/styles";
+import { Button } from "@/components/ui";
 
 export const metadata: Metadata = { title: "目的地 · 行间" };
 
@@ -25,7 +27,7 @@ export default async function ExplorePage({
     <>
       <SiteHeader />
       <main id="main" className="mx-auto max-w-7xl px-5 pb-24 pt-4 sm:px-8">
-        <h1 className="font-display text-3xl text-ink sm:text-4xl">还没想好去哪？</h1>
+        <h1 className="font-display text-2xl text-ink sm:text-3xl">还没想好去哪？</h1>
         <p className="mt-2 text-ink-soft">
           说说想要什么体验，从城市笔记里帮你找。实在选不出来，就
           <Link href="/" className="text-pine underline underline-offset-4">
@@ -41,15 +43,12 @@ export default async function ExplorePage({
             maxLength={60}
             aria-label="想要什么体验"
             placeholder="例如：想看园林，吃点清淡的"
-            className="h-12 min-w-0 flex-1 rounded-lg border border-line bg-card px-4 text-ink placeholder:text-ink-faint focus:border-pine focus:outline-none"
+            className={`${inputClass} min-w-0 flex-1`}
           />
-          <button
-            type="submit"
-            className="inline-flex h-12 shrink-0 items-center gap-2 rounded-lg bg-pine px-5 font-medium text-white hover:bg-pine-deep"
-          >
+          <Button type="submit">
             <Search size={17} aria-hidden />
             找城市
-          </button>
+          </Button>
         </form>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {IDEAS.map((idea) => (

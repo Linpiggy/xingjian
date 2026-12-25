@@ -1,13 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { RescheduleInput } from "@/lib/schema";
-import { settleAt } from "./helpers";
-
-async function openSample(page: Page): Promise<string> {
-  await settleAt(page, "/", "#samples");
-  await page.getByRole("button", { name: /两天，灵隐听钟/ }).click();
-  await expect(page.locator("#overview")).toBeVisible();
-  return page.url();
-}
+import { openTrip } from "./helpers";
 
 /** 模拟服务端重排：直接采用提交的站点 */
 async function mockReschedule(page: Page, seen: RescheduleInput[]) {
@@ -34,7 +27,7 @@ test.describe("预演、旅途与观测台", () => {
   test("预演：发现风险、一键加固并可撤销", async ({ page }) => {
     const seen: RescheduleInput[] = [];
     await mockReschedule(page, seen);
-    await openSample(page);
+    await openTrip(page);
     await page.getByRole("link", { name: "预演" }).click();
     const rate = page.getByTestId("success-rate");
     await expect(rate).toBeVisible();
@@ -51,7 +44,7 @@ test.describe("预演、旅途与观测台", () => {
   test("旅途：到站、离站、突发重排与撤销，刷新后进度仍在", async ({ page }) => {
     const seen: RescheduleInput[] = [];
     await mockReschedule(page, seen);
-    await openSample(page);
+    await openTrip(page);
     await page.getByRole("link", { name: "旅途" }).click();
     const current = page.getByLabel("当前站点");
     await page.getByRole("button", { name: "我到了" }).click();
@@ -80,7 +73,7 @@ test.describe("预演、旅途与观测台", () => {
   });
 
   test("预演与旅途页在窄屏不横向溢出", async ({ page }) => {
-    const url = await openSample(page);
+    const url = await openTrip(page);
     for (const path of [`${url}/preview`, `${url}/live`, "/lab"]) {
       await page.goto(path);
       await page.waitForLoadState("networkidle");

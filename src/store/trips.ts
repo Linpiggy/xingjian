@@ -17,6 +17,7 @@ import {
   type TripRequest,
 } from "@/lib/schema";
 import type { Expense, Memoir } from "@/lib/companion";
+import { isDemo } from "@/lib/trip-path";
 
 export type TraceItem =
   | { kind: "status"; text: string }
@@ -72,8 +73,6 @@ export interface TripRecord {
   run: RunState;
   error: string | null;
   versions: { trip: Trip; label: string; at: string }[];
-  /** 首页导入的示例手册 */
-  sample?: boolean;
   /** 行前问答记录 */
   chat?: ChatTurn[];
   /** 最近几次运行的调用链 */
@@ -101,8 +100,10 @@ interface TripStore {
   setJourney: (id: string, journey: Journey) => void;
   setExpenses: (id: string, expenses: Expense[]) => void;
   setMemoir: (id: string, memoir: Memoir) => void;
-  /** 导入现成行程（示例手册或别人分享的链接） */
-  importSample: (request: TripRequest, trip: Trip, sample?: boolean) => string;
+  /** 导入别人分享的行程 */
+  importTrip: (request: TripRequest, trip: Trip) => string;
+  /** 载入演示行程：只放在内存里，不占用名额，也不出现在“我的行程” */
+  loadDemo: (id: string, request: TripRequest, trip: Trip, expenses: Expense[]) => void;
 }
 
 const MAX_RECORDS = 12;
@@ -111,6 +112,21 @@ const MAX_RUNS = 2;
 
 function newId(): string {
   return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+}
+
+function blank(id: string, request: TripRequest): TripRecord {
+  return {
+    id,
+    createdAt: new Date().toISOString(),
+    request,
+    trip: null,
+    liveDays: [],
+    livePlaces: [],
+    trace: [],
+    run: "idle",
+    error: null,
+    versions: [],
+  };
 }
 
 function pushVersion(record: TripRecord): TripRecord["versions"] {
@@ -129,9 +145,12 @@ function pushVersion(record: TripRecord): TripRecord["versions"] {
 function insert(state: TripStore, record: TripRecord): Partial<TripStore> {
   const order = [record.id, ...state.order].slice(0, MAX_RECORDS);
   const records: Record<string, TripRecord> = {};
-  for (const key of order) {
-    records[key] = key === record.id ? record : state.records[key];
+  for (const [key, item] of Object.entries(state.records)) {
+    if (isDemo(key) || order.includes(key)) {
+      records[key] = item;
+    }
   }
+  records[record.id] = record;
   return { order, records };
 }
 
@@ -166,41 +185,18 @@ export const useTrips = create<TripStore>()(
       order: [],
       create: (request) => {
         const id = newId();
-        set((state) =>
-          insert(state, {
-            id,
-            createdAt: new Date().toISOString(),
-            request,
-            trip: null,
-            liveDays: [],
-            livePlaces: [],
-            trace: [],
-            run: "idle",
-            error: null,
-            versions: [],
-          }),
-        );
+        set((state) => insert(state, blank(id, request)));
         return id;
       },
-      importSample: (request, trip, sample = true) => {
+      importTrip: (request, trip) => {
         const id = newId();
-        set((state) =>
-          insert(state, {
-            id,
-            createdAt: new Date().toISOString(),
-            request,
-            trip,
-            liveDays: [],
-            livePlaces: [],
-            trace: [],
-            run: "idle",
-            error: null,
-            versions: [],
-            sample,
-          }),
-        );
+        set((state) => insert(state, { ...blank(id, request), trip }));
         return id;
       },
+      loadDemo: (id, request, trip, expenses) =>
+        set((state) => ({
+          records: { ...state.records, [id]: { ...blank(id, request), trip, expenses } },
+        })),
       commitEdit: (id, trip) =>
         set((state) =>
           update(state, id, (record) => ({ trip, versions: pushVersion(record) })),
@@ -369,9 +365,9 @@ export const useTrips = create<TripStore>()(
     {
       name: "xingjian-trips",
       // 每次给 tripSchema / tripRequestSchema 增加字段都要提升版本号，
-      // 旧数据才会经过 migrate 用 Schema 默认值补齐（v2：住宿、锁定等；v3：招牌菜、车次、门票来源等；v4：中转车次分段）
-      version: 4,
-      migrate: (persisted) => {
+      // 旧数据才会经过 migrate 用 Schema 默认值补齐（v2：住宿、锁定等；v3：招牌菜、车次、门票来源等；v4：中转车次分段；v5：演示行程不再保存）
+      version: 5,
+      migrate: (persisted, from) => {
         const state = persisted as {
           order: string[];
           records: Record<string, TripRecord>;
@@ -379,12 +375,21 @@ export const useTrips = create<TripStore>()(
         const records: Record<string, TripRecord> = {};
         for (const [key, record] of Object.entries(state.records ?? {})) {
           const request = tripRequestSchema.safeParse(record.request);
-          if (!request.success) {
+          // 早期版本把示例也存进了行程列表：没改动过的移除，改动过的保留为普通行程
+          const { sample, ...rest } = record as TripRecord & { sample?: boolean };
+          const untouched =
+            sample &&
+            !record.versions?.length &&
+            !record.expenses?.length &&
+            !record.chat?.length &&
+            !record.journey &&
+            !record.memoir;
+          if (!request.success || (from < 5 && untouched)) {
             continue;
           }
           const trip = record.trip ? tripSchema.safeParse(record.trip) : null;
           records[key] = {
-            ...record,
+            ...rest,
             request: request.data,
             trip: trip?.success ? trip.data : null,
             versions: (record.versions ?? []).flatMap((version) => {
@@ -400,22 +405,24 @@ export const useTrips = create<TripStore>()(
       partialize: (state) => ({
         order: state.order,
         records: Object.fromEntries(
-          Object.entries(state.records).map(([key, record]) => [
-            key,
-            {
-              ...record,
-              liveDays: [],
-              livePlaces: [],
-              run:
-                record.run === "planning" || record.run === "revising"
-                  ? "error"
-                  : record.run,
-              error:
-                record.run === "planning" || record.run === "revising"
-                  ? "上次规划被中断，可重新生成"
-                  : record.error,
-            },
-          ]),
+          Object.entries(state.records)
+            .filter(([key]) => !isDemo(key))
+            .map(([key, record]) => [
+              key,
+              {
+                ...record,
+                liveDays: [],
+                livePlaces: [],
+                run:
+                  record.run === "planning" || record.run === "revising"
+                    ? "error"
+                    : record.run,
+                error:
+                  record.run === "planning" || record.run === "revising"
+                    ? "上次规划被中断，可重新生成"
+                    : record.error,
+              },
+            ]),
         ),
       }),
     },

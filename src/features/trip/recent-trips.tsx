@@ -7,6 +7,8 @@ import { destinationFor } from "@/lib/destinations";
 import { formatDateLabel } from "@/lib/time";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useTrips } from "@/store/trips";
+import { ButtonLink } from "@/components/ui";
+import { tripPath } from "@/lib/trip-path";
 
 export function RecentTrips({ full = false }: { full?: boolean }) {
   const hydrated = useHydrated();
@@ -19,14 +21,11 @@ export function RecentTrips({ full = false }: { full?: boolean }) {
   const items = order.map((id) => records[id]).filter(Boolean);
   if (!items.length) {
     return full ? (
-      <div className="rounded-2xl border border-dashed border-line px-6 py-16 text-center">
+      <div className="rounded-lg border border-dashed border-line px-6 py-16 text-center">
         <p className="text-ink-soft">还没有行程。</p>
-        <Link
-          href="/new"
-          className="mt-4 inline-flex h-11 items-center rounded-lg bg-pine px-5 text-white"
-        >
+        <ButtonLink href="/new" className="mt-4">
           规划第一次旅行
-        </Link>
+        </ButtonLink>
       </div>
     ) : null;
   }
@@ -39,9 +38,9 @@ export function RecentTrips({ full = false }: { full?: boolean }) {
           return (
             <li
               key={record.id}
-              className="group relative overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-ink-faint"
+              className="group relative overflow-hidden rounded-lg border border-line bg-card transition-colors hover:border-ink-faint"
             >
-              <Link href={`/plan/${record.id}`} className="block">
+              <Link href={tripPath(record.id)} className="block">
                 <span className="relative block h-36 overflow-hidden bg-pine-deep paper-grain">
                   {photo ? (
                     <Image
@@ -72,7 +71,7 @@ export function RecentTrips({ full = false }: { full?: boolean }) {
                   type="button"
                   onClick={() => remove(record.id)}
                   aria-label={`删除 ${record.trip?.title ?? record.request.city}`}
-                  className="absolute right-3 top-3 rounded-md bg-card p-2 text-ink-soft opacity-0 transition-opacity hover:bg-paper-deep hover:text-danger focus:opacity-100 group-hover:opacity-100"
+                  className="absolute right-3 top-3 rounded-sm bg-card p-2 text-ink-soft opacity-0 transition-opacity hover:bg-paper-deep hover:text-danger focus:opacity-100 group-hover:opacity-100"
                 >
                   <Trash2 size={15} />
                 </button>

@@ -64,7 +64,7 @@ const PINS = [
 
 function MapBase({ children }: { children?: React.ReactNode }) {
   return (
-    <div className="relative size-full overflow-hidden rounded-2xl bg-paper-deep/60">
+    <div className="relative size-full overflow-hidden rounded-lg bg-paper-deep/60">
       <svg
         className="absolute inset-0 size-full"
         viewBox="0 0 100 100"
@@ -114,7 +114,7 @@ function Pins({ withTime = false }: { withTime?: boolean }) {
           >
             {index + 1}
           </span>
-          <span className="absolute left-1/2 top-8 -translate-x-1/2 whitespace-nowrap rounded bg-card/95 px-1.5 py-0.5 text-xs text-ink shadow-lift">
+          <span className="absolute left-1/2 top-8 -translate-x-1/2 whitespace-nowrap rounded-sm bg-card/95 px-1.5 py-0.5 text-xs text-ink shadow-lift">
             {withTime ? (
               <b className="mr-1 font-medium tabular text-pine">{pin.time}</b>
             ) : null}
@@ -158,7 +158,7 @@ function Stage({
               duration: 0.6,
               ease: [0.22, 1, 0.36, 1],
             }}
-            className="rounded-xl border border-line bg-card p-3 shadow-lift sm:p-4"
+            className="rounded-lg border border-line bg-card p-3 shadow-lift sm:p-4"
           >
             <div className="flex items-center justify-between gap-3">
               <span className="font-medium text-ink">{title}</span>
@@ -205,7 +205,7 @@ function Stage({
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 + index * 0.12, duration: 0.6 }}
-            className={`rounded-2xl border bg-card p-3 text-center shadow-lift sm:p-5 ${day.note ? "border-sky" : "border-line"}`}
+            className={`rounded-lg border bg-card p-3 text-center shadow-lift sm:p-5 ${day.note ? "border-sky" : "border-line"}`}
           >
             <p className="text-sm text-ink-faint">{day.label}</p>
             <day.icon
@@ -215,7 +215,7 @@ function Stage({
             <p className="font-medium text-ink">{day.text}</p>
             <p className="tabular text-sm text-ink-soft">{day.temp}</p>
             {day.note ? (
-              <p className="mt-2 rounded-md bg-sky-soft px-1.5 py-1 text-xs leading-snug text-sky sm:mt-3 sm:text-xs">
+              <p className="mt-2 rounded-sm bg-sky-soft px-1.5 py-1 text-xs leading-snug text-sky sm:mt-3 sm:text-xs">
                 {day.note}
               </p>
             ) : null}
@@ -264,7 +264,7 @@ function Stage({
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 + index * 0.15, duration: 0.5 }}
-          className="flex items-start gap-3 rounded-xl border border-line bg-card px-3 py-2 text-sm shadow-lift sm:px-4 sm:py-3 sm:text-base"
+          className="flex items-start gap-3 rounded-lg border border-line bg-card px-3 py-2 text-sm shadow-lift sm:px-4 sm:py-3 sm:text-base"
         >
           {item.ok ? (
             <Check size={18} className="mt-0.5 shrink-0 text-pine" aria-hidden />
@@ -323,7 +323,7 @@ export function AgentStory() {
       aria-labelledby="how-title"
       className="mx-auto max-w-7xl px-5 pt-20 sm:px-8 lg:pt-28"
     >
-      <h2 id="how-title" className="font-display text-3xl text-ink sm:text-4xl">
+      <h2 id="how-title" className="font-display text-2xl text-ink sm:text-3xl">
         生成一本手册，它要做五件事
       </h2>
       <div
@@ -364,7 +364,7 @@ export function AgentStory() {
             );
           })}
         </ol>
-        <div className="relative order-1 aspect-[5/6] self-start overflow-hidden rounded-2xl border border-line bg-card sm:aspect-[5/4] lg:order-2">
+        <div className="relative order-1 aspect-[5/6] self-start overflow-hidden rounded-lg border border-line bg-card sm:aspect-[5/4] lg:order-2">
           <AnimatePresence mode="wait">
             <motion.div
               key={step}

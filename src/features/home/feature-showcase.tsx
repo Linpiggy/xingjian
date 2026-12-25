@@ -11,7 +11,6 @@ import {
   CloudRain,
   Clock3,
   DoorClosed,
-  Loader2,
   Plus,
   ShieldCheck,
   Undo2,
@@ -22,13 +21,13 @@ import { useInView } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui";
-import { useOpenSample } from "@/features/trip/use-open-sample";
+import { Button, ButtonLink, tileClass } from "@/components/ui";
 import { DESTINATIONS, destinationFor } from "@/lib/destinations";
 import { percent } from "@/lib/format";
 import type { ShowcaseData } from "@/server/showcase";
 import { FanCanvas } from "./fan-canvas";
 import { Reveal } from "./reveal";
+import { demoId, tripPath } from "@/lib/trip-path";
 
 const INCIDENT_ICON = {
   late: Clock3,
@@ -37,22 +36,16 @@ const INCIDENT_ICON = {
   tired: Armchair,
 };
 
+const DEMO = demoId("hangzhou");
+const ENTRY =
+  "inline-flex h-11 items-center gap-1.5 text-sm font-medium text-ink underline decoration-line decoration-2 underline-offset-8 transition-colors hover:decoration-pine";
+
 export function FeatureShowcase({ data }: { data: ShowcaseData }) {
-  const { open, loading, error } = useOpenSample();
-  const enter = (view: string, label: string, className = "") => (
-    <button
-      type="button"
-      onClick={() => void open("hangzhou", view)}
-      disabled={loading !== null}
-      className={`inline-flex h-11 items-center gap-1.5 text-sm font-medium text-ink underline decoration-line decoration-2 underline-offset-8 transition-colors hover:decoration-pine disabled:opacity-60 ${className}`}
-    >
+  const enter = (view: string, label: string) => (
+    <Link href={tripPath(DEMO, view)} className={ENTRY}>
       {label}
-      {loading === `hangzhou${view}` ? (
-        <Loader2 size={16} className="animate-spin" aria-hidden />
-      ) : (
-        <ArrowUpRight size={16} aria-hidden />
-      )}
-    </button>
+      <ArrowUpRight size={16} aria-hidden />
+    </Link>
   );
 
   return (
@@ -62,18 +55,13 @@ export function FeatureShowcase({ data }: { data: ShowcaseData }) {
       className="mx-auto max-w-7xl scroll-mt-4 px-5 pt-20 sm:px-8 lg:pt-28"
     >
       <Reveal>
-        <h2 id="features-title" className="font-display text-3xl text-ink sm:text-4xl">
+        <h2 id="features-title" className="font-display text-2xl text-ink sm:text-3xl">
           从出发前，到写完游记
         </h2>
         <p className="mt-2 max-w-2xl text-ink-soft">
-          每一块都能直接操作，用的是一份真实生成的杭州两日行程。
+          每一块都能直接操作，数据来自演示里的杭州两日行程。
         </p>
       </Reveal>
-      {error ? (
-        <p role="alert" className="mt-4 text-sm text-danger">
-          {error}
-        </p>
-      ) : null}
 
       <div className="mt-8 grid gap-4 lg:grid-cols-12">
         <Reveal className="lg:col-span-12">
@@ -89,10 +77,7 @@ export function FeatureShowcase({ data }: { data: ShowcaseData }) {
           <LedgerPanel link={enter("/ledger", "打开账本")} />
         </Reveal>
         <Reveal className="lg:col-span-7" delay={0.08}>
-          <MemoirPanel
-            onOpen={() => void open("hangzhou", "/memoir")}
-            busy={loading === "hangzhou/memoir"}
-          />
+          <MemoirPanel />
         </Reveal>
         <Reveal className="lg:col-span-12">
           <RunPanel run={data.run} />
@@ -112,7 +97,7 @@ function PreviewPanel({
   const [fortified, setFortified] = useState(false);
   const fan = fortified && data.after ? data.after : data.before;
   return (
-    <article className="grid overflow-hidden rounded-2xl border border-line bg-card lg:grid-cols-[360px_minmax(0,1fr)]">
+    <article className="grid overflow-hidden rounded-lg border border-line bg-card lg:grid-cols-[360px_minmax(0,1fr)]">
       <div className="flex flex-col p-6 sm:p-9">
         <h3 className="font-display text-2xl">出发前，先走上 1000 遍</h3>
         <p className="mt-3 text-sm leading-relaxed text-ink-soft">
@@ -120,7 +105,7 @@ function PreviewPanel({
         </p>
         <div className="mt-8" aria-live="polite">
           <p
-            className={`tabular font-display text-7xl leading-none transition-colors duration-700 ${fan.success >= 0.9 ? "text-pine" : "text-clay"}`}
+            className={`tabular font-display text-5xl leading-none transition-colors duration-700 ${fan.success >= 0.9 ? "text-pine" : "text-clay"}`}
           >
             {percent(fan.success)}
           </p>
@@ -184,7 +169,7 @@ function LivePanel({
     return null;
   }
   return (
-    <article className="flex h-full flex-col rounded-2xl border border-line bg-card p-6 sm:p-9">
+    <article className="flex h-full flex-col rounded-lg border border-line bg-card p-6 sm:p-9">
       <h3 className="font-display text-2xl text-ink">计划赶不上变化时</h3>
       <p className="mt-2 text-sm text-ink-soft">
         说一声发生了什么，剩下的半天马上重新排好。
@@ -199,11 +184,7 @@ function LivePanel({
               type="button"
               aria-pressed={selected}
               onClick={() => setActive(item.key)}
-              className={`flex h-12 items-center justify-center gap-2 rounded-lg border text-sm transition-colors ${
-                selected
-                  ? "border-pine bg-pine text-on-pine"
-                  : "border-line text-ink hover:border-ink-faint"
-              }`}
+              className={`flex h-11 items-center justify-center gap-2 ${tileClass(selected)}`}
             >
               <Icon size={17} aria-hidden />
               {item.label}
@@ -261,7 +242,7 @@ function ExplorePanel({ queries }: { queries: ShowcaseData["explore"] }) {
   const current = queries[active];
   const photo = destinationFor(current.cities[0]?.city ?? "")?.photo;
   return (
-    <article className="relative flex h-full min-h-[420px] flex-col overflow-hidden rounded-2xl bg-pine-deep p-6 text-white sm:p-9">
+    <article className="relative flex h-full min-h-[420px] flex-col overflow-hidden rounded-lg bg-pine-deep p-6 text-white sm:p-9">
       {photo ? (
         <>
           <Image
@@ -283,7 +264,7 @@ function ExplorePanel({ queries }: { queries: ShowcaseData["explore"] }) {
             type="button"
             aria-pressed={index === active}
             onClick={() => setActive(index)}
-            className={`h-10 rounded-lg px-3.5 text-sm transition-colors ${
+            className={`h-9 rounded-md px-3.5 text-sm transition-colors ${
               index === active
                 ? "bg-white text-ink"
                 : "border border-white/45 bg-black/20 hover:bg-white/20"
@@ -317,7 +298,7 @@ function ExplorePanel({ queries }: { queries: ShowcaseData["explore"] }) {
 
 function LedgerPanel({ link }: { link: ReactNode }) {
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-2xl bg-clay-soft p-6 sm:p-9">
+    <article className="flex h-full flex-col overflow-hidden rounded-lg bg-clay-soft p-6 sm:p-9">
       <h3 className="font-display text-2xl text-ink">小票拍一下，账就记好了</h3>
       <p className="mt-2 text-sm text-ink-soft">
         认出店名、日期和实付金额，再算好同行人之间谁该给谁。
@@ -366,9 +347,9 @@ function LedgerPanel({ link }: { link: ReactNode }) {
   );
 }
 
-function MemoirPanel({ onOpen, busy }: { onOpen: () => void; busy: boolean }) {
+function MemoirPanel() {
   return (
-    <article className="relative flex h-full min-h-[420px] flex-col justify-end overflow-hidden rounded-2xl bg-ink p-6 text-white sm:p-9">
+    <article className="relative flex h-full min-h-[420px] flex-col justify-end overflow-hidden rounded-lg bg-ink p-6 text-white sm:p-9">
       <Image
         src={DESTINATIONS[0].photo}
         alt=""
@@ -386,15 +367,13 @@ function MemoirPanel({ onOpen, busy }: { onOpen: () => void; busy: boolean }) {
           <p className="max-w-sm text-sm text-white">
             放进照片，AI 认出拍在哪一站，连同走过的路写成游记。
           </p>
-          <button
-            type="button"
-            onClick={onOpen}
-            disabled={busy}
-            className="inline-flex h-11 items-center gap-2 rounded-lg bg-white px-4 text-sm font-medium text-ink transition-colors hover:bg-paper disabled:opacity-70 sm:ml-auto"
+          <ButtonLink
+            href={tripPath(DEMO, "/memoir")}
+            variant="light"
+            className="sm:ml-auto"
           >
-            {busy ? <Loader2 size={16} className="animate-spin" aria-hidden /> : null}
-            写我的回忆录
-          </button>
+            看回忆录演示
+          </ButtonLink>
         </div>
       </div>
     </article>
@@ -406,17 +385,14 @@ function RunPanel({ run }: { run: ShowcaseData["run"] }) {
   const visible = useInView(ref, { once: true, amount: 0.3 });
   const spans = [...run.spans].sort((a, b) => a.startMs - b.startMs);
   return (
-    <article className="grid gap-x-12 gap-y-8 rounded-2xl border border-line bg-card p-6 sm:p-9 lg:grid-cols-[320px_minmax(0,1fr)]">
+    <article className="grid gap-x-12 gap-y-8 rounded-lg border border-line bg-card p-6 sm:p-9 lg:grid-cols-[320px_minmax(0,1fr)]">
       <div className="flex flex-col">
         <h3 className="font-display text-2xl">它怎么想的，全部摊开</h3>
         <p className="mt-3 text-sm leading-relaxed text-ink-soft">
           {run.label}，一次真实规划：推理 {run.rounds} 轮，调用工具 {run.toolCalls}{" "}
           次，用时 {Math.round(run.totalMs / 1000)} 秒。
         </p>
-        <Link
-          href="/lab"
-          className="mt-auto inline-flex h-11 items-center gap-1.5 self-start pt-6 text-sm font-medium underline decoration-line decoration-2 underline-offset-8 hover:decoration-pine lg:pt-0"
-        >
+        <Link href="/demo/hangzhou/lab" className={`${ENTRY} mt-auto self-start`}>
           打开观测台
           <ArrowUpRight size={16} aria-hidden />
         </Link>

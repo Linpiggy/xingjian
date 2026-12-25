@@ -1,14 +1,6 @@
-import type { Metadata } from "next";
-import { SiteHeader } from "@/components/site-header";
-import { LabPage } from "@/features/lab/lab-page";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Agent 观测台 · 行间" };
-
+/** 观测台的公开入口：打开演示行程中录制好的一次运行 */
 export default function Page() {
-  return (
-    <>
-      <SiteHeader />
-      <LabPage tripId={null} />
-    </>
-  );
+  redirect("/demo/hangzhou/lab");
 }

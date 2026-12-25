@@ -6,6 +6,7 @@ import {
   Images,
   WalletCards,
 } from "lucide-react";
+import { tripPath } from "@/lib/trip-path";
 
 /** map 表示桌面端右侧是否保留常驻地图；保留时各页面板宽度一致 */
 export const TRIP_VIEWS = [
@@ -20,6 +21,6 @@ export const TRIP_VIEWS = [
 export function viewIndex(pathname: string, id: string): number {
   return Math.max(
     0,
-    TRIP_VIEWS.findIndex((view) => pathname === `/plan/${id}${view.path}`),
+    TRIP_VIEWS.findIndex((view) => pathname === tripPath(id, view.path)),
   );
 }

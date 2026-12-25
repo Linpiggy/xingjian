@@ -68,7 +68,7 @@ export function TripTips({
             <li
               key={citation.id}
               id={`cite-${citation.id}`}
-              className="scroll-mt-24 rounded-lg border border-line-soft bg-card px-4 py-3 target:border-pine"
+              className="scroll-mt-24 rounded-md border border-line-soft bg-card px-4 py-3 target:border-pine"
             >
               <p className="text-sm font-medium text-ink">
                 {citation.title}

@@ -29,7 +29,7 @@ function Clock({ time, offset }: { time: string; offset: number }) {
 function LegRow({ leg }: { leg: TrainLeg }) {
   return (
     <li className="grid gap-2 py-2.5 sm:grid-cols-[96px_1fr_auto] sm:items-center">
-      <span className="w-fit rounded-md bg-ink px-2 py-0.5 font-display text-sm text-paper">
+      <span className="w-fit rounded-sm bg-ink px-2 py-0.5 font-display text-sm text-paper">
         {leg.trip}
       </span>
       <div className="flex items-center gap-3 text-sm">
@@ -50,7 +50,7 @@ function LegRow({ leg }: { leg: TrainLeg }) {
         {leg.seats.slice(0, 3).map((seat) => (
           <li
             key={seat.name}
-            className="rounded-md bg-paper-deep px-2 py-0.5 text-xs tabular text-ink-soft"
+            className="rounded-sm bg-paper-deep px-2 py-0.5 text-xs tabular text-ink-soft"
           >
             {seat.name} {money(seat.price)}
             {seat.maxPrice && seat.maxPrice > seat.price ? `–${seat.maxPrice}` : ""}
@@ -65,7 +65,7 @@ function TransferRow({ previous, next }: { previous: TrainLeg; next: TrainLeg })
   const wait = transferWait(previous, next);
   const changeStation = previous.to !== next.from;
   return (
-    <li className="flex items-center gap-2 rounded-md bg-amber-soft/60 px-3 py-1.5 text-xs text-amber">
+    <li className="flex items-center gap-2 rounded-sm bg-amber-soft/60 px-3 py-1.5 text-xs text-amber">
       <ArrowRightLeft size={13} aria-hidden />
       {changeStation
         ? `${previous.to} 出站，前往 ${next.from} 换乘`
@@ -97,7 +97,7 @@ function JourneyRow({ label, train }: { label: string; train: Train }) {
           <span>{formatDateLabel(train.date)} 出发</span>
           <span>· 全程 {duration(train.minutes)}</span>
           <span
-            className={`rounded px-1.5 py-0.5 ${legs.length > 1 ? "bg-amber-soft text-amber" : "bg-pine-soft text-pine-deep"}`}
+            className={`rounded-sm px-1.5 py-0.5 ${legs.length > 1 ? "bg-amber-soft text-amber" : "bg-pine-soft text-pine-deep"}`}
           >
             {legs.length > 1 ? `中转 ${legs.length - 1} 次` : "直达"}
           </span>
@@ -123,7 +123,7 @@ function JourneyRow({ label, train }: { label: string; train: Train }) {
 export function IntercityCard({ intercity }: { intercity: Intercity }) {
   if (!intercity.outbound && !intercity.inbound) {
     return intercity.note ? (
-      <div className="mt-8 rounded-xl border border-line bg-card p-4 text-sm text-ink-soft sm:p-5">
+      <div className="mt-8 rounded-lg border border-line bg-card p-4 text-sm text-ink-soft sm:p-5">
         <p className="flex items-center gap-1.5 font-medium text-ink">
           <TrainFront size={16} className="text-sky" aria-hidden />
           往返交通（{intercity.origin}出发）
@@ -134,7 +134,7 @@ export function IntercityCard({ intercity }: { intercity: Intercity }) {
   }
   return (
     <section
-      className="mt-8 rounded-xl border border-line bg-card px-4 pt-4 sm:px-5"
+      className="mt-8 rounded-lg border border-line bg-card px-4 pt-4 sm:px-5"
       aria-label="往返车次"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

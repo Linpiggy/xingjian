@@ -34,11 +34,11 @@ export default async function NewTripPage({
     <>
       <SiteHeader />
       <main id="main" className="mx-auto max-w-4xl px-5 pb-24 pt-6 sm:px-8 sm:pt-10">
-        <h1 className="font-display text-3xl text-ink sm:text-4xl">规划一次旅行</h1>
+        <h1 className="font-display text-2xl text-ink sm:text-3xl">规划一次旅行</h1>
         <p className="mb-8 mt-2 text-ink-soft">
           只填目的地也可以直接生成，填得越具体，手册越贴合你。
         </p>
-        <div className="rounded-2xl border border-line bg-card p-5 sm:p-8">
+        <div className="rounded-lg border border-line bg-card p-5 sm:p-8">
           <PlannerForm key={JSON.stringify(initial)} initial={initial} />
         </div>
       </main>

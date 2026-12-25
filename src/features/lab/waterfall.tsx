@@ -21,7 +21,7 @@ export function Waterfall({ spans, totalMs }: { spans: AgentSpan[]; totalMs: num
     (a, b) => a.startMs - b.startMs || a.durationMs - b.durationMs,
   );
   return (
-    <ol className="overflow-hidden rounded-xl border border-line bg-card">
+    <ol className="overflow-hidden rounded-lg border border-line bg-card">
       {ordered.map((span) => {
         const open = openId === span.id;
         const color = !span.ok ? "bg-clay" : span.kind === "llm" ? "bg-ink" : "bg-pine";
@@ -75,7 +75,7 @@ export function Waterfall({ spans, totalMs }: { spans: AgentSpan[]; totalMs: num
                         {block.title}
                         {block.text.length >= 500 ? "（仅保留开头）" : ""}
                       </p>
-                      <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-card p-3 text-xs leading-relaxed text-ink">
+                      <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-md bg-card p-3 text-xs leading-relaxed text-ink">
                         {pretty(block.text)}
                       </pre>
                     </div>
