@@ -5,7 +5,8 @@ import { ArrowRight, Loader2, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
-import { destinationFor, QUICK_CITIES } from "@/lib/destinations";
+import { destinationHref } from "@/features/explore/destination-card";
+import { destinationFor } from "@/lib/destinations";
 import type { Coordinate } from "@/lib/schema";
 import { HeroMap, type Picked } from "./hero-map";
 import { ButtonLink } from "@/components/ui";
@@ -120,9 +121,9 @@ export function MapPicker() {
                   规划这里
                   <ArrowRight size={15} aria-hidden />
                 </ButtonLink>
-                {destination && QUICK_CITIES.includes(destination.city) ? (
+                {destination ? (
                   <Link
-                    href={`/explore/${encodeURIComponent(destination.city)}`}
+                    href={destinationHref(destination.city)}
                     className="mt-2 block text-center text-sm text-pine underline-offset-4 hover:underline"
                   >
                     先看看怎么玩

@@ -8,6 +8,7 @@ import {
 } from "@/lib/companion";
 import { writeMemoir } from "@/server/agent/memoir";
 import { describePhoto, readReceipt } from "@/server/llm/vision";
+import { DESTINATIONS } from "@/lib/destinations";
 import { discoverCities, guideCities } from "@/server/rag/retriever";
 
 const expense = (patch: Partial<Expense>): Expense => ({
@@ -154,6 +155,6 @@ describe("按体验反查城市", () => {
     expect(discoverCities("看园林")[0].city).toBe("苏州");
     expect(discoverCities("大熊猫")[0].city).toBe("成都");
     expect(discoverCities("zzzz")).toEqual([]);
-    expect(guideCities()).toHaveLength(11);
+    expect(guideCities()).toHaveLength(DESTINATIONS.length);
   });
 });

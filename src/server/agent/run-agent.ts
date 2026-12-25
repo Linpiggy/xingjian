@@ -282,6 +282,7 @@ export async function runAgent(
 
   // 步数用完但每天都已排好：用默认标题汇总，不让已完成的工作作废
   if (!session.finalTrip && !session.remainingDays().length) {
+    session.textReturned = true;
     await tools.finalize_trip.run(
       tools.finalize_trip.schema.parse({ title: "", subtitle: "", overview: "" }),
       session,

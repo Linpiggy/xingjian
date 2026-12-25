@@ -52,8 +52,10 @@ export interface DayDraft {
 
 export class AgentSession {
   readonly places = new Map<string, Place>();
-  /** 总览与最终安排不符时只退回一次 */
-  overviewReturned = false;
+  /** 总览、贴士与最终安排不符时只退回一次 */
+  textReturned = false;
+  /** 交付前由算法调整过的天 */
+  readonly repairs: string[] = [];
   readonly knowledge = new Map<string, RetrievedChunk>();
   readonly days = new Map<number, Day>();
   weather: Weather[] | null = null;
@@ -123,6 +125,7 @@ export class AgentSession {
           content: citation.excerpt,
           score: 0,
           source: citation.source,
+          url: citation.url ?? null,
         });
       }
     }
@@ -165,6 +168,16 @@ export class AgentSession {
     return Array.from({ length: this.request.days }, (_, i) =>
       addDays(this.request.startDate, i),
     );
+  }
+
+  /** 目前排好的安排，供模型核对文字 */
+  schedule(): string[] {
+    return [...this.days.values()]
+      .sort((a, b) => a.day - b.day)
+      .map(
+        ({ day, stops }) =>
+          `第 ${day} 天：${stops.map((stop) => `${stop.start}-${stop.end} ${stop.place.name}`).join(" → ")}`,
+      );
   }
 
   remainingDays(): number[] {

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, Plus } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Plus } from "lucide-react";
 import { useState } from "react";
 import { INTERESTS } from "@/lib/schema";
 import { ButtonLink } from "@/components/ui";
@@ -10,6 +10,8 @@ interface Guide {
   title: string;
   tags: string[];
   content: string;
+  /** 开放、票务与预约规则的出处 */
+  source: { text: string; url: string } | null;
 }
 
 /** 城市笔记：勾选感兴趣的内容，把对应的兴趣标签带进规划表单 */
@@ -20,7 +22,7 @@ export function GuidePicker({
 }: {
   city: string;
   guides: Guide[];
-  general: Omit<Guide, "tags">[];
+  general: Pick<Guide, "id" | "title" | "content">[];
 }) {
   const [picked, setPicked] = useState<string[]>([]);
   const interests = [
@@ -77,9 +79,20 @@ export function GuidePicker({
                   </button>
                 ) : null}
               </div>
-              <p className="max-w-[68ch] text-base leading-loose text-ink">
-                {guide.content}
-              </p>
+              <div className="max-w-[68ch]">
+                <p className="text-base leading-loose text-ink">{guide.content}</p>
+                {guide.source ? (
+                  <a
+                    href={guide.source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex items-center gap-1 text-sm text-pine underline-offset-4 hover:underline"
+                  >
+                    {guide.source.text}
+                    <ArrowUpRight size={14} aria-hidden />
+                  </a>
+                ) : null}
+              </div>
             </article>
           );
         })}

@@ -194,7 +194,12 @@ export async function runAsk(
           results?: { id: string; title: string }[];
         };
         for (const item of data.results ?? []) {
-          sources.set(item.id, { id: item.id, title: item.title });
+          const url = session.knowledge.get(item.id)?.url;
+          sources.set(item.id, {
+            id: item.id,
+            title: item.title,
+            ...(url ? { url } : {}),
+          });
         }
       }
     });

@@ -1,12 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { QUICK_CITIES, type Destination } from "@/lib/destinations";
+import type { Destination } from "@/lib/destinations";
 
-/** 有城市笔记的先看玩法，其余直接带着城市去规划 */
+/** 先看玩法笔记，再决定去不去 */
 export function destinationHref(city: string): string {
-  return QUICK_CITIES.includes(city)
-    ? `/explore/${encodeURIComponent(city)}`
-    : `/new?city=${encodeURIComponent(city)}`;
+  return `/explore/${encodeURIComponent(city)}`;
 }
 
 export function DestinationCard({

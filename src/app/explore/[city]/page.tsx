@@ -4,8 +4,7 @@ import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { GuidePicker } from "@/features/explore/guide-picker";
 import { destinationFor, galleryOf } from "@/lib/destinations";
-import { KNOWLEDGE_SOURCE } from "@/server/rag/corpus";
-import { guideCities, guidesOf } from "@/server/rag/retriever";
+import { guideCities, guidesOf, sourceOf } from "@/server/rag/retriever";
 
 type Props = { params: Promise<{ city: string }> };
 
@@ -97,11 +96,14 @@ export default async function CityPage({ params }: Props) {
         ) : null}
         <GuidePicker
           city={city}
-          guides={guides.map(({ id, title, tags, content }) => ({
-            id,
-            title,
-            tags,
-            content,
+          guides={guides.map((guide) => ({
+            id: guide.id,
+            title: guide.title,
+            tags: guide.tags,
+            content: guide.content,
+            source: guide.reference
+              ? { text: sourceOf(guide), url: guide.reference.url }
+              : null,
           }))}
           general={guidesOf(null).map(({ id, title, content }) => ({
             id,
@@ -110,7 +112,7 @@ export default async function CityPage({ params }: Props) {
           }))}
         />
         <p className="mt-10 text-xs text-ink-soft">
-          内容由{KNOWLEDGE_SOURCE}，票价、开放和预约政策可能变化，出行前请以官方公告为准。
+          票价、开放和预约政策可能变化，出行前请再看一眼官方公告。
         </p>
       </main>
     </>

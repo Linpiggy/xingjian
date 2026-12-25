@@ -83,6 +83,9 @@ export type Place = z.infer<typeof placeSchema>;
 export const stopKindSchema = z.enum(["sight", "meal", "rest"]);
 export type StopKind = z.infer<typeof stopKindSchema>;
 
+/** 分享链接里的数据不可信，外链只接受网页地址 */
+const webUrlSchema = z.string().regex(/^https?:\/\//);
+
 export const stopSchema = z.object({
   kind: stopKindSchema,
   mealType: z.enum(["breakfast", "lunch", "dinner", "snack"]).nullable(),
@@ -105,7 +108,7 @@ export const stopSchema = z.object({
   /** 门票价格的联网核对来源；null 表示 AI 估算 */
   ticketSource: z
     .object({
-      url: z.string(),
+      url: webUrlSchema,
       title: z.string(),
       official: z.boolean(),
       checkedAt: z.string(),
@@ -165,6 +168,8 @@ export const citationSchema = z.object({
   id: z.string(),
   title: z.string(),
   source: z.string(),
+  /** 出处链接；常识类条目与旧数据没有 */
+  url: webUrlSchema.nullish(),
   excerpt: z.string(),
 });
 export type Citation = z.infer<typeof citationSchema>;
@@ -381,7 +386,7 @@ export type AskInput = z.infer<typeof askInputSchema>;
 export interface AskSource {
   id: string;
   title: string;
-  /** 联网来源才有链接 */
+  /** 联网来源，以及有官方出处的知识库条目 */
   url?: string;
   official?: boolean;
 }

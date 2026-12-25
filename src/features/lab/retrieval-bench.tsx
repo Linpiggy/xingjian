@@ -10,13 +10,15 @@ interface Hit {
   city: string | null;
   content: string;
   score: number;
+  source: string;
+  url: string | null;
   terms: { term: string; score: number }[];
 }
 
 /** 直接对知识库发问，看每个词为排序贡献了多少分 */
 export function RetrievalBench() {
   const [city, setCity] = useState("杭州");
-  const [query, setQuery] = useState("灵隐寺要买几张票");
+  const [query, setQuery] = useState("灵隐寺要门票吗");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{
@@ -108,6 +110,16 @@ export function RetrievalBench() {
                   />
                 </div>
                 <p className="mt-2 text-sm text-ink-soft">{hit.content}</p>
+                {hit.url ? (
+                  <a
+                    href={hit.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-1 inline-block text-xs text-pine underline-offset-4 hover:underline"
+                  >
+                    {hit.source}
+                  </a>
+                ) : null}
                 <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-soft">
                   {hit.terms.slice(0, 8).map((item) => (
                     <span key={item.term}>

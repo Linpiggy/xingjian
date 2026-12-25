@@ -5,13 +5,15 @@ import { SiteHeader } from "@/components/site-header";
 import { DestinationCard } from "@/features/explore/destination-card";
 import { MapPicker } from "@/features/explore/map-picker";
 import { DESTINATIONS } from "@/lib/destinations";
-import { discoverCities, guideCities } from "@/server/rag/retriever";
+import { discoverCities } from "@/server/rag/retriever";
 import { inputClass } from "@/components/styles";
 import { Button } from "@/components/ui";
 
 export const metadata: Metadata = { title: "目的地 · 行间" };
 
-const IDEAS = ["看园林", "博物馆", "夜景", "带孩子看熊猫", "海边散步", "吃早茶"];
+const IDEAS = ["看园林", "看石窟", "看冰雪", "带孩子看熊猫", "海边散步", "吃早茶"];
+/** 两栏宽的卡片，让 29 张图在四列和两列布局里都正好排满 */
+const WIDE = new Set([0, 5, 10]);
 
 /** 目的地索引：可以按“想要什么体验”反查城市，结果来自知识库检索，不经过模型 */
 export default async function ExplorePage({
@@ -22,7 +24,6 @@ export default async function ExplorePage({
   const { q } = await searchParams;
   const query = (Array.isArray(q) ? q[0] : (q ?? "")).trim().slice(0, 60);
   const matches = query ? discoverCities(query) : [];
-  const guided = new Set(guideCities());
 
   return (
     <>
@@ -115,34 +116,22 @@ export default async function ExplorePage({
         )}
 
         <section className="mt-14">
-          <h2 className="font-display text-2xl text-ink">有玩法笔记的城市</h2>
+          <h2 className="font-display text-2xl text-ink">
+            {DESTINATIONS.length} 座城市，都有玩法笔记
+          </h2>
           <ul className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {DESTINATIONS.filter((item) => guided.has(item.city)).map((item, index) => (
-              <li key={item.city} className={index === 0 ? "col-span-2" : ""}>
-                <DestinationCard
-                  item={item}
-                  className="h-36 sm:h-52 lg:h-56"
-                  sizes={index === 0 ? "(min-width: 1024px) 50vw, 100vw" : undefined}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className="mt-14">
-          <h2 className="font-display text-2xl text-ink">还可以去</h2>
-          <p className="mt-1 text-ink-soft">
-            这些地方暂时没有笔记，规划时直接查询高德实时数据。
-          </p>
-          <ul className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
-            {DESTINATIONS.filter((item) => !guided.has(item.city)).map((item) => (
-              <li key={item.city}>
-                <DestinationCard
-                  item={item}
-                  className="h-36 sm:h-52 lg:h-56"
-                  sizes="(min-width: 640px) 33vw, 50vw"
-                />
-              </li>
-            ))}
+            {DESTINATIONS.map((item, index) => {
+              const wide = WIDE.has(index);
+              return (
+                <li key={item.city} className={wide ? "col-span-2" : ""}>
+                  <DestinationCard
+                    item={item}
+                    className="h-36 sm:h-52 lg:h-56"
+                    sizes={wide ? "(min-width: 1024px) 50vw, 100vw" : undefined}
+                  />
+                </li>
+              );
+            })}
           </ul>
         </section>
       </main>

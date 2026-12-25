@@ -12,8 +12,20 @@ import { toClock, toMinutes } from "@/lib/time";
 import { describeTrain, trainFare, trainLegs, transferCount } from "@/lib/train";
 import type { Place, Station, Train } from "@/lib/schema";
 import { addDays } from "@/lib/time";
-import { webSearch, webSearchConfigured } from "@/server/providers/websearch";
-import { hasCityKnowledge, retrieve } from "@/server/rag/retriever";
+import {
+  isOfficialSource,
+  searchTicketPolicy,
+  venueName,
+  webSearchConfigured,
+} from "@/server/providers/websearch";
+import { KNOWLEDGE_CHECKED_AT } from "@/server/rag/corpus";
+import {
+  hasCityKnowledge,
+  notesAbout,
+  referenceOf,
+  retrieve,
+  toChunk,
+} from "@/server/rag/retriever";
 import type { ToolSpec } from "@/server/llm/client";
 import { assembleTrip, buildDay, dayToDraft } from "./enrich";
 import { fail, ok, type ToolOutcome } from "./outcome";
@@ -133,7 +145,7 @@ const stopArgs = z.object({
     .nullable()
     .default(null)
     .describe(
-      "门票价格若来自 verify_ticket 的结果，填对应来源 id（如 S3）；估算则填 null",
+      "门票价格的依据：verify_ticket 的来源 id（如 S3），或带 source 的知识条目 id；估算则填 null",
     ),
 });
 
@@ -234,7 +246,13 @@ const finalizeArgs = z.object({
       }),
     )
     .max(8)
-    .default([]),
+    .default([])
+    .describe("出行提醒；只写最终行程用得上的，不要提已经删掉的站点"),
+  daySummaries: z
+    .array(z.object({ day: z.number().int().min(1), summary: z.string().max(200) }))
+    .max(7)
+    .default([])
+    .describe("可选：只为系统调整过的天重写当天概述"),
   packing: z.array(z.string().max(20)).max(12).default([]),
   hotelPerNightCny: z
     .number()
@@ -280,6 +298,7 @@ export const tools = {
             id: hit.id,
             title: hit.title,
             content: hit.content,
+            ...(hit.url ? { source: hit.source } : {}),
           })),
         },
         hits.length
@@ -383,7 +402,7 @@ export const tools = {
   verify_ticket: define({
     schema: verifyTicketArgs,
     description:
-      "联网搜索景点的门票价格与预约政策，结果标注是否为官方来源（政府/景区官网）。只对收费景点调用；采用官方来源的价格，并在 save_day_plan 的 ticketSourceId 中引用来源 id。",
+      "联网核对景点的门票价格与预约政策，结果标注是否为官方来源（政府/景区官网）和发布时间。采用官方来源的价格，并在 save_day_plan 的 ticketSourceId 中引用来源 id。知识库里带 source 的条目已写明票价时不用再查，直接引用条目 id。",
     label: (args, session) =>
       `联网核对门票：${session.places.get(args.placeId)?.name ?? "景点"}`,
     run: async (args, session) => {
@@ -391,17 +410,30 @@ export const tools = {
       if (!place) {
         return fail(`未知地点 ID ${args.placeId}`);
       }
-      if (!webSearchConfigured()) {
+      // 知识库里有出处的条目先给出，联网结果用来确认有没有更新的公告
+      const notes = notesAbout(venueName(place.name), session.request.city).map((doc) => {
+        session.knowledge.set(doc.id, toChunk(doc));
+        const url = referenceOf(doc.id)?.url ?? "";
+        return {
+          id: doc.id,
+          official: isOfficialSource(url),
+          published: KNOWLEDGE_CHECKED_AT,
+          title: `知识库：${doc.title}`,
+          site: url ? new URL(url).hostname : "",
+          snippet: doc.content,
+        };
+      });
+      if (!webSearchConfigured() && !notes.length) {
         return fail("联网核对未开启，门票请按估算填写并保持 ticketSourceId 为 null");
       }
       if (session.ticketChecks >= MAX_TICKET_CHECKS) {
         return fail(`本次最多核对 ${MAX_TICKET_CHECKS} 个景点，其余按估算`);
       }
       session.ticketChecks += 1;
-      const results = await webSearch(
-        `${session.request.city} ${place.name} 门票价格 预约 官网`,
-      );
-      const items = results.slice(0, 5).map((result) => {
+      const results = webSearchConfigured()
+        ? await searchTicketPolicy(session.request.city, place.name)
+        : [];
+      const found = results.map((result) => {
         const id = `S${session.verifiedSources.size + 1}`;
         session.verifiedSources.set(id, {
           url: result.url,
@@ -411,17 +443,19 @@ export const tools = {
         return {
           id,
           official: result.official,
+          published: result.published,
           title: result.title,
           site: new URL(result.url).hostname,
           snippet: result.snippet,
         };
       });
+      const items = [...notes, ...found];
       const official = items.filter((item) => item.official).length;
       return ok(
         {
           place: place.name,
           results: items,
-          hint: "摘要只是网页片段，价格以官方来源为准；不确定时仍填估算",
+          hint: "以官方来源为准；说法不一时看发布时间最新的官方来源。官方写明免票就填 0，并把预约方式写进该站 tips；不确定时填估算",
         },
         items.length
           ? `找到 ${items.length} 条，其中官方来源 ${official} 条`
@@ -765,13 +799,30 @@ export const tools = {
       }
       session.staleDays.clear();
       const repaired = await repairDays(session);
+      session.repairs.push(...repaired);
       const overview = cleanText(args.overview) || previous?.overview || "";
       const absent = absentRestaurants(session, overview);
-      if (absent.length && !session.overviewReturned) {
-        session.overviewReturned = true;
-        return fail(
-          `overview 提到了没有排进行程的餐厅：${absent.join("、")}。请按最终安排改写后重新提交`,
-        );
+      if ((repaired.length || absent.length) && !session.textReturned) {
+        session.textReturned = true;
+        return {
+          ok: false,
+          content: JSON.stringify({
+            error:
+              "行程文字与最终安排不一致，请按 schedule 改写 overview 和 tips，再次调用 finalize_trip；系统调整过的天同时在 daySummaries 里重写概述",
+            adjustedBySystem: repaired,
+            notInPlan: absent,
+            schedule: session.schedule(),
+          }),
+          summary: repaired.length
+            ? `已自动加固${repaired.join("，")}，正在按新安排改写说明`
+            : `总览提到了没有排进行程的餐厅：${absent.join("、")}`,
+        };
+      }
+      for (const { day, summary } of args.daySummaries) {
+        const current = session.days.get(day);
+        if (current && summary) {
+          session.setDay({ ...current, summary: cleanText(summary) });
+        }
       }
       const trip = assembleTrip(session, {
         title: cleanText(args.title) || previous?.title || `${session.request.city}之旅`,
@@ -793,7 +844,7 @@ export const tools = {
       session.finalTrip = trip;
       return ok(
         { done: true },
-        `完成：${trip.days.length} 天，人均约 ¥${trip.budget.total}${repaired.length ? `。交付前自动加固${repaired.join("，")}` : ""}`,
+        `完成：${trip.days.length} 天，人均约 ¥${trip.budget.total}${session.repairs.length ? `。交付前自动加固${session.repairs.join("，")}` : ""}`,
         { finished: true },
       );
     },

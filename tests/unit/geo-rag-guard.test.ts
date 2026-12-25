@@ -57,8 +57,8 @@ describe("RAG retriever", () => {
   });
 
   it("falls back to general knowledge for uncovered cities", () => {
-    expect(hasCityKnowledge("拉萨")).toBe(false);
-    const hits = retrieve("带老人 出行 注意", "拉萨");
+    expect(hasCityKnowledge("绍兴")).toBe(false);
+    const hits = retrieve("带老人 出行 注意", "绍兴");
     expect(hits[0].id).toBe("gen-elderly");
   });
 });

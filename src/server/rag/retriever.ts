@@ -2,7 +2,12 @@
  * 轻量 RAG 检索器：中文字符二元组（bigram）+ BM25 打分，城市过滤 + 通用知识补充。
  * 语料规模只有几十条，在内存里建倒排即可；无需外部向量库，结果可解释、可复现。
  */
-import { corpus, KNOWLEDGE_SOURCE, type KnowledgeDoc } from "./corpus";
+import {
+  corpus,
+  KNOWLEDGE_CHECKED_AT,
+  KNOWLEDGE_SOURCE,
+  type KnowledgeDoc,
+} from "./corpus";
 
 const K1 = 1.4;
 const B = 0.75;
@@ -78,6 +83,8 @@ export interface RetrievedChunk {
   content: string;
   score: number;
   source: string;
+  /** 出处链接；常识类条目没有 */
+  url: string | null;
 }
 
 export interface ScoredTerm {
@@ -90,15 +97,38 @@ export interface ExplainedChunk extends RetrievedChunk {
   terms: ScoredTerm[];
 }
 
+export function toChunk(doc: KnowledgeDoc, score = 0): RetrievedChunk {
+  return {
+    id: doc.id,
+    title: doc.title,
+    city: doc.city,
+    content: doc.content,
+    score,
+    source: sourceOf(doc),
+    url: doc.reference?.url ?? null,
+  };
+}
+
 export function retrieve(query: string, city: string, limit = 4): RetrievedChunk[] {
-  return explain(query, city, limit).map((chunk) => ({
-    id: chunk.id,
-    title: chunk.title,
-    city: chunk.city,
-    content: chunk.content,
-    score: chunk.score,
-    source: chunk.source,
-  }));
+  return rank(query, city, limit).map(({ item, score }) => toChunk(item.doc, score));
+}
+
+/** 条目来源的说明文字：有官方出处的写明出处与核对日期 */
+export const sourceOf = ({ reference }: KnowledgeDoc): string =>
+  reference ? `${reference.name}，${KNOWLEDGE_CHECKED_AT} 核对` : KNOWLEDGE_SOURCE;
+
+/** 条目的官方出处；常识类条目没有 */
+export const referenceOf = (id: string) =>
+  corpus.find((doc) => doc.id === id)?.reference ?? null;
+
+/** 写到某个地点、并且有官方出处的条目；地图上的名称常带城市名和“博物馆”，先去掉再匹配 */
+export function notesAbout(place: string, city: string): KnowledgeDoc[] {
+  const home = normalizeCity(city);
+  const short = place.replace(home, "").replace(/(?:博物馆|博物院|公园|遗址)$/u, "");
+  const name = short.length >= 2 ? short : place;
+  return corpus.filter(
+    (doc) => doc.city === home && doc.reference && doc.content.includes(name),
+  );
 }
 
 /** 目的地页使用：某城市的全部条目；不传城市时返回通用出行知识 */
@@ -131,9 +161,16 @@ export function discoverCities(
 }
 
 export function explain(query: string, city: string, limit = 4): ExplainedChunk[] {
+  return rank(query, city, limit).map(({ item, score, terms }) => ({
+    ...toChunk(item.doc, score),
+    terms: terms.sort((a, b) => b.score - a.score),
+  }));
+}
+
+function rank(query: string, city: string, limit: number) {
   const name = normalizeCity(city);
   const queryTerms = [...new Set(tokenize(`${query}`))];
-  const scored = index.indexed
+  return index.indexed
     .filter((item) => item.doc.city === null || item.doc.city === name)
     .map((item) => {
       let score = 0;
@@ -159,14 +196,6 @@ export function explain(query: string, city: string, limit = 4): ExplainedChunk[
     })
     .filter((entry) => entry.score > 0.5)
     .sort((a, b) => b.score - a.score)
-    .slice(0, limit);
-  return scored.map(({ item, score, terms }) => ({
-    id: item.doc.id,
-    title: item.doc.title,
-    city: item.doc.city,
-    content: item.doc.content,
-    score: Math.round(score * 100) / 100,
-    source: KNOWLEDGE_SOURCE,
-    terms: terms.sort((a, b) => b.score - a.score),
-  }));
+    .slice(0, limit)
+    .map((entry) => ({ ...entry, score: Math.round(entry.score * 100) / 100 }));
 }

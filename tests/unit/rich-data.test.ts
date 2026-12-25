@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentEvent, Place, Train, TripRequest } from "@/lib/schema";
-import { computeBudget } from "@/server/agent/enrich";
+import { buildDay, computeBudget } from "@/server/agent/enrich";
 import { trainFare } from "@/lib/train";
 import { AgentSession } from "@/server/agent/session";
 import { tools } from "@/server/agent/tools";
@@ -10,7 +10,13 @@ import {
   groupSeats,
   parseSignatureDishes,
 } from "@/server/providers/amap";
-import { isOfficialSource, webSearch } from "@/server/providers/websearch";
+import {
+  isOfficialSource,
+  publishedAt,
+  searchTicketPolicy,
+  venueName,
+  webSearch,
+} from "@/server/providers/websearch";
 
 const request: TripRequest = {
   city: "杭州",
@@ -208,36 +214,127 @@ describe("门票联网核对", () => {
     vi.unstubAllGlobals();
   });
 
-  it("按域名与标题判断官方来源", () => {
-    expect(isOfficialSource("https://www.hangzhou.gov.cn/art/1.html", "门票公告")).toBe(
-      true,
-    );
-    expect(isOfficialSource("https://www.dpm.org.cn/visit.html", "参观须知")).toBe(true);
-    expect(isOfficialSource("https://you.ctrip.com/sight/1.html", "灵隐寺官网门票")).toBe(
-      false,
-    );
-    expect(isOfficialSource("https://www.lingyinsi.org/ticket", "灵隐寺官方网站")).toBe(
-      true,
-    );
-    expect(isOfficialSource("https://example.com/a", "攻略")).toBe(false);
+  it("只按域名判断官方来源", () => {
+    expect(isOfficialSource("https://www.hangzhou.gov.cn/art/1.html")).toBe(true);
+    expect(isOfficialSource("https://www.dpm.org.cn/visit.html")).toBe(true);
+    expect(isOfficialSource("https://www.bmy.com.cn/visit")).toBe(true);
+    expect(isOfficialSource("https://you.ctrip.com/sight/1.html")).toBe(false);
+    expect(isOfficialSource("https://m.xa.bendibao.com/tour/1.shtm")).toBe(false);
+    // .org 和 .org.cn 可以自由注册，第三方内容站不能冒充官方
+    expect(isOfficialSource("https://www.tang.org.cn/1.html")).toBe(false);
+    expect(isOfficialSource("https://www.lingyinsi.org/ticket")).toBe(false);
+    expect(isOfficialSource("https://fakebmy.com.cn/visit")).toBe(false);
+  });
+
+  it("从政府网站的网址读出发布时间", () => {
     expect(
-      isOfficialSource("https://m.xa.bendibao.com/tour/1.shtm", "华清宫官方购票"),
-    ).toBe(false);
-    // .org.cn 可以自由注册，第三方内容站不能冒充官方
-    expect(isOfficialSource("https://www.tang.org.cn/1.html", "城墙门票价格")).toBe(
-      false,
+      publishedAt("https://wgly.hangzhou.gov.cn/art/2025/11/20/art_1692916.html"),
+    ).toBe("2025-11-20");
+    expect(publishedAt("http://www.xzbl.gov.cn/cgly/202610/t20261019_5712370.html")).toBe(
+      "2026-10",
     );
-    expect(isOfficialSource("https://www.bmy.com.cn/visit", "参观指南")).toBe(true);
-    expect(isOfficialSource("https://fakebmy.com.cn/visit", "参观指南")).toBe(false);
+    expect(publishedAt("https://westlake.hangzhou.gov.cn/art/2026/art_02cd.html")).toBe(
+      "2026",
+    );
+    expect(publishedAt("https://www.dali.gov.cn/dlrmzf/c101650/abc.html")).toBeNull();
+  });
+
+  it("用页面里常见的叫法去搜，不带“景区”后缀", () => {
+    expect(venueName("雷峰塔景区")).toBe("雷峰塔");
+    expect(venueName("秦始皇帝陵博物院(兵马俑)")).toBe("秦始皇帝陵博物院");
+    expect(venueName("杭州西湖风景名胜区-断桥残雪")).toBe("断桥残雪");
+    expect(venueName("宽窄巷子")).toBe("宽窄巷子");
+  });
+
+  it("新公告排在旧攻略前面，与票务无关的官方新闻不采用", async () => {
+    vi.stubEnv("TAVILY_API_KEY", "test-key");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        const { include_domains: government } = JSON.parse(String(init.body)) as {
+          include_domains?: string[];
+        };
+        return Response.json({
+          results: government
+            ? [
+                {
+                  title: "灵隐寺春节开放时间",
+                  url: "https://www.hzzx.gov.cn/content/2024-02/07/content_1.htm",
+                  content: "香花券 30 元，门票另购",
+                },
+                {
+                  title: "灵隐飞来峰景区实行免票的通告",
+                  url: "https://wgly.hangzhou.gov.cn/art/2025/11/20/art_1.html",
+                  content: "含灵隐寺，自 2025 年 12 月 1 日起免票",
+                },
+                {
+                  title: "灵隐寺腊八施粥",
+                  url: "https://www.hzzx.gov.cn/content/2026-01/26/content_2.htm",
+                  content: "市民冒雪领粥",
+                },
+              ]
+            : [
+                {
+                  title: "灵隐寺门票攻略",
+                  url: "https://hz.bendibao.com/x",
+                  content: "飞来峰 45 元，灵隐寺 30 元",
+                },
+              ],
+        });
+      }),
+    );
+    const results = await searchTicketPolicy("杭州", "灵隐寺");
+    expect(results.map((item) => item.title)).toEqual([
+      "灵隐飞来峰景区实行免票的通告",
+      "灵隐寺春节开放时间",
+      "灵隐寺门票攻略",
+    ]);
   });
 
   it("未配置密钥时工具明确失败，门票回退为估算", async () => {
     vi.stubEnv("TAVILY_API_KEY", "");
     const session = new AgentSession(request, fakeAmap, () => undefined);
-    session.register([{ ...station("灵隐寺", "0571"), category: "sight" }]);
-    const outcome = await tools.verify_ticket.run({ placeId: "灵隐寺" }, session);
+    session.register([{ ...station("无名塔", "0571"), category: "sight" }]);
+    const outcome = await tools.verify_ticket.run({ placeId: "无名塔" }, session);
     expect(outcome.ok).toBe(false);
     expect(outcome.content).toContain("估算");
+  });
+
+  it("知识库里有官方出处的条目直接作为依据，并能写进门票来源", async () => {
+    vi.stubEnv("TAVILY_API_KEY", "");
+    const session = new AgentSession(request, fakeAmap, () => undefined);
+    const tower = "雷峰塔景区";
+    session.register([{ ...station(tower, "0571"), category: "sight" }]);
+    const outcome = await tools.verify_ticket.run({ placeId: tower }, session);
+    expect(outcome.ok).toBe(true);
+    expect(outcome.content).toContain("雷峰塔 40 元");
+    expect(session.knowledge.has("hz-tickets")).toBe(true);
+    const day = await buildDay(session, {
+      day: 1,
+      theme: "",
+      summary: "",
+      stops: [
+        {
+          placeId: tower,
+          kind: "sight",
+          durationMin: 60,
+          mealType: null,
+          title: "",
+          description: "",
+          highlights: [],
+          tips: [],
+          ticketCny: 40,
+          mealCny: null,
+          dishes: [],
+          citations: [],
+          ticketSourceId: "hz-tickets",
+        },
+      ],
+    });
+    expect(day.stops[0].ticketSource).toMatchObject({
+      title: "杭州市园林文物局",
+      official: true,
+    });
   });
 
   it("搜索结果官方来源排前，并只登记可引用的来源", async () => {

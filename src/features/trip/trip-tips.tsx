@@ -57,7 +57,7 @@ export function TripTips({
 
       <h3 className="mt-14 font-display text-xl text-ink">信息来源</h3>
       <p className="mt-2 text-sm text-ink-soft">
-        手册中的地点、评分、营业时间、实景图、路线与天气均来自高德开放平台的实时查询；玩法与注意事项引用自行间旅行知识库；门票、餐费与住宿为
+        地点、评分、营业时间、实景图、路线与天气来自高德开放平台的实时查询，玩法与注意事项引用自行间知识库。标有来源的门票附原页面链接，其余门票、餐费与住宿为
         AI 估算。生成于{" "}
         {new Date(trip.generatedAt).toLocaleString("zh-CN", { hour12: false })}
         ，出行前请以景区官方公告为准。
@@ -72,9 +72,20 @@ export function TripTips({
             >
               <p className="text-sm font-medium text-ink">
                 {citation.title}
-                <span className="ml-2 text-xs font-normal text-ink-faint">
-                  {citation.source}
-                </span>
+                {citation.url ? (
+                  <a
+                    href={citation.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ml-2 text-xs font-normal text-pine underline-offset-4 hover:underline"
+                  >
+                    {citation.source}
+                  </a>
+                ) : (
+                  <span className="ml-2 text-xs font-normal text-ink-faint">
+                    {citation.source}
+                  </span>
+                )}
               </p>
               <p className="mt-1 text-sm leading-relaxed text-ink-soft">
                 {citation.excerpt}

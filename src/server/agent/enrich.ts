@@ -21,7 +21,9 @@ import { addDays, toMinutes } from "@/lib/time";
 
 /** 晚于此时刻开始的午餐改按下午点心处理 */
 const LATE_LUNCH_MIN = 15 * 60;
-import { KNOWLEDGE_SOURCE } from "@/server/rag/corpus";
+import { isOfficialSource } from "@/server/providers/websearch";
+import { KNOWLEDGE_CHECKED_AT, KNOWLEDGE_SOURCE } from "@/server/rag/corpus";
+import { referenceOf } from "@/server/rag/retriever";
 import type { AgentSession, DayDraft } from "./session";
 
 const WALK_LIMIT_METERS = 1300;
@@ -141,7 +143,7 @@ function stationPlace(station: Station): Place {
   };
 }
 
-/** 门票来源只能是本次会话联网检索到的链接，或之前已核对并保存的来源 */
+/** 门票来源只能是本次会话联网检索到的链接、检索到的带出处的知识条目，或之前已核对并保存的来源 */
 function resolveTicketSource(
   session: AgentSession,
   stop: DayDraft["stops"][number],
@@ -150,6 +152,17 @@ function resolveTicketSource(
     const source = session.verifiedSources.get(stop.ticketSourceId);
     if (source) {
       return { ...source, checkedAt: new Date().toISOString().slice(0, 10) };
+    }
+    const reference = session.knowledge.has(stop.ticketSourceId)
+      ? referenceOf(stop.ticketSourceId)
+      : null;
+    if (reference) {
+      return {
+        url: reference.url,
+        title: reference.name,
+        official: isOfficialSource(reference.url),
+        checkedAt: KNOWLEDGE_CHECKED_AT,
+      };
     }
   }
   return stop.ticketSource ?? null;
@@ -426,6 +439,7 @@ export function assembleTrip(
               id,
               title: chunk.title,
               source: chunk.source || KNOWLEDGE_SOURCE,
+              url: chunk.url,
               excerpt: chunk.content,
             },
           ]

@@ -398,11 +398,23 @@ describe("提交后预演，走不通就退回修改", () => {
     const { s } = closing();
     await tools.save_day_plan.run(validDay(1), s);
     await tools.save_day_plan.run(validDay(2, ["s3", "s4"]), s);
-    const done = await tools.finalize_trip.run(
-      tools.finalize_trip.schema.parse({ title: "测试", subtitle: "", overview: "" }),
-      s,
-    );
+    const finalize = (extra: object) =>
+      tools.finalize_trip.run(
+        tools.finalize_trip.schema.parse({
+          title: "测试",
+          subtitle: "",
+          overview: "",
+          ...extra,
+        }),
+        s,
+      );
+    // 安排变了，先让模型按新顺序改写文字
+    const returned = await finalize({});
+    expect(returned.ok).toBe(false);
+    expect(returned.content).toContain("schedule");
+    const done = await finalize({ daySummaries: [{ day: 1, summary: "改写后的概述" }] });
     expect(done.summary).toContain("自动加固第 1 天");
+    expect(s.finalTrip!.days[0].summary).toBe("改写后的概述");
     const stops = s.finalTrip!.days[0].stops;
     expect(stops.flatMap((item) => item.warnings).join()).not.toContain("停止入场");
   });

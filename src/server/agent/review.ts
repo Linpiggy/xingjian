@@ -72,42 +72,56 @@ export function reviewDay(
   };
 }
 
+/** 不符合硬性规则之处：detail 说给模型听，brief 显示在页面上 */
+interface Violation {
+  detail: string;
+  brief: string;
+}
+
 /** 硬性校验：地点来源、锁定、数量、正餐与跨天重复 */
 export function validateDay(
   session: AgentSession,
   day: number,
   stops: { placeId: string; kind: StopKind; mealType: string | null }[],
-): string[] {
+): Violation[] {
   const { days, pace } = session.request;
   const nameOf = (id: string) => session.places.get(id)?.name ?? id;
-  const errors: string[] = [];
+  const errors: Violation[] = [];
+  const add = (detail: string, brief: string) => errors.push({ detail, brief });
   const submitted = new Set(stops.map((stop) => stop.placeId));
   for (const locked of session.lockedPlaceIds(day)) {
     if (!submitted.has(locked)) {
-      errors.push(`${nameOf(locked)} 已被用户锁定，必须保留在这一天`);
+      add(
+        `${nameOf(locked)} 已被用户锁定，必须保留在这一天`,
+        `漏掉了锁定的${nameOf(locked)}`,
+      );
     }
   }
   for (const stop of stops) {
     if (!session.places.has(stop.placeId)) {
-      errors.push(`地点 ID ${stop.placeId} 不是检索结果中的真实地点`);
+      add(`地点 ID ${stop.placeId} 不是检索结果中的真实地点`, "有地点不在检索结果里");
     }
   }
   const arrival = session.effectiveArrival();
   const departure = session.effectiveDeparture();
   const sights = stops.filter((stop) => stop.kind === "sight");
   if (!sights.length && needsSight(day, days, arrival, departure)) {
-    errors.push("每天至少安排一个景点或活动");
+    add("每天至少安排一个景点或活动", "没有安排景点");
   }
   if (sights.length > MAX_SIGHTS[pace]) {
-    errors.push(`当前节奏每天最多 ${MAX_SIGHTS[pace]} 个景点，请删减`);
+    add(
+      `当前节奏每天最多 ${MAX_SIGHTS[pace]} 个景点，请删减`,
+      `景点超过 ${MAX_SIGHTS[pace]} 个`,
+    );
   }
   const meals = new Set(stops.map((stop) => stop.mealType));
   const missing = requiredMeals(day, days, arrival, departure).filter(
     (meal) => !meals.has(meal),
   );
   if (missing.length) {
-    errors.push(
+    add(
       `这一天需要包含 ${missing.map((meal) => (meal === "lunch" ? "午餐（lunch）" : "晚餐（dinner）")).join("和")} 的 meal 站点`,
+      `缺少${missing.map((meal) => (meal === "lunch" ? "午餐" : "晚餐")).join("和")}`,
     );
   }
   // 返程前赶不上晚市的那天，硬排晚餐只会误车
@@ -117,8 +131,9 @@ export function validateDay(
     meals.has("dinner") &&
     !requiredMeals(day, days, arrival, departure).includes("dinner")
   ) {
-    errors.push(
+    add(
       `这一天 ${departure} 返程，来不及吃晚餐，请去掉 dinner（${dayLimits(day, days, arrival, departure)}）`,
+      "返程前来不及吃晚餐",
     );
   }
   const elsewhere = new Set(
@@ -126,7 +141,10 @@ export function validateDay(
   );
   for (const sight of sights) {
     if (elsewhere.has(sight.placeId)) {
-      errors.push(`${nameOf(sight.placeId)} 已安排在其他天`);
+      add(
+        `${nameOf(sight.placeId)} 已安排在其他天`,
+        `${nameOf(sight.placeId)}和其他天重复`,
+      );
     }
   }
   return errors;
@@ -143,7 +161,12 @@ export async function submitDay(
     if (current) {
       session.setDay(current);
     }
-    return fail(`第 ${draft.day} 天未通过校验：${errors.join("；")}`);
+    return {
+      ...fail(
+        `第 ${draft.day} 天未通过校验：${errors.map((item) => item.detail).join("；")}`,
+      ),
+      summary: `退回：${errors.map((item) => item.brief).join("、")}`,
+    };
   }
   const attempt = (session.saveAttempts.get(draft.day) ?? 0) + 1;
   if (attempt > MAX_DAY_ATTEMPTS + 1) {

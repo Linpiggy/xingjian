@@ -83,7 +83,7 @@ export const DESTINATIONS: Destination[] = [
   place("威海", "weihai", "开车沿着海一直走", [122.12, 37.51]),
 ];
 
-/** 知识库已覆盖、可作为快捷选项的城市 */
+/** 表单与地图加载失败时的快捷选项 */
 export const QUICK_CITIES = [
   "杭州",
   "北京",
