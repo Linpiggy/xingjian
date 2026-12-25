@@ -24,8 +24,9 @@
 
 ## 界面
 
-- 设计变量只在 `src/app/globals.css` 的 `@theme` 中定义，组件使用语义类（paper / ink / pine / clay / sky / amber），不写零散色值。
-- 交互基础组件在 `src/components/ui.tsx`，新增同类控件先复用。
+- 设计变量只在 `src/app/globals.css` 的 `@theme` 中定义，组件使用语义类（paper / ink / pine / clay / sky / amber），不写零散色值。字号、圆角（sm/md/lg）、阴影（raised/lift/float）也只用其中的档位，档位外的 Tailwind 类已清空，不会生效。
+- 交互基础组件在 `src/components/ui.tsx`，下拉用 `select.tsx`，可拖动分栏用 `split.tsx`，服务端组件需要的样式类在 `styles.ts`；新增同类控件先复用。
+- 演示行程在 `/demo`，只存在于内存；自己的行程在 `/plan`。地址一律用 `src/lib/trip-path.ts` 生成，正式页面不混入录制或演示数据。
 - 加载、空态、错误、未配置、未知、冲突都要可见；控件可键盘操作并有可访问名称；尊重 reduced motion。
 - 网页不写开发进度或环境配置教程。
 
