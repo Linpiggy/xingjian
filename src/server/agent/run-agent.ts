@@ -16,12 +16,27 @@ import { amapFromEnv } from "@/server/providers/amap";
 import { assertSafe, looksLikeInjection, userText } from "./guard";
 import { planMessage, reviseMessage, SYSTEM_PROMPT } from "./prompts";
 import { AgentSession } from "./session";
-import { isToolName, tools, toolSpecs, type ToolOutcome } from "./tools";
+import type { ToolOutcome } from "./outcome";
+import { isToolName, tools, toolSpecs } from "./tools";
 
-const MAX_ROUNDS = 18;
+/** 推理轮数上限随天数增加；用完时若每天都已排好则直接汇总交付 */
+const maxRounds = (days: number) => 16 + days * 2;
 const MAX_NUDGES = 2;
+/** 检索这么多轮还没有提交任何一天时提醒 */
+const RESEARCH_ROUNDS = 7;
 /** 写入调用链的参数与返回只保留开头，避免撑大浏览器本地存储 */
 const SPAN_TEXT_LIMIT = 500;
+
+const DAY_TOOLS = new Set(["save_day_plan", "adjust_day"]);
+
+function dayOf(call: ToolCall): number | null {
+  try {
+    const { day } = JSON.parse(call.arguments) as { day?: unknown };
+    return typeof day === "number" ? day : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function executeTool(
   call: ToolCall,
@@ -100,6 +115,8 @@ export async function runAgent(
   input: AgentInput,
   emit: (event: AgentEvent) => void,
   signal: AbortSignal,
+  /** 仅对照评测会关闭预演闭环 */
+  { rehearse = true } = {},
 ): Promise<void> {
   const extra = input.mode === "revise" ? input.instruction : "";
   const text = userText(input.request, extra);
@@ -113,6 +130,7 @@ export async function runAgent(
     emit,
     input.mode === "revise" ? input.trip : null,
   );
+  session.rehearse = rehearse;
 
   const messages: ChatMessage[] = [
     { role: "system", content: SYSTEM_PROMPT },
@@ -134,9 +152,18 @@ export async function runAgent(
   const elapsed = () => Math.round(performance.now() - runStart);
   const specs = toolSpecs();
   let nudges = 0;
-  for (let round = 0; round < MAX_ROUNDS; round += 1) {
+  const limit = maxRounds(input.request.days);
+  let researching = 0;
+  for (let round = 0; round < limit; round += 1) {
     if (signal.aborted) {
       return;
+    }
+    if (round === limit - 4) {
+      messages.push({
+        role: "user",
+        content:
+          "剩余步数不多：请立刻并行提交还没有安排的天，然后调用 finalize_trip，不再检索。",
+      });
     }
     const llmStart = elapsed();
     const result = await streamCompletion(llm, {
@@ -163,6 +190,7 @@ export async function runAgent(
         input: "",
         output: result.content.slice(0, SPAN_TEXT_LIMIT),
         usage: result.usage,
+        check: null,
       },
     });
     if (result.content) {
@@ -192,7 +220,14 @@ export async function runAgent(
     result.toolCalls.forEach((call, i) => {
       emit({ type: "tool_call", id: call.id, name: call.name, label: labels[i] });
     });
-    // 只读检索类工具可以并行；save_day_plan 内部的高德调用会自动串行节流
+    // 本轮要重新提交的天先让出景点，两天之间互换才不会被当成重复
+    for (const call of result.toolCalls) {
+      const day = DAY_TOOLS.has(call.name) ? dayOf(call) : null;
+      if (day !== null) {
+        session.claims.delete(day);
+      }
+    }
+    // 同一轮的工具并行执行，高德适配器按接口分道限速
     const outcomes = await Promise.all(
       result.toolCalls.map(async (call, i) => {
         const startMs = elapsed();
@@ -212,6 +247,7 @@ export async function runAgent(
             input: call.arguments.slice(0, SPAN_TEXT_LIMIT),
             output: outcome.content.slice(0, SPAN_TEXT_LIMIT),
             usage: null,
+            check: outcome.check ?? null,
           },
         });
         return outcome;
@@ -225,6 +261,7 @@ export async function runAgent(
         ok: outcome.ok,
         summary: outcome.summary,
         ...(outcome.places ? { places: outcome.places } : {}),
+        ...(outcome.check ? { check: outcome.check } : {}),
       });
       messages.push({ role: "tool", tool_call_id: call.id, content: outcome.content });
     });
@@ -233,8 +270,23 @@ export async function runAgent(
       emit({ type: "trip", trip: session.finalTrip });
       return;
     }
+    // 迟迟不提交时提醒一次，避免把步数花在反复核对上
+    researching = outcomes.some((outcome) => outcome.check) ? -limit : researching + 1;
+    if (input.mode === "plan" && researching === RESEARCH_ROUNDS) {
+      messages.push({
+        role: "user",
+        content: `资料已经足够。请停止检索，补齐住宿后在下一轮并行提交全部 ${input.request.days} 天，细节可以在排程反馈后再调整。`,
+      });
+    }
   }
 
+  // 步数用完但每天都已排好：用默认标题汇总，不让已完成的工作作废
+  if (!session.finalTrip && !session.remainingDays().length) {
+    await tools.finalize_trip.run(
+      tools.finalize_trip.schema.parse({ title: "", subtitle: "", overview: "" }),
+      session,
+    );
+  }
   if (session.finalTrip) {
     emit({ type: "trip", trip: session.finalTrip });
     return;

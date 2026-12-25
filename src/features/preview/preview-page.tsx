@@ -7,11 +7,11 @@ import { Button, Segmented } from "@/components/ui";
 import { startAgent } from "@/features/agent/agent-client";
 import { requestReschedule } from "@/features/trip/reschedule-client";
 import { TripGate } from "@/features/trip/trip-gate";
+import { fortifyDay } from "@/lib/fortify";
 import { percent } from "@/lib/format";
 import type { Trip } from "@/lib/schema";
 import {
   ASSUMPTIONS,
-  fortifyDay,
   RUNS,
   simulateTrip,
   weakestLink,

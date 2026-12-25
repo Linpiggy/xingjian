@@ -19,28 +19,6 @@ export function toClock(total: number): string {
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
 
-/** 从高德营业时间文本里取出第一段“HH:mm-HH:mm”，取不到返回 null（视为未知） */
-export function parseOpenWindow(
-  text: string | null,
-): { open: number; close: number } | null {
-  if (!text) {
-    return null;
-  }
-  const match = /(\d{1,2}:\d{2})\s*[-~至]\s*(次日)?(\d{1,2}:\d{2})/.exec(text);
-  if (!match) {
-    return null;
-  }
-  const open = toMinutes(match[1]);
-  let close = toMinutes(match[3]);
-  if (open === null || close === null) {
-    return null;
-  }
-  if (match[2] || close <= open) {
-    close += 24 * 60;
-  }
-  return { open, close };
-}
-
 /** YYYY-MM-DD 加天数，按 UTC 计算避免时区偏移 */
 export function addDays(date: string, offset: number): string {
   const [year, month, day] = date.split("-").map(Number);

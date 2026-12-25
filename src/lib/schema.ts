@@ -279,6 +279,21 @@ export const tripSchema = z.object({
 });
 export type Trip = z.infer<typeof tripSchema>;
 
+/** 一天的方案每次提交后的验收：硬冲突检查 + 1000 次预演 */
+export const dayCheckSchema = z.object({
+  day: z.number().int(),
+  attempt: z.number().int(),
+  /** 预演成功率 */
+  success: z.number(),
+  passed: z.boolean(),
+  /** 走不通的地方 */
+  issues: z.array(z.string()),
+  /** 算法给出的改法 */
+  advice: z.array(z.string()),
+  stops: z.array(z.object({ name: z.string(), start: z.string(), ok: z.boolean() })),
+});
+export type DayCheck = z.infer<typeof dayCheckSchema>;
+
 /** 调用链中的一段：一次模型推理或一次工具执行（时间相对本次运行开始，毫秒） */
 export const agentSpanSchema = z.object({
   id: z.string(),
@@ -298,6 +313,8 @@ export const agentSpanSchema = z.object({
     .object({ prompt: z.number(), completion: z.number(), cached: z.number() })
     .nullable()
     .default(null),
+  /** 仅提交单日方案的工具才有 */
+  check: dayCheckSchema.nullable().default(null),
 });
 export type AgentSpan = z.infer<typeof agentSpanSchema>;
 
@@ -307,7 +324,14 @@ export type AgentEvent =
   | { type: "status"; message: string }
   | { type: "thought"; delta: string }
   | { type: "tool_call"; id: string; name: string; label: string }
-  | { type: "tool_result"; id: string; ok: boolean; summary: string; places?: Place[] }
+  | {
+      type: "tool_result";
+      id: string;
+      ok: boolean;
+      summary: string;
+      places?: Place[];
+      check?: DayCheck;
+    }
   | { type: "day"; day: Day }
   | { type: "trip"; trip: Trip }
   | { type: "error"; code: string; message: string }

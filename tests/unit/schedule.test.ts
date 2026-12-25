@@ -6,7 +6,7 @@ import {
   TRANSFER_BUFFER_MIN,
   UNKNOWN_LEG_MIN,
 } from "@/lib/schedule";
-import { addDays, parseOpenWindow, toClock, toMinutes } from "@/lib/time";
+import { addDays, toClock, toMinutes } from "@/lib/time";
 
 const sight = (name: string, durationMin: number, openTime: string | null = null) => ({
   kind: "sight" as const,
@@ -28,17 +28,13 @@ describe("time helpers", () => {
     expect(toMinutes("25:00")).toBeNull();
   });
 
-  it("parses opening windows including overnight", () => {
-    expect(parseOpenWindow("周一至周日 07:30-18:00")).toEqual({ open: 450, close: 1080 });
-    expect(parseOpenWindow("18:00-次日02:00")).toEqual({ open: 1080, close: 1560 });
-    expect(parseOpenWindow("全天开放")).toBeNull();
-  });
-
   it("adds days across month and year boundaries", () => {
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
     expect(addDays("2026-02-28", 1)).toBe("2026-03-01");
   });
 });
+
+const on = { date: "2026-11-10" };
 
 describe("scheduleDay", () => {
   it("chains stops with real travel time plus a transfer buffer", () => {
@@ -46,6 +42,7 @@ describe("scheduleDay", () => {
       "balanced",
       [sight("A", 60), sight("B", 30)],
       [{ minutes: 20 }],
+      on,
     );
     expect(slots[0]).toMatchObject({ start: "09:00", end: "10:00" });
     expect(slots[1].start).toBe(toClock(600 + 20 + TRANSFER_BUFFER_MIN));
@@ -56,6 +53,7 @@ describe("scheduleDay", () => {
       "balanced",
       [sight("A", 60), meal("L", "lunch")],
       [{ minutes: 10 }],
+      on,
     );
     expect(slots[1].start).toBe("11:30");
     expect(slots[1].warnings.join()).toContain("空闲");
@@ -66,13 +64,14 @@ describe("scheduleDay", () => {
       "balanced",
       [sight("A", 600), sight("Museum", 90, "09:00-17:00")],
       [{ minutes: 15 }],
+      on,
     );
     expect(slots).toHaveLength(2);
-    expect(slots[1].warnings.join()).toContain("结束营业");
+    expect(slots[1].warnings.join()).toContain("停止入场");
   });
 
   it("delays to opening time", () => {
-    const { slots } = scheduleDay("packed", [sight("Temple", 60, "09:30-17:00")], []);
+    const { slots } = scheduleDay("packed", [sight("Temple", 60, "09:30-17:00")], [], on);
     expect(slots[0].start).toBe("09:30");
   });
 
@@ -81,6 +80,7 @@ describe("scheduleDay", () => {
       "balanced",
       [sight("A", 60), sight("B", 60)],
       [{ minutes: null }],
+      on,
     );
     expect(slots[1].start).toBe(toClock(600 + UNKNOWN_LEG_MIN + TRANSFER_BUFFER_MIN));
     expect(warnings.join()).toContain("未取得路线数据");
@@ -88,6 +88,7 @@ describe("scheduleDay", () => {
 
   it("starts day one after arrival plus settling time and the hotel leg", () => {
     const { slots } = scheduleDay("balanced", [sight("A", 60)], [], {
+      ...on,
       arrival: "13:00",
       startLeg: { minutes: 20 },
     });
@@ -98,6 +99,7 @@ describe("scheduleDay", () => {
 
   it("warns when the last day ends too close to departure", () => {
     const { warnings } = scheduleDay("balanced", [sight("A", 360)], [], {
+      ...on,
       departure: "15:00",
     });
     expect(warnings.join()).toContain("返程");

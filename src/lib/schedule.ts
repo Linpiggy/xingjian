@@ -3,12 +3,13 @@
  * 营业时间与用餐窗口计算，保证时间轴自洽，冲突以警告形式显式呈现而不是静默删除。
  */
 import type { Leg, Pace, Place, StopKind } from "./schema";
-import { parseOpenWindow, toClock, toMinutes } from "./time";
+import { openWindows, stopWindows, windowAt } from "./opening";
+import { toClock, toMinutes } from "./time";
 
 export interface ScheduleInput {
   kind: StopKind;
   mealType: "breakfast" | "lunch" | "dinner" | "snack" | null;
-  place: Pick<Place, "name" | "openTime">;
+  place: Pick<Place, "name" | "openTime"> & Partial<Pick<Place, "category">>;
   durationMin: number;
 }
 
@@ -24,7 +25,7 @@ export const DAY_START: Record<Pace, string> = {
   packed: "08:00",
 };
 
-const MEAL_WINDOWS = {
+export const MEAL_WINDOWS = {
   breakfast: { from: "07:00", to: "10:00" },
   lunch: { from: "11:30", to: "13:30" },
   dinner: { from: "17:30", to: "20:00" },
@@ -35,12 +36,17 @@ export const TRANSFER_BUFFER_MIN = 10;
 /** 交通耗时未知时的保守估算 */
 export const UNKNOWN_LEG_MIN = 30;
 
+/** 只比关门晚几分钟结束时不算冲突 */
+const CLOSING_GRACE_MIN = 10;
+
 /** 抵达后出站、去酒店放行李的预留时间 */
 export const ARRIVAL_SETTLE_MIN = 60;
 /** 离开前回酒店取行李并赶往车站/机场的预留时间 */
 export const DEPARTURE_RESERVE_MIN = 90;
 
 export interface DayConstraints {
+  /** 当天日期，用于判断季节与星期对应的营业时间 */
+  date: string;
   /** 从酒店到第一站的交通 */
   startLeg?: Pick<Leg, "minutes"> | null;
   /** 当天最早可开始时间（第一天抵达时间） */
@@ -60,7 +66,7 @@ export function scheduleDay(
   pace: Pace,
   stops: ScheduleInput[],
   legs: Pick<Leg, "minutes">[],
-  constraints: DayConstraints = {},
+  constraints: DayConstraints,
 ): { slots: ScheduledSlot[]; warnings: string[] } {
   const dayWarnings: string[] = [];
   let cursor = toMinutes(DAY_START[pace]) ?? 540;
@@ -100,18 +106,27 @@ export function scheduleDay(
       }
     }
 
-    const window = parseOpenWindow(stop.place.openTime);
-    if (window && stop.kind !== "rest") {
-      if (start < window.open) {
-        if (window.open - start > 30) {
-          warnings.push(`${toClock(window.open)} 才开门，已顺延等待`);
+    const windows = stopWindows(stop, constraints.date);
+    if (windows) {
+      const window = windowAt(windows, start);
+      if (!windows.length) {
+        warnings.push(
+          openWindows(stop.place, constraints.date)?.length
+            ? "这个饭点不营业，请换一家"
+            : "当天不开放，请换一天或替换",
+        );
+      } else if (!window) {
+        warnings.push(`到达时（${toClock(start)}）已停止入场，请调整顺序或替换`);
+      } else {
+        if (start < window.open) {
+          if (window.open - start > 30) {
+            warnings.push(`${toClock(window.open)} 才开门，已顺延等待`);
+          }
+          start = window.open;
         }
-        start = window.open;
-      }
-      if (start >= window.close) {
-        warnings.push(`到达时（${toClock(start)}）可能已结束营业，请调整顺序或替换`);
-      } else if (start + stop.durationMin > window.close) {
-        warnings.push(`闭园/打烊前仅剩 ${window.close - start} 分钟，游览可能不完整`);
+        if (start + stop.durationMin > window.close + CLOSING_GRACE_MIN) {
+          warnings.push(`关门前仅剩 ${window.close - start} 分钟，游览可能不完整`);
+        }
       }
     }
 
@@ -169,4 +184,20 @@ export function requiredMeals(
     }
     return true;
   });
+}
+
+/** 会让行程走不通的冲突：进不去或赶不上车；其余提醒不影响按计划走完 */
+export const isBlocking = (warning: string) =>
+  /不开放|不营业|停止入场|赶不上/.test(warning);
+
+/** 到得太晚或走得太早的那天，不要求安排景点 */
+export function needsSight(
+  day: number,
+  totalDays: number,
+  arrival: string | null,
+  departure: string | null,
+): boolean {
+  const arrive = day === 1 && arrival ? (toMinutes(arrival) ?? 0) : 0;
+  const leave = day === totalDays && departure ? (toMinutes(departure) ?? 1440) : 1440;
+  return arrive + ARRIVAL_SETTLE_MIN < 19 * 60 && leave - DEPARTURE_RESERVE_MIN > 11 * 60;
 }

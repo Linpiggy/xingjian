@@ -3,13 +3,14 @@ import { describe, expect, it } from "vitest";
 import { planRemedies } from "@/lib/contingency";
 import { runStats } from "@/lib/run-stats";
 import { tripRequestSchema, tripSchema, type AgentSpan } from "@/lib/schema";
-import { fortifyDay, simulateDay, simulateTrip } from "@/lib/simulate";
+import { fortifyDay } from "@/lib/fortify";
+import { simulateDay, simulateTrip } from "@/lib/simulate";
 import { buildDay, dayToDraft } from "@/server/agent/enrich";
 import { AgentSession } from "@/server/agent/session";
 import type { AmapClient } from "@/server/providers/amap";
 import { explain, retrieve } from "@/server/rag/retriever";
 
-const data = JSON.parse(readFileSync("src/data/samples/hangzhou.json", "utf8"));
+const data = JSON.parse(readFileSync("tests/fixtures/risky-trip.json", "utf8"));
 const trip = tripSchema.parse(data.trip);
 const request = tripRequestSchema.parse(data.request);
 const lastDay = trip.days[1];
@@ -39,9 +40,9 @@ describe("行程预演", () => {
   it("返程车越晚越容易赶上", () => {
     const later = structuredClone(trip);
     later.intercity!.inbound!.depart = "22:30";
-    const input = { day: lastDay, stops: lastDay.stops, legs: lastDay.legs };
-    const before = simulateDay(input, trip, request).train!.catch;
-    expect(simulateDay(input, later, request).train!.catch).toBeGreaterThan(before);
+    const before = simulateDay(lastDay, lastDay, trip, request).train!.catch;
+    const after = simulateDay(lastDay, lastDay, later, request).train!.catch;
+    expect(after).toBeGreaterThan(before);
   });
 
   it("加固能提高成功率，且不动锁定站、必去地点和正餐数量", () => {
@@ -58,6 +59,29 @@ describe("行程预演", () => {
     expect(meals(plan.stops)).toBe(meals(day.stops));
     const first = fortifyDay(trip.days[0], trip, request, "holiday")!;
     expect(first.stops.some((stop) => stop.place.name === "灵隐寺")).toBe(true);
+  });
+
+  it("排在关门之后的站点，换个顺序就能走通，不必删减", () => {
+    const day = structuredClone(trip.days[0]);
+    const [hotel, temple, lunch, wetland] = day.stops;
+    // 午饭后先去全天开放的地方，再去 17:30 关门的地方
+    wetland.place.openTime = null;
+    temple.place.openTime = "08:00-17:30";
+    lunch.place.openTime = "11:00-21:00";
+    day.stops = [hotel, lunch, wetland, { ...temple, durationMin: 120 }];
+    day.legs = day.legs.slice(0, 3).map((leg) => ({ ...leg, minutes: 40 }));
+    const plan = fortifyDay(day, trip, request)!;
+    expect(plan.before).toBeLessThan(0.5);
+    expect(plan.after).toBeGreaterThan(0.9);
+    expect(plan.dropped).toEqual([]);
+    expect(plan.actions.join()).toContain("顺序改为");
+  });
+
+  it("带爸妈同行会降低成功率", () => {
+    const usual = simulateTrip(trip, request).days[1].finish.p50;
+    expect(simulateTrip(trip, request, "parents").days[1].finish.p50).toBeGreaterThan(
+      usual,
+    );
   });
 });
 
@@ -129,6 +153,7 @@ describe("观测指标", () => {
     input: "",
     output: "",
     usage: null,
+    check: null,
     ...patch,
   });
 

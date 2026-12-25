@@ -4,7 +4,7 @@
  */
 import { distanceMeters } from "./geo";
 import { replacementStop } from "./replacement";
-import { scheduleDay } from "./schedule";
+import { isBlocking, scheduleDay } from "./schedule";
 import type { Day, Leg, Place, Stop, Trip, TripRequest } from "./schema";
 import { estimateLeg } from "./simulate";
 import { toClock, toMinutes } from "./time";
@@ -81,6 +81,7 @@ export function estimateRest(
     rest,
     rest.slice(1).map((stop, i) => legBetween(rest[i], stop)),
     {
+      date: day.date,
       arrival: now,
       arrivalSettle: 0,
       startLeg: doneCount > 0 ? legBetween(stops[doneCount - 1], rest[0]) : day.startLeg,
@@ -96,7 +97,7 @@ export function estimateRest(
       ...warnings,
       ...slots.flatMap((slot, i) =>
         slot.warnings
-          .filter((text) => /结束营业|仅剩|偏晚/.test(text))
+          .filter((text) => isBlocking(text) || /仅剩|偏晚/.test(text))
           .map((text) => `${rest[i].place.name}：${text}`),
       ),
     ],

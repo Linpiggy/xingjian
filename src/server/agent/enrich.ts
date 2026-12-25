@@ -26,7 +26,24 @@ import type { AgentSession, DayDraft } from "./session";
 
 const WALK_LIMIT_METERS = 1300;
 
-async function computeLeg(session: AgentSession, from: Place, to: Place): Promise<Leg> {
+function computeLeg(session: AgentSession, from: Place, to: Place): Promise<Leg> {
+  const key = `${from.id}>${to.id}`;
+  const cached = session.legs.get(key);
+  if (cached) {
+    return cached;
+  }
+  const leg = queryLeg(session, from, to).then((result) => {
+    // 没查到的不缓存，下次重排时再试
+    if (result.minutes === null) {
+      session.legs.delete(key);
+    }
+    return result;
+  });
+  session.legs.set(key, leg);
+  return leg;
+}
+
+async function queryLeg(session: AgentSession, from: Place, to: Place): Promise<Leg> {
   const { travelers, travelerType, accessibility } = session.request;
   const straight = distanceMeters(from.location, to.location);
   if (straight < 60) {
@@ -151,11 +168,6 @@ export async function buildDay(
   resume: ResumePoint | null = null,
 ): Promise<Day> {
   const places = draft.stops.map((stop) => session.places.get(stop.placeId) as Place);
-  const legs: Leg[] = [];
-  for (let i = 1; i < places.length; i += 1) {
-    const walked = resume && i < resume.doneCount ? resume.original.legs[i - 1] : null;
-    legs.push(walked ?? (await computeLeg(session, places[i - 1], places[i])));
-  }
   const totalDays = session.request.days;
   const arrivalTime = session.effectiveArrival();
   const departureTime = session.effectiveDeparture();
@@ -174,10 +186,18 @@ export async function buildDay(
     : hotel && !isLast
       ? hotel
       : null;
-  const startLeg = startFrom ? await computeLeg(session, startFrom, places[0]) : null;
-  const endLeg = endAt
-    ? await computeLeg(session, places[places.length - 1], endAt)
-    : null;
+  const date = addDays(session.request.startDate, draft.day - 1);
+  const [startLeg, endLeg, ...legs] = await Promise.all([
+    startFrom ? computeLeg(session, startFrom, places[0]) : null,
+    endAt ? computeLeg(session, places[places.length - 1], endAt) : null,
+    ...places
+      .slice(1)
+      .map((place, i) =>
+        resume && i + 1 < resume.doneCount
+          ? Promise.resolve(resume.original.legs[i])
+          : computeLeg(session, places[i], place),
+      ),
+  ]);
   const doneCount = resume?.doneCount ?? 0;
   const { slots: planned, warnings } = scheduleDay(
     session.request.pace,
@@ -189,6 +209,7 @@ export async function buildDay(
     })),
     legs.slice(doneCount),
     {
+      date,
       startLeg: doneCount > 0 ? legs[doneCount - 1] : startLeg,
       arrival: resume ? resume.now : draft.day === 1 ? arrivalTime : null,
       arrivalSettle: resume ? 0 : arrivalStation ? 20 : undefined,
@@ -204,7 +225,6 @@ export async function buildDay(
     })),
     ...planned,
   ];
-  const date = addDays(session.request.startDate, draft.day - 1);
   const weather = session.weather?.find((item) => item.date === date) ?? null;
   // 下午三点以后才吃的“午餐”实际是点心：改标为小食，避免时间轴出现 16 点吃午饭
   const lateLunch = (i: number) =>
@@ -416,11 +436,19 @@ function collectCandidates(session: AgentSession, days: Day[]): Place[] {
     used.add(session.hotel.place.id);
   }
   const rest = [...session.places.values()].filter((place) => !used.has(place.id));
-  const food = rest.filter((place) => place.category === "food").slice(-40);
-  const other = rest
-    .filter((place) => place.category !== "food" && place.category !== "hotel")
+  const food = rest
+    .filter((place) => place.category === "food" && !session.released.has(place.id))
     .slice(-40);
-  return [...other, ...food];
+  const released = rest.filter((place) => session.released.has(place.id));
+  const other = rest
+    .filter(
+      (place) =>
+        place.category !== "food" &&
+        place.category !== "hotel" &&
+        !session.released.has(place.id),
+    )
+    .slice(released.length - 40);
+  return [...released, ...other, ...food].slice(0, 80);
 }
 
 /** 手动编辑后重算预算：住宿按原口径保留，其余按当前行程汇总 */

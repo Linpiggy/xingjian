@@ -8,26 +8,22 @@ import type { Coordinate, Place, Train, TrainLeg, Weather } from "@/lib/schema";
 import { toMinutes } from "@/lib/time";
 import { AppError } from "@/server/errors";
 
-const MIN_INTERVAL_MS = 380;
+/** 个人 Key 每类接口限每秒 3 次，不同接口分别计算 */
+const MIN_INTERVAL_MS = 360;
 /** 境外数据没有开放（含港澳台） */
 const NOT_COVERED = "10045";
 const RETRY_CODES = new Set(["10004", "10021"]);
 
-let gate: Promise<unknown> = Promise.resolve();
-let lastCallAt = 0;
+const lanes = new Map<string, number>();
 
-/** 个人 Key 并发额度很低，所有请求串行并保持最小间隔 */
-function throttle<T>(task: () => Promise<T>): Promise<T> {
-  const run = gate.then(async () => {
-    const wait = Math.max(0, lastCallAt + MIN_INTERVAL_MS - Date.now());
-    if (wait > 0) {
-      await new Promise((resolve) => setTimeout(resolve, wait));
-    }
-    lastCallAt = Date.now();
-    return task();
-  });
-  gate = run.catch(() => undefined);
-  return run;
+/** 按接口分道限速：同一接口保持最小间隔，不同接口互不等待 */
+async function pace(path: string): Promise<void> {
+  const now = Date.now();
+  const at = Math.max(now, lanes.get(path) ?? 0);
+  lanes.set(path, at + MIN_INTERVAL_MS);
+  if (at > now) {
+    await new Promise((resolve) => setTimeout(resolve, at - now));
+  }
 }
 
 const text = z
@@ -188,42 +184,39 @@ export class AmapClient {
   private async request(
     path: string,
     params: Record<string, string>,
-    retried = false,
+    retries = 2,
   ): Promise<unknown> {
-    return throttle(async (): Promise<unknown> => {
-      const url = new URL(path, "https://restapi.amap.com");
-      url.search = new URLSearchParams({ ...params, key: this.key }).toString();
-      let response: Response;
-      try {
-        response = await this.transport(url, {
-          cache: "no-store",
-          redirect: "error",
-          signal: AbortSignal.timeout(8000),
-        });
-      } catch {
-        throw new AppError("upstream", "高德服务请求超时或网络异常");
-      }
-      if (!response.ok) {
-        throw new AppError("upstream", `高德服务暂不可用（HTTP ${response.status}）`);
-      }
-      const body = (await response.json()) as { status?: string; infocode?: string };
-      if (body.status !== "1") {
-        if (!retried && body.infocode && RETRY_CODES.has(body.infocode)) {
-          await new Promise((resolve) => setTimeout(resolve, 900));
-          return null;
-        }
-        if (body.infocode === NOT_COVERED) {
-          throw new AppError(
-            "not_covered",
-            "这个地方还没有可用的地图数据，目前支持中国内地的城市，换一个目的地试试",
-          );
-        }
-        throw new AppError("upstream", `高德请求未成功（${body.infocode ?? "unknown"}）`);
-      }
-      return body as unknown;
-    }).then((result): Promise<unknown> | unknown =>
-      result === null ? this.request(path, params, true) : result,
-    );
+    await pace(path);
+    const url = new URL(path, "https://restapi.amap.com");
+    url.search = new URLSearchParams({ ...params, key: this.key }).toString();
+    let response: Response;
+    try {
+      response = await this.transport(url, {
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(8000),
+      });
+    } catch {
+      throw new AppError("upstream", "高德服务请求超时或网络异常");
+    }
+    if (!response.ok) {
+      throw new AppError("upstream", `高德服务暂不可用（HTTP ${response.status}）`);
+    }
+    const body = (await response.json()) as { status?: string; infocode?: string };
+    if (body.status === "1") {
+      return body;
+    }
+    if (body.infocode && RETRY_CODES.has(body.infocode) && retries > 0) {
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      return this.request(path, params, retries - 1);
+    }
+    if (body.infocode === NOT_COVERED) {
+      throw new AppError(
+        "not_covered",
+        "这个地方还没有可用的地图数据，目前支持中国内地的城市，换一个目的地试试",
+      );
+    }
+    throw new AppError("upstream", `高德请求未成功（${body.infocode ?? "unknown"}）`);
   }
 
   async searchText(city: string, keyword: string, limit = 8): Promise<Place[]> {

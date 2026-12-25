@@ -5,22 +5,10 @@
 import recorded from "@/data/runs/recorded.json";
 import sample from "@/data/samples/hangzhou.json";
 import { INCIDENT_TEXT, planRemedies, type Incident } from "@/lib/contingency";
+import { fortifyDay } from "@/lib/fortify";
 import { runStats } from "@/lib/run-stats";
-import {
-  tripRequestSchema,
-  tripSchema,
-  type AgentSpan,
-  type Day,
-  type Stop,
-} from "@/lib/schema";
-import {
-  ASSUMPTIONS,
-  estimateLeg,
-  fortifyDay,
-  simulateDay,
-  simulateTrip,
-  type DayForecast,
-} from "@/lib/simulate";
+import { tripRequestSchema, tripSchema, type AgentSpan } from "@/lib/schema";
+import { ASSUMPTIONS, simulateDay, simulateTrip, type DayForecast } from "@/lib/simulate";
 import { discoverCities } from "@/server/rag/retriever";
 
 export interface FanData {
@@ -50,17 +38,6 @@ function toFan(forecast: DayForecast): FanData {
   };
 }
 
-/** 站点变化后的路段：相邻关系不变的沿用真实路线，其余按距离估算 */
-function legsFor(day: Day, stops: Stop[]) {
-  return stops.slice(1).map((stop, index) => {
-    const from = stops[index];
-    const origin = day.stops.findIndex((item) => item.place.id === from.place.id);
-    return day.stops[origin + 1]?.place.id === stop.place.id && day.legs[origin]
-      ? day.legs[origin]
-      : estimateLeg(from, stop);
-  });
-}
-
 function build() {
   const request = tripRequestSchema.parse(sample.request);
   const trip = tripSchema.parse(sample.trip);
@@ -72,15 +49,7 @@ function build() {
   const preview = {
     day: riskyDay.day,
     before: toFan(riskiest),
-    after: plan
-      ? toFan(
-          simulateDay(
-            { day: riskyDay, stops: plan.stops, legs: legsFor(riskyDay, plan.stops) },
-            trip,
-            request,
-          ),
-        )
-      : null,
+    after: plan ? toFan(simulateDay(riskyDay, plan.route, trip, request)) : null,
     actions: plan?.actions ?? [],
   };
 

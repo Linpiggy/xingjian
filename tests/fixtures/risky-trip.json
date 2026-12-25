@@ -1,0 +1,1474 @@
+{
+  "request": {
+    "city": "杭州",
+    "startDate": "2026-11-21",
+    "days": 2,
+    "travelers": 2,
+    "travelerType": "couple",
+    "budgetPerPerson": 1500,
+    "pace": "balanced",
+    "interests": ["自然风光", "历史文化", "地道美食"],
+    "mustSee": "灵隐寺",
+    "foodPreference": "想吃杭帮菜，不吃辣",
+    "notes": "想看一次西湖日落",
+    "accessibility": false,
+    "arrivalTime": null,
+    "departureTime": null,
+    "hotelName": "",
+    "origin": "上海"
+  },
+  "trip": {
+    "title": "杭州两日：灵隐听钟，西湖看落日",
+    "subtitle": "11月21—22日 · 两人 · 古刹、湿地与西湖日落",
+    "city": "杭州",
+    "overview": "两天按\"西侧山中—东侧湖岸\"分区走，避免折返。第一天上午进灵隐寺看飞来峰石窟，午后到西溪湿地坐摇橹船穿芦花荡；第二天从断桥沿白堤走到孤山看省博，午餐后骑苏堤南下，傍晚登雷峰塔看夕阳落湖，最后在河坊街吃一顿杭帮菜再赶车。全程杭帮菜为主，口味清淡偏甜不辣；住宿选在湖滨解放路，西湖与河坊街都在步行圈内。",
+    "days": [
+      {
+        "day": 1,
+        "date": "2026-11-21",
+        "theme": "灵隐古刹与西溪芦花",
+        "summary": "上午先到灵隐寺避开人流看飞来峰石窟，午餐在灵隐附近吃杭帮菜，下午去西溪湿地坐摇橹船看秋芦，晚上回湖滨吃杭帮菜。",
+        "stops": [
+          {
+            "kind": "rest",
+            "mealType": null,
+            "place": {
+              "id": "B0GKFULTJK",
+              "name": "如家精选酒店(杭州西湖步行街湖滨银泰店)",
+              "address": "解放路174号",
+              "location": [120.16888, 30.25083],
+              "type": "宾馆酒店",
+              "rating": 4.5,
+              "avgCost": null,
+              "openTime": null,
+              "photos": [
+                "https://store.is.autonavi.com/showpic/edbd28bbf8987fccfc9a93398b21712f",
+                "https://store.is.autonavi.com/showpic/84e13d10030516820a17988811606fc8",
+                "https://store.is.autonavi.com/showpic/d0e5d498ac44f5cc4b2d4c0f2c23be38"
+              ],
+              "citycode": "0571",
+              "adcode": "330102",
+              "category": "hotel",
+              "signatureDishes": [],
+              "tel": "0571-28830399"
+            },
+            "start": "10:46",
+            "end": "11:06",
+            "durationMin": 20,
+            "title": "酒店寄存行李",
+            "description": "从杭州东站坐地铁到定安路站，先到酒店放行李，轻装出发。",
+            "highlights": [],
+            "tips": [],
+            "ticketCny": null,
+            "mealCny": null,
+            "dishes": [],
+            "citations": [],
+            "warnings": [],
+            "ticketSource": null,
+            "locked": false,
+            "userEdited": false
+          },
+          {
+            "kind": "sight",
+            "mealType": null,
+            "place": {
+              "id": "B023B02842",
+              "name": "灵隐寺",
+              "address": "法云弄1号",
+              "location": [120.10141, 30.24083],
+              "type": "国家级景点",
+              "rating": 4.8,
+              "avgCost": null,
+              "openTime": "07:30-18:00",
+              "photos": [
+                "https://store.is.autonavi.com/showpic/4aa0a6a1b6ee72c9833441f363cbb43a",
+                "https://store.is.autonavi.com/showpic/c7cccce2249dbb7aa013ee0b06888e9d",
+                "https://store.is.autonavi.com/showpic/69e2dbe5322886d53ed57057e9ab5514"
+              ],
+              "citycode": "0571",
+              "adcode": "330106",
+              "category": "sight",
+              "signatureDishes": [],
+              "tel": null
+            },
+            "start": "11:50",
+            "end": "13:50",
+            "durationMin": 120,
+            "title": "灵隐寺·飞来峰石窟",
+            "description": "先买飞来峰景区票进山，看五代至宋元的石窟造像，再在寺门另购香花券入寺。上午人少，大雄宝殿与药师殿可以慢慢走。",
+            "highlights": ["飞来峰造像", "大雄宝殿", "冷泉亭"],
+            "tips": ["飞来峰门票与香花券分开收费", "衣着得体，勿拍僧人"],
+            "ticketCny": 75,
+            "mealCny": null,
+            "dishes": [],
+            "citations": ["hz-lingyin"],
+            "warnings": [],
+            "ticketSource": null,
+            "locked": false,
+            "userEdited": false
+          },
+          {
+            "kind": "meal",
+            "mealType": "lunch",
+            "place": {
+              "id": "B0FFHR5QC2",
+              "name": "灵隐大食堂",
+              "address": "天竺路15号",
+              "location": [120.10603, 30.23975],
+              "type": "中餐厅",
+              "rating": 4.5,
+              "avgCost": 69,
+              "openTime": "09:00-21:00",
+              "photos": [
+                "https://aos-comment.amap.com/B0FFHR5QC2/comment/content_media_external_images_media_1000013965_ss__1745026292882_87565485.jpg",
+                "https://aos-comment.amap.com/B0FFHR5QC2/comment/489A8C79_D4CB_47ED_BCF5_0E86442060F5_L0_001_1170_153_1760686591700_33283213.jpg",
+                "https://store.is.autonavi.com/showpic/e093f8d27e0e5e296d0601e30eb6c579"
+              ],
+              "citycode": "0571",
+              "adcode": "330106",
+              "category": "food",
+              "signatureDishes": [
+                "西湖牛肉羹",
+                "东坡肉",
+                "叫花鸡",
+                "龙井虾仁",
+                "叫化童鸡",
+                "西湖醋鱼"
+              ],
+              "tel": null
+            },
+            "start": "14:11",
+            "end": "15:11",
+            "durationMin": 60,
+            "title": "灵隐大食堂·杭帮菜午餐",
+            "description": "就在天竺路上，离寺门步行几分钟，家常杭帮菜口味清淡不辣，适合下山后补一顿热饭。",
+            "highlights": [],
+            "tips": [],
+            "ticketCny": null,
+            "mealCny": 70,
+            "dishes": ["西湖醋鱼", "东坡肉", "龙井虾仁", "西湖牛肉羹"],
+            "citations": [],
+            "warnings": ["用餐时间偏晚（14:11），建议提前垫补或调整前序行程"],
+            "ticketSource": null,
+            "locked": false,
+            "userEdited": false
+          },
+          {
+            "kind": "sight",
+            "mealType": null,
+            "place": {
+              "id": "B023B06P06",
+              "name": "西溪国家湿地公园",
+              "address": "天目山路518号",
+              "location": [120.06116, 30.25508],
+              "type": "国家级景点",
+              "rating": 4.7,
+              "avgCost": null,
+              "openTime": "10月8日至3月31日 周一至周日 08:00-17:30 门票售票时间:8:00-16:30,船票售票时间:8:00-16:15,观光车环线售票时间:8:00-16:00（节假日视乘车客流调整环线售票截止时间）,单程售票时间 8:00-17:20；4月1日至10月7日 周一至周日 07:30-18:30 门票售票时间:7:30-17:30,船票售票时间:7:30-16:45，观光车环线售票时间:7:30-17:00（节假日视乘车客流调整环线售票截止时间），单程售票时间 7:30-18:20；",
+              "photos": [
+                "https://store.is.autonavi.com/showpic/ee8ba4fd213aa0ee5605e41415921500",
+                "https://store.is.autonavi.com/showpic/5723d86c8f567ebcbe763c66cb8258f6",
+                "https://store.is.autonavi.com/showpic/fae72ff9341884ff26f2c1102f20a2ab"
+              ],
+              "citycode": "0571",
+              "adcode": "330106",
+              "category": "sight",
+              "signatureDishes": [],
+              "tel": "0571-88106696"
+            },
+            "start": "15:53",
+            "end": "17:53",
+            "durationMin": 120,
+            "title": "西溪国家湿地公园",
+            "description": "从灵隐打车约20分钟到周家村入口，坐摇橹船穿芦苇荡，11月芦花正白，人少安静，适合两人慢慢逛。",
+            "highlights": ["摇橹船", "秋芦飞雪", "周家村水街"],
+            "tips": ["船票与门票分开，末班船约16:15", "园区大，建议船进车出"],
+            "ticketCny": 80,
+            "mealCny": null,
+            "dishes": [],
+            "citations": ["hz-transport"],
+            "warnings": ["闭园/打烊前仅剩 97 分钟，游览可能不完整"],
+            "ticketSource": null,
+            "locked": false,
+            "userEdited": false
+          },
+          {
+            "kind": "meal",
+            "mealType": "dinner",
+            "place": {
+              "id": "B0FFK9EC1J",
+              "name": "印湖饭店·传承经典杭帮菜(西湖断桥店)",
+              "address": "宝石山下二弄2-6号4幢如家酒店斜对面",
+              "location": [120.1523, 30.26124],
+              "type": "中餐厅",
+              "rating": 4.6,
+              "avgCost": 75,
+              "openTime": "09:00-23:00",
+              "photos": [
+                "https://store.is.autonavi.com/showpic/8459144120af132b513f03c5e0a8b078",
+                "https://aos-comment.amap.com/B0FFK9EC1J/comment/content_media_external_file_1000099358_ss__1764320747379_88551858.jpg",
+                "https://aos-comment.amap.com/B0FFK9EC1J/comment/C254D773_AA6F_4479_9FA4_D876B11A81CC_L0_001_1170_147_1764033516421_35343346.jpg"
+              ],
+              "citycode": "0571",
+              "adcode": "330106",
+              "category": "food",
+              "signatureDishes": [
+                "龙井虾仁",
+                "东坡肉",
+                "私房土烧鱼头",
+                "小炒黄牛肉",
+                "家常菜",
+                "西湖醋鱼",
+                "叫花鸡",
+                "西湖牛肉羹"
+              ],
+              "tel": "0571-87031855"
+            },
+            "start": "18:51",
+            "end": "20:11",
+            "durationMin": 80,
+            "title": "印湖饭店·杭帮菜晚餐",
+            "description": "宝石山下二弄的杭帮菜馆，营业到23点，离酒店步行可达，菜式经典不辣。",
+            "highlights": [],
+            "tips": [],
+            "ticketCny": null,
+            "mealCny": 75,
+            "dishes": ["龙井虾仁", "东坡肉", "西湖醋鱼", "私房土烧鱼头"],
+            "citations": ["hz-food"],
+            "warnings": [],
+            "ticketSource": null,
+            "locked": false,
+            "userEdited": false
+          }
+        ],
+        "legs": [
+          {
+            "mode": "taxi",
+            "minutes": 34,
+            "meters": 9960,
+            "costCny": 13,
+            "summary": "打车约 34 分钟，车费约 ¥25/车",
+            "path": [
+              [120.16903, 30.25103],
+              [120.16955, 30.25103]
+            ],
+            "alternative": "公交/地铁约 82 分钟：地铁1号线 → 地铁3号线 → 103路"
+          },
+          {
+            "mode": "walking",
+            "minutes": 11,
+            "meters": 826,
+            "costCny": 0,
+            "path": [
+              [120.10145, 30.24084],
+              [120.1015, 30.24069]
+            ],
+            "summary": "步行",
+            "alternative": null
+          },
+          {
+            "mode": "transit",
+            "minutes": 32,
+            "meters": 7778,
+            "costCny": 19,
+            "summary": "地铁3号线",
+            "path": [
+              [120.10579, 30.23971],
+              [120.10572, 30.24001]
+            ],
+            "alternative": "打车约 21 分钟，人均约 ¥12"
+          },
+          {
+            "mode": "transit",
+            "minutes": 48,
+            "meters": 10035,
+            "costCny": 4,
+            "summary": "地铁3号线",
+            "path": [
+              [120.06107, 30.25505],
+              [120.0611, 30.25496]
+            ],
+            "alternative": "打车约 29 分钟，人均约 ¥15"
+          }
+        ],
+        "startLeg": {
+          "mode": "transit",
+          "minutes": 31,
+          "meters": 10021,
+          "costCny": 4,
+          "summary": "地铁1号线",
+          "path": [
+            [120.21272, 30.29091],
+            [120.21272, 30.29092]
+          ],
+          "alternative": "打车约 28 分钟，人均约 ¥12"
+        },
+        "endLeg": {
+          "mode": "taxi",
+          "minutes": 17,
+          "meters": 3383,
+          "costCny": 6,
+          "summary": "打车约 17 分钟，车费约 ¥11/车",
+          "path": [
+            [120.15226, 30.26132],
+            [120.15238, 30.26138]
+          ],
+          "alternative": "公交/地铁约 43 分钟：地铁1号线"
+        },
+        "weather": null,
+        "warnings": []
+      },
+      {
+        "day": 2,
+        "date": "2026-11-22",
+        "theme": "西湖环湖与日落",
+        "summary": "上午断桥白堤散步后看省博，午餐吃湖滨杭帮菜，下午苏堤骑行到南端，登雷峰塔看西湖日落，晚上在河坊街吃杭帮菜后回酒店取行李去杭州东站。",
+        "stops": [
+          {
+            "kind": "sight",
+            "mealType": null,
+            "place": {
+              "id": "B023B01EE6",
+              "name": "杭州西湖风景名胜区-断桥残雪",
+              "address": "龙井路1号杭州西湖风景名胜区内(东北角)",
+              "location": [120.15135, 30.25815],
+              "type": "国家级景点",
+              "rating": 4.9,
+              "avgCost": null,
+              "openTime": "24小时营业",
+              "photos": [
+                "https://store.is.autonavi.com/showpic/478ddbbf592df9e88466a3e10c5d6b70",
+                "https://store.is.autonavi.com/showpic/69e9b2188cacb3f4eb1eacde29b7787e",
+                "https://store.is.autonavi.com/showpic/291127f3f2d2ceba0de575038ad6c885"
+              ],
+              "citycode": "0571",
+              "adcode": "330106",
+              "category": "sight",
+              "signatureDishes": [],
+              "tel": null
+            },
+            "start": "09:51",
+            "end": "10:36",
+            "durationMin": 45,
+            "title": "断桥残雪·白堤漫步",
+            "description": "从酒店步行到湖滨，沿北山街到断桥，白堤上远眺保俶塔，清晨湖面最静。",
+            "highlights": ["断桥", "白堤", "保俶塔远景"],
+            "tips": [],
+            "ticketCny": 0,
+            "mealCny": null,
+            "dishes": [],
+            "citations": ["hz-overview"],
+            "warnings": [],
+            "ticketSource": null,
+            "locked": false,
+            "userEdited": false
+          },
+          {
+            "kind": "sight",
+            "mealType": null,
+            "place": {
+              "id": "B023B06XVX",
+              "name": "浙江省博物馆(孤山馆区)",
+              "address": "孤山路25号",
+              "location": [120.14378, 30.25124],
+              "type": "博物馆",
+              "rating": 4.7,
+              "avgCost": null,
+              "openTime": "周二至周日 09:00-17:00开放 最晚进入16:30； 周一 全天不开放(遇法定节假日正常开放，闭馆顺延至节后第一天 )；清明节,端午节,中秋节,国庆节 09:00-17:00开放 最晚进入16:30；具体开放时间以官方通知为准",
+              "photos": [
+                "https://store.is.autonavi.com/showpic/9cb883411f7c9ff49fb41d3d695839ce",
+                "https://store.is.autonavi.com/showpic/3681e5491f4333d4140a03c4c0e24ae5",
+                "https://store.is.autonavi.com/showpic/143d5609fdd06f9c78ce71fd952f5323"
+              ],
+              "citycode": "0571",
+              "adcode": "330106",
+              "category": "sight",
+              "signatureDishes": [],
+              "tel": "0571-86013085"
+            },
+            "start": "11:03",
+            "end": "12:18",
+            "durationMin": 75,
+            "title": "浙江省博物馆孤山馆区",
+            "description": "孤山南麓的省博老馆，看越窑青瓷与书画，室内安静，适合上午慢逛。",
+            "highlights": ["越窑青瓷", "文澜阁", "孤山园林"],
+            "tips": ["周一闭馆，需提前预约"],
+            "ticketCny": 0,
+            "mealCny": null,
+            "dishes": [],
+            "citations": [],
+            "warnings": [],
+            "ticketSource": null,
+            "locked": false,
+            "userEdited": false
+          },
+          {
+            "kind": "meal",
+            "mealType": "lunch",
+            "place": {
+              "id": "B0L17M7GF6",
+              "name": "菲乐餐厅(湖滨店)",
+              "address": "湖滨路36号华侨饭店正门南侧",
+              "location": [120.16025, 30.25604],
+              "type": "中餐厅",
+              "rating": 4.6,
+              "avgCost": 128,
+              "openTime": "11:00-15:30 17:00-22:00",
+              "photos": [
+                "https://store.is.autonavi.com/showpic/db2de0007f00be560000000720190045?type=pic",
+                "https://store.is.autonavi.com/showpic/fefb7cdf1e4563ed0000003147004847?type=pic",
+                "https://aos-comment.amap.com/B0L17M7GF6/comment/%5B2026-01-25-09-43-14%5DD7DF8769-D02B-452E-BE93-44668A201D8_1769305396174_43430613.jpg"
+              ],
+              "citycode": "0571",
+              "adcode": "330102",
+              "category": "food",
+              "signatureDishes": [
+                "糖醋里脊",
+                "东坡肉",
+                "红烧肉",
+                "里脊肉",
+                "梭子蟹",
+                "猪肝"
+              ],
+              "tel": "0571-86608777"
+            },
+            "start": "12:52",
+            "end": "13:52",
+            "durationMin": 60,
+            "title": "菲乐餐厅·湖滨午餐",
+            "description": "湖滨一带的老牌杭帮菜，糖醋里脊和东坡肉是招牌，口味偏甜不辣。",
+            "highlights": [],
+            "tips": [],
+            "ticketCny": null,
+            "mealCny": 130,
+            "dishes": ["糖醋里脊", "东坡肉", "红烧肉"],
+            "citations": ["hz-food"],
+            "warnings": [],
+            "ticketSource": null,
+            "locked": false,
+            "userEdited": false
+          },
+          {
+            "kind": "sight",
+            "mealType": null,
+            "place": {
+              "id": "B023B0AC72",
+              "name": "西湖风景区-苏堤",
+              "address": "龙井路1号杭州西湖风景名胜区内(东侧)",
+              "location": [120.13929, 30.24034],
+              "type": "风景名胜",
+              "rating": 4.8,
+              "avgCost": null,
+              "openTime": "24小时营业",
+              "photos": [
+                "https://store.is.autonavi.com/showpic/f19d171a36dfad3ba9aff4d943d15513",
+                "https://store.is.autonavi.com/showpic/32b9cf5444f151c2335ca8b35850fa8a",
+                "https://store.is.autonavi.com/showpic/624644d00b7e825a6293737c9ccb55da"
+              ],
+              "citycode": "0571",
+              "adcode": "330106",
+              "category": "sight",
+              "signatureDishes": [],
+              "tel": null
+            },
+            "start": "14:58",
+            "end": "15:58",
+            "durationMin": 60,
+            "title": "苏堤骑行",
+            "description": "从湖滨骑共享单车或坐观光车沿苏堤南下，六桥烟柳一路湖景，中途在压堤桥停一停，南端就是花港观鱼。",
+            "highlights": ["苏堤六桥", "湖上骑行"],
+            "tips": [],
+            "ticketCny": 0,
+            "mealCny": null,
+            "dishes": [],
+            "citations": ["hz-overview"],
+            "warnings": [],
+            "ticketSource": null,
+            "locked": false,
+            "userEdited": false
+          },
+          {
+            "kind": "sight",
+            "mealType": null,
+            "place": {
+              "id": "B023B09LKR",
+              "name": "雷峰塔景区",
+              "address": "南山路15号",
+              "location": [120.14885, 30.23093],
+              "type": "国家级景点",
+              "rating": 4.8,
+              "avgCost": null,
+              "openTime": "08:00-19:00 08:00-20:00 08:00-17:30",
+              "photos": [
+                "https://store.is.autonavi.com/showpic/58fbc3bf5460862ef2056ae1aa053754",
+                "https://store.is.autonavi.com/showpic/df5fc383b00d7a4ac2948df8abbb9094",
+                "https://store.is.autonavi.com/showpic/066347d344b0cb6c8c5e305627524037"
+              ],
+              "citycode": "0571",
+              "adcode": "330106",
+              "category": "sight",
+              "signatureDishes": [],
+              "tel": "0571-87982111"
+            },
+            "start": "16:55",
+            "end": "17:45",
+            "durationMin": 50,
+            "title": "雷峰塔看西湖日落",
+            "description": "登塔俯瞰西湖全景，11月下旬日落约17点，塔上西望正好看夕阳落入湖面与远山。",
+            "highlights": ["西湖全景", "夕照山日落", "白蛇传地宫"],
+            "tips": ["日落前半小时上塔占位", "塔上风大备外套"],
+            "ticketCny": 40,
+            "mealCny": null,
+            "dishes": [],
+            "citations": ["hz-overview"],
+            "warnings": [],
+            "ticketSource": null,
+            "locked": false,
+            "userEdited": false
+          },
+          {
+            "kind": "meal",
+            "mealType": "dinner",
+            "place": {
+              "id": "B0JKUHLVPL",
+              "name": "新刘记·杭帮菜·私房菜",
+              "address": "高银街47-49号二楼",
+              "location": [120.17031, 30.2406],
+              "type": "中餐厅",
+              "rating": 4.6,
+              "avgCost": 68,
+              "openTime": "10:30-23:00",
+              "photos": [
+                "https://aos-comment.amap.com/B0JKUHLVPL/comment/content_media_external_file_2058_1764484004595_19410557.jpg",
+                "https://store.is.autonavi.com/showpic/d6646c57c0295b850000003571048942?type=pic",
+                "https://aos-comment.amap.com/B0JKUHLVPL/comment/D7B4E08F_9918_49C6_92D2_60C4F8FAF136_L0_001_750_100_1746517355342_87480522.jpg"
+              ],
+              "citycode": "0571",
+              "adcode": "330102",
+              "category": "food",
+              "signatureDishes": [
+                "一品东坡肉",
+                "杭州叫花鸡",
+                "脆皮大肠",
+                "龙井虾仁",
+                "西湖醋鱼",
+                "叫化童鸡",
+                "私房菜"
+              ],
+              "tel": "0571-87035899"
+            },
+            "start": "18:40",
+            "end": "19:55",
+            "durationMin": 75,
+            "title": "新刘记·杭帮菜晚餐与河坊街夜逛",
+            "description": "高银街上的老底子杭帮菜，离雷峰塔打车约15分钟，饭后沿清河坊步行街逛到鼓楼，买定胜糕与龙须糖，再回酒店取行李去杭州东站。",
+            "highlights": [],
+            "tips": [],
+            "ticketCny": null,
+            "mealCny": 70,
+            "dishes": ["一品东坡肉", "杭州叫花鸡", "龙井虾仁", "西湖醋鱼"],
+            "citations": [],
+            "warnings": [],
+            "ticketSource": null,
+            "locked": false,
+            "userEdited": false
+          }
+        ],
+        "legs": [
+          {
+            "mode": "walking",
+            "minutes": 17,
+            "meters": 1242,
+            "costCny": 0,
+            "path": [
+              [120.15136, 30.25816],
+              [120.15134, 30.25819]
+            ],
+            "summary": "步行",
+            "alternative": null
+          },
+          {
+            "mode": "taxi",
+            "minutes": 24,
+            "meters": 4043,
+            "costCny": 7,
+            "summary": "打车约 24 分钟，车费约 ¥13/车",
+            "path": [
+              [120.14378, 30.25124],
+              [120.14372, 30.25138]
+            ],
+            "alternative": "公交/地铁约 52 分钟：7路"
+          },
+          {
+            "mode": "transit",
+            "minutes": 56,
+            "meters": 5289,
+            "costCny": 2,
+            "summary": "7路",
+            "path": [
+              [120.16013, 30.25598],
+              [120.15999, 30.25619]
+            ],
+            "alternative": "打车约 33 分钟，人均约 ¥8"
+          },
+          {
+            "mode": "transit",
+            "minutes": 47,
+            "meters": 2975,
+            "costCny": 2,
+            "summary": "139路",
+            "path": [
+              [120.13921, 30.24032],
+              [120.13939, 30.23967]
+            ],
+            "alternative": "打车约 25 分钟，人均约 ¥6"
+          },
+          {
+            "mode": "transit",
+            "minutes": 45,
+            "meters": 4106,
+            "costCny": 2,
+            "summary": "139路",
+            "path": [
+              [120.1488, 30.23093],
+              [120.14856, 30.23093]
+            ],
+            "alternative": "打车约 23 分钟，人均约 ¥7"
+          }
+        ],
+        "startLeg": {
+          "mode": "transit",
+          "minutes": 41,
+          "meters": 3108,
+          "costCny": 2,
+          "summary": "49路",
+          "path": [
+            [120.16888, 30.25066],
+            [120.16886, 30.25066]
+          ],
+          "alternative": "打车约 28 分钟，人均约 ¥6"
+        },
+        "endLeg": {
+          "mode": "transit",
+          "minutes": 35,
+          "meters": 10253,
+          "costCny": 4,
+          "summary": "地铁1号线",
+          "path": [
+            [120.17029, 30.24068],
+            [120.17086, 30.24074]
+          ],
+          "alternative": "打车约 45 分钟，人均约 ¥15"
+        },
+        "weather": null,
+        "warnings": []
+      }
+    ],
+    "tips": [
+      {
+        "text": "灵隐寺需先买飞来峰景区票，再在寺门另购香花券，两者分开收费；上午早到可避开人流。",
+        "citations": ["hz-lingyin"]
+      },
+      {
+        "text": "西湖景区免费开放，环湖15公里不建议一天走完；苏堤一段建议骑共享单车或坐景区观光车。",
+        "citations": ["hz-overview"]
+      },
+      {
+        "text": "11月下旬杭州日落约17点，雷峰塔上西望视角最好，提前半小时上塔；塔上风大，带件外套。",
+        "citations": ["hz-overview"]
+      },
+      {
+        "text": "浙江省博物馆孤山馆区周一闭馆，需提前在官方渠道预约，出行前请核实开放时间。",
+        "citations": []
+      },
+      {
+        "text": "西溪湿地船票与门票分开，末班船约16:15，建议船进车出，园区较大留足时间。",
+        "citations": ["hz-transport"]
+      },
+      {
+        "text": "门票为估算值（灵隐约75元含飞来峰与香花券、西溪约80元、雷峰塔约40元），联网核价未开启，请以景区官方渠道为准。",
+        "citations": []
+      },
+      {
+        "text": "返程G206从杭州东站21:16发车，河坊街晚餐后回酒店取行李，预留约50分钟进站。",
+        "citations": []
+      },
+      {
+        "text": "杭帮菜口味清淡偏甜，点菜时可避开辣味菜；湖滨、南山路游客区价格偏高，社区小馆更实惠。",
+        "citations": ["hz-food"]
+      }
+    ],
+    "packing": [
+      "身份证",
+      "舒适步行鞋",
+      "薄外套或风衣",
+      "折叠伞",
+      "充电宝",
+      "相机",
+      "常用药",
+      "小背包"
+    ],
+    "budget": {
+      "tickets": 195,
+      "meals": 345,
+      "transport": 65,
+      "hotel": 210,
+      "intercity": 170,
+      "total": 985,
+      "unknownItems": [],
+      "hotelNote": "1 晚 × 1 间，如家精选酒店(杭州西湖步行街湖滨银泰店)（AI 参考价，非实时报价）"
+    },
+    "citations": [
+      {
+        "id": "hz-lingyin",
+        "title": "灵隐寺与飞来峰游览要点",
+        "source": "行间编辑部整理",
+        "excerpt": "进入灵隐寺需先购买飞来峰景区门票，再在寺门另购香花券，两者分开收费。飞来峰有五代至宋元石窟造像，值得放慢看。建议上午早到避开人流，游览约 2.5—3 小时；可顺路去永福寺、韬光寺，或经北高峰索道上山。寺内注意礼仪，衣着得体，勿随意拍摄僧人。"
+      },
+      {
+        "id": "hz-overview",
+        "title": "杭州：西湖片区怎么分区游",
+        "source": "行间编辑部整理",
+        "excerpt": "西湖景区免费开放，环湖一圈约 15 公里，不建议一天走完。可按片区安排：北线（断桥—白堤—孤山—北山街）适合清晨漫步；西线（苏堤—花港观鱼—杨公堤）适合骑行或乘观光车；南线（雷峰塔—净慈寺—南山路）傍晚看日落。灵隐寺、飞来峰位于西湖西侧山中，宜单独安排半天。河坊街、南宋御街在吴山脚下，适合晚间。"
+      },
+      {
+        "id": "hz-transport",
+        "title": "杭州交通贴士",
+        "source": "行间编辑部整理",
+        "excerpt": "杭州地铁覆盖主要景区周边，龙翔桥、凤起路站靠近湖滨。节假日西湖周边对外地车辆有限行管控，自驾停车难，建议地铁、公交、共享单车结合步行。西湖景区内部有观光车。西溪湿地位于城西，与西湖之间车程约半小时，宜单独安排。"
+      },
+      {
+        "id": "hz-food",
+        "title": "杭帮菜与街头小吃",
+        "source": "行间编辑部整理",
+        "excerpt": "杭帮菜口味清淡偏甜，代表菜有西湖醋鱼、龙井虾仁、东坡肉、叫花鸡、宋嫂鱼羹、油焖春笋（春季）。日常面食推荐片儿川、拌川；小吃有葱包桧、定胜糕、猫耳朵。湖滨、南山路一带餐厅游客多价格偏高，本地人常去的老字号与社区小馆性价比更高。"
+      }
+    ],
+    "changeSummary": null,
+    "generatedAt": "2026-11-14T10:30:21.400Z",
+    "hotel": {
+      "place": {
+        "id": "B0GKFULTJK",
+        "name": "如家精选酒店(杭州西湖步行街湖滨银泰店)",
+        "address": "解放路174号",
+        "location": [120.16888, 30.25083],
+        "type": "宾馆酒店",
+        "rating": 4.5,
+        "avgCost": null,
+        "openTime": null,
+        "photos": [
+          "https://store.is.autonavi.com/showpic/edbd28bbf8987fccfc9a93398b21712f",
+          "https://store.is.autonavi.com/showpic/84e13d10030516820a17988811606fc8",
+          "https://store.is.autonavi.com/showpic/d0e5d498ac44f5cc4b2d4c0f2c23be38"
+        ],
+        "citycode": "0571",
+        "adcode": "330102",
+        "category": "hotel",
+        "signatureDishes": [],
+        "tel": "0571-28830399"
+      },
+      "reason": "湖滨解放路，步行约10分钟到西湖、5分钟到河坊街，近定安路/龙翔桥地铁站，两天行程往返都顺路",
+      "pricePerNightCny": 420,
+      "userProvided": false
+    },
+    "intercity": {
+      "origin": "上海",
+      "outbound": {
+        "trip": "G225",
+        "type": "G字头的高铁火车",
+        "from": "上海虹桥",
+        "to": "杭州东",
+        "depart": "09:00",
+        "arrive": "09:45",
+        "arriveNextDay": false,
+        "minutes": 45,
+        "seats": [
+          {
+            "name": "二等座",
+            "price": 74,
+            "maxPrice": 83
+          },
+          {
+            "name": "一等座",
+            "price": 119,
+            "maxPrice": 126
+          },
+          {
+            "name": "商务座",
+            "price": 230,
+            "maxPrice": 245
+          },
+          {
+            "name": "无座",
+            "price": 74,
+            "maxPrice": 83
+          }
+        ],
+        "doorToDoorMinutes": 103,
+        "date": "2026-11-21"
+      },
+      "inbound": {
+        "trip": "G206",
+        "type": "G字头的高铁火车",
+        "from": "杭州东",
+        "to": "上海虹桥",
+        "depart": "21:16",
+        "arrive": "22:01",
+        "arriveNextDay": false,
+        "minutes": 45,
+        "seats": [
+          {
+            "name": "二等座",
+            "price": 78,
+            "maxPrice": 87
+          },
+          {
+            "name": "一等座",
+            "price": 126,
+            "maxPrice": 140
+          },
+          {
+            "name": "不分仓位级别",
+            "price": 173,
+            "maxPrice": 173
+          },
+          {
+            "name": "商务座",
+            "price": 275,
+            "maxPrice": 306
+          },
+          {
+            "name": "无座",
+            "price": 78,
+            "maxPrice": 87
+          }
+        ],
+        "doorToDoorMinutes": 106,
+        "date": "2026-11-22"
+      },
+      "note": "返程改G206杭州东21:16—上海虹桥22:01，留出河坊街晚餐时间；去程仍为G225。",
+      "arrivalStation": {
+        "name": "杭州东站",
+        "location": [120.2126, 30.29085],
+        "citycode": "0571"
+      },
+      "departureStation": {
+        "name": "杭州东站",
+        "location": [120.2126, 30.29085],
+        "citycode": "0571"
+      }
+    },
+    "candidates": [
+      {
+        "id": "B023B17WZA",
+        "name": "杭州西湖风景名胜区-云水光中亭",
+        "address": "北山街杭州西湖风景名胜区断桥残雪旁",
+        "location": [120.15207, 30.25923],
+        "type": "风景名胜",
+        "rating": 4.2,
+        "avgCost": null,
+        "openTime": "24小时营业",
+        "photos": [
+          "https://aos-comment.amap.com/B023B17WZA/comment/63de328a08b07613941c29030302682e_2048_2048_80.jpg",
+          "https://aos-comment.amap.com/B023B17WZA/comment/57351d964626dd61e88597801008be9b_2048_2048_80.jpg",
+          "https://aos-comment.amap.com/B023B17WZA/comment/2f5fdeab2bd48f9c4aac26e59241d54b_2048_2048_80.jpg"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "sight",
+        "signatureDishes": [],
+        "tel": null
+      },
+      {
+        "id": "B023B023B2",
+        "name": "杭州西湖风景名胜区-花港观鱼",
+        "address": "西湖街道西山路5-1号",
+        "location": [120.13909, 30.23023],
+        "type": "风景名胜",
+        "rating": 4.7,
+        "avgCost": null,
+        "openTime": "24小时营业",
+        "photos": [
+          "https://store.is.autonavi.com/showpic/36081114b697fba22f47ac146f8fa948",
+          "https://store.is.autonavi.com/showpic/70ee6096dde2924a555d8bbadd355dbb",
+          "https://store.is.autonavi.com/showpic/cc5819e13bfff0f99143822f7760a8e8"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "sight",
+        "signatureDishes": [],
+        "tel": "0571-87963033"
+      },
+      {
+        "id": "B0FFHL3WTC",
+        "name": "杭州西湖风景名胜区花港观鱼停车场",
+        "address": "杭州西湖风景名胜区内",
+        "location": [120.13706, 30.23029],
+        "type": "公共停车场",
+        "rating": null,
+        "avgCost": null,
+        "openTime": null,
+        "photos": [
+          "https://store.is.autonavi.com/showpic/c92ffd7e303f142b0000003797694870?type=pic",
+          "https://store.is.autonavi.com/showpic/0df406a74e2961cbe56b5ce8394fe844",
+          "https://store.is.autonavi.com/showpic/f0e5cc6e27e6df75bbe6bdd8f320b20b"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "other",
+        "signatureDishes": [],
+        "tel": null
+      },
+      {
+        "id": "B0FFHZRDUV",
+        "name": "杭州西湖风景名胜区花港观鱼地面停车场(出口)",
+        "address": "杭州西湖风景名胜区花港观鱼地面停车场",
+        "location": [120.13708, 30.23017],
+        "type": "停车场出口",
+        "rating": null,
+        "avgCost": null,
+        "openTime": null,
+        "photos": [
+          "https://aos-comment.amap.com/B0FFHZRDUV/comment/content_media_external_images_media_1000011793_ss__1728572764982_39206986.jpg",
+          "https://store.is.autonavi.com/showpic/882e434397fb9c4f013b42ad1d8f440f",
+          "https://aos-comment.amap.com/B0FFHZRDUV/comment/19EBEC94_FAE9_409A_A997_40BE5218AE1B_L0_001_1536_204_1766979386876_56346826.jpg"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "other",
+        "signatureDishes": [],
+        "tel": null
+      },
+      {
+        "id": "B023B17WF1",
+        "name": "花港观鱼-鱼池古迹",
+        "address": "西湖街道西山路5-1号杭州西湖风景名胜区-花港观鱼(东北角)",
+        "location": [120.14209, 30.23223],
+        "type": "旅游景点",
+        "rating": 4.6,
+        "avgCost": null,
+        "openTime": "24小时营业",
+        "photos": [
+          "https://aos-comment.amap.com/B023B17WF1/comment/68FFF080_F1FA_4926_BE27_54B22193792F_L0_001_2000_150_1772163814898_58749168.jpg",
+          "https://store.is.autonavi.com/showpic/d8f31a1a4f7cbf860000006509556918?type=pic",
+          "https://store.is.autonavi.com/showpic/e6442c6abc941e180000002893320693?type=pic"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "sight",
+        "signatureDishes": [],
+        "tel": null
+      },
+      {
+        "id": "B023B18MLB",
+        "name": "三潭印月花港观鱼码头",
+        "address": "南山路南端与苏堤之间花港公园内",
+        "location": [120.14321, 30.23118],
+        "type": "旅游景点",
+        "rating": 4.7,
+        "avgCost": null,
+        "openTime": "24小时营业",
+        "photos": [
+          "https://store.is.autonavi.com/showpic/317fa582c79635b4676c065b098a5462",
+          "https://aos-comment.amap.com/B023B18MLB/comment/content_media_external_file_55379_ss__1754556742635_59565902.jpg",
+          "https://store.is.autonavi.com/showpic/3225f82face175480000002805612927?type=pic"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "sight",
+        "signatureDishes": [],
+        "tel": null
+      },
+      {
+        "id": "B023B17WZX",
+        "name": "杭州西湖风景名胜区-花港观鱼牡丹园",
+        "address": "西湖街道西山路5-1号杭州西湖风景名胜区-花港观鱼(东南角)",
+        "location": [120.14002, 30.22957],
+        "type": "旅游景点",
+        "rating": 4.1,
+        "avgCost": null,
+        "openTime": "24小时营业",
+        "photos": [
+          "https://aos-cdn-image.amap.com/sns/ugccomment/7b0af88e-2d93-43bb-a417-155264c6db2f.jpg",
+          "https://store.is.autonavi.com/showpic/e834a52bd39ad3bb0000001515380813",
+          "https://aos-comment.amap.com/B023B17WZX/comment/content_media_external_file_11435_1768190426987_85291893.jpg"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "sight",
+        "signatureDishes": [],
+        "tel": null
+      },
+      {
+        "id": "B0FFFDT88M",
+        "name": "花港观鱼-蒋庄古井",
+        "address": "西湖街道西山路5-1号杭州西湖风景名胜区-花港观鱼(东北角)",
+        "location": [120.14193, 30.23149],
+        "type": "旅游景点",
+        "rating": 4.2,
+        "avgCost": null,
+        "openTime": "24小时营业",
+        "photos": [
+          "https://aos-comment.amap.com/B0FFFDT88M/comment/content_media_external_file_1000172150_ss__1770691160474_51725486.jpg",
+          "https://store.is.autonavi.com/showpic/5b5cd47e456721e20000009212048901?type=pic",
+          "https://aos-comment.amap.com/comment/content_service__1770691160455_20923965_1770691181899_22168067.jpg"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "sight",
+        "signatureDishes": [],
+        "tel": null
+      },
+      {
+        "id": "B0FFIY6GLJ",
+        "name": "杭州西湖风景名胜区-花港观鱼濠上乐",
+        "address": "西湖街道西山路5-1号杭州西湖风景名胜区-花港观鱼内(东侧)",
+        "location": [120.14082, 30.23058],
+        "type": "风景名胜",
+        "rating": 3.7,
+        "avgCost": null,
+        "openTime": "24小时营业",
+        "photos": [
+          "https://aos-comment.amap.com/B0FFIY6GLJ/comment/content_media_external_file_1000022431_ss__1757131973824_43492184.jpg",
+          "https://store.is.autonavi.com/showpic/e0b37e6f73b703620000002464464988?type=pic",
+          "https://store.is.autonavi.com/showpic/c834fb677b6a895e4850976e8353cc96"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "sight",
+        "signatureDishes": [],
+        "tel": null
+      },
+      {
+        "id": "B0FFGQ772L",
+        "name": "河坊街",
+        "address": "上城区",
+        "location": [120.16863, 30.2401],
+        "type": "道路名",
+        "rating": null,
+        "avgCost": null,
+        "openTime": null,
+        "photos": [
+          "https://aos-comment.amap.com/B0FFGQ772L/comment/dfda683d7fd2855875b23a290a590d3b_2048_2048_80.jpg",
+          "https://store.is.autonavi.com/showpic/6726f56b81871da6557190196f1ab04b",
+          "https://store.is.autonavi.com/showpic/b4a2100c8d7a0660da2b2c1cf12dc536"
+        ],
+        "citycode": "0571",
+        "adcode": "330102",
+        "category": "sight",
+        "signatureDishes": [],
+        "tel": null
+      },
+      {
+        "id": "B0FFF3DPR8",
+        "name": "河坊街景区",
+        "address": "河坊街",
+        "location": [120.16989, 30.24058],
+        "type": "特色商业街",
+        "rating": 4.7,
+        "avgCost": null,
+        "openTime": "24小时营业",
+        "photos": [
+          "https://store.is.autonavi.com/showpic/c1d8f57186388cdf0000009435414339?type=pic",
+          "https://store.is.autonavi.com/showpic/fbcad6ebec8f902b0000006068412509?type=pic",
+          "https://store.is.autonavi.com/showpic/ef46aeef6ab09fe10000002979244354?type=pic"
+        ],
+        "citycode": "0571",
+        "adcode": "330102",
+        "category": "sight",
+        "signatureDishes": [],
+        "tel": "0571-87813477"
+      },
+      {
+        "id": "B0KUN7L6NQ",
+        "name": "河坊街",
+        "address": "上城区",
+        "location": [120.16968, 30.24031],
+        "type": "热点地名",
+        "rating": null,
+        "avgCost": null,
+        "openTime": null,
+        "photos": [
+          "https://aos-comment.amap.com/B0KUN7L6NQ/comment/content_media_external_file_1000010748_ss__1752540445557_90073311.jpg",
+          "https://aos-comment.amap.com/comment/20260321-f88f2e407bc64b234ee35de0-4RP0MLugxYN9Ql5fytCN43.jpg",
+          "https://aos-comment.amap.com/B0KUN7L6NQ/comment/content_media_external_images_media_1000113547_ss__1749950238090_45329427.jpg"
+        ],
+        "citycode": "0571",
+        "adcode": "330102",
+        "category": "sight",
+        "signatureDishes": [],
+        "tel": null
+      },
+      {
+        "id": "BZA3QQ01P1",
+        "name": "河坊巷",
+        "address": "上城区",
+        "location": [120.16284, 30.23887],
+        "type": "道路名",
+        "rating": null,
+        "avgCost": null,
+        "openTime": null,
+        "photos": [],
+        "citycode": "0571",
+        "adcode": "330102",
+        "category": "sight",
+        "signatureDishes": [],
+        "tel": null
+      },
+      {
+        "id": "B023B1E89A",
+        "name": "清河坊步行街",
+        "address": "河坊街步行街南入口",
+        "location": [120.16892, 30.24007],
+        "type": "步行街",
+        "rating": 4.7,
+        "avgCost": null,
+        "openTime": "24小时营业",
+        "photos": [
+          "https://store.is.autonavi.com/showpic/6726f56b81871da6557190196f1ab04b",
+          "https://store.is.autonavi.com/showpic/bff25e539daaa5a58e31dc341e54bf92",
+          "https://store.is.autonavi.com/showpic/0fc1820aea8e7c3491d763f7d7121b08"
+        ],
+        "citycode": "0571",
+        "adcode": "330102",
+        "category": "sight",
+        "signatureDishes": [],
+        "tel": null
+      },
+      {
+        "id": "B023B07SJZ",
+        "name": "清河坊历史文化特色街区",
+        "address": "河坊街180号",
+        "location": [120.1699, 30.23983],
+        "type": "国家级景点",
+        "rating": 4.7,
+        "avgCost": null,
+        "openTime": "24小时营业",
+        "photos": [
+          "https://store.is.autonavi.com/showpic/e7a956f2beba64afa31364a6858dac82",
+          "https://store.is.autonavi.com/showpic/fc632a87a09703d2de4492829fbbc3b5",
+          "https://store.is.autonavi.com/showpic/dd9e27c45d8b1904a4ab57989a34cf0a"
+        ],
+        "citycode": "0571",
+        "adcode": "330102",
+        "category": "sight",
+        "signatureDishes": [],
+        "tel": "0571-87822494"
+      },
+      {
+        "id": "BZA3QQ01GW",
+        "name": "高银街",
+        "address": "上城区",
+        "location": [120.17202, 30.24025],
+        "type": "道路名",
+        "rating": null,
+        "avgCost": null,
+        "openTime": null,
+        "photos": [
+          "https://aos-comment.amap.com/BZA3QQ01GW/comment/1044d29c669c4e0d640a98027f756c2f_2048_2048_80.jpg",
+          "https://aos-comment.amap.com/BZA3QQ01GW/comment/4b9c2ef0853aa19a5aac092d0213ea4c_2048_2048_80.jpg",
+          "https://aos-comment.amap.com/BZA3QQ01GW/comment/4f51c3db7608850710fc2ddce8126a26_2048_2048_80.jpg"
+        ],
+        "citycode": "0571",
+        "adcode": "330102",
+        "category": "sight",
+        "signatureDishes": [],
+        "tel": null
+      },
+      {
+        "id": "B0FFIRVW3B",
+        "name": "张小泉河坊街店",
+        "address": "河坊街232号(吴山广场地铁站D口步行260米)",
+        "location": [120.16725, 30.24004],
+        "type": "专营店",
+        "rating": 4.1,
+        "avgCost": null,
+        "openTime": "09:30-21:30 08:30-22:00",
+        "photos": [
+          "https://store.is.autonavi.com/showpic/9ea22abe5dc7476b47d16c0c287f799a",
+          "https://store.is.autonavi.com/showpic/ef9b2166be41424609f9057429309f42",
+          "https://aos-comment.amap.com/B0FFIRVW3B/comment/20260320-847c072ba6d087234a1c0b71-3UmsDp36850AWrmDhpGL5r.jpg"
+        ],
+        "citycode": "0571",
+        "adcode": "330102",
+        "category": "sight",
+        "signatureDishes": [],
+        "tel": "0571-86608317"
+      },
+      {
+        "id": "B0MUM5VSRP",
+        "name": "西溪湿地·洪园奇妙游",
+        "address": "天目山路518号西溪国家湿地公园(西北角)",
+        "location": [120.04949, 30.26545],
+        "type": "旅游景点",
+        "rating": 3.2,
+        "avgCost": null,
+        "openTime": "10月08日-03月31日 09:00-17:30",
+        "photos": [
+          "https://store.is.autonavi.com/showpic/d933a5504f9748f2e2feffa160a40c44"
+        ],
+        "citycode": "0571",
+        "adcode": "330110",
+        "category": "sight",
+        "signatureDishes": [],
+        "tel": null
+      },
+      {
+        "id": "BV11040974",
+        "name": "西溪湿地北(地铁站)",
+        "address": "19号线",
+        "location": [120.06992, 30.28185],
+        "type": "地铁站",
+        "rating": null,
+        "avgCost": null,
+        "openTime": null,
+        "photos": [
+          "https://aos-comment.amap.com/BV11040974/comment/content_media_external_file_1000078668_ss__1764108981659_51449858.jpg",
+          "https://aos-comment.amap.com/BV11040974/comment/5DB66771_40E2_433D_9830_16D0D5DE56EA_L0_001_1500_200_1761793088049_29903853.jpg",
+          "https://aos-comment.amap.com/BV11040974/comment/091842F8_37AA_410A_B813_A2D282D19B22_L0_001_1500_200_1765760995400_56946784.jpg"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "other",
+        "signatureDishes": [],
+        "tel": "0571-69825005"
+      },
+      {
+        "id": "B023B1EOWK",
+        "name": "西溪湿地高庄",
+        "address": "天目山路518号西溪湿地公园南门",
+        "location": [120.07734, 30.26361],
+        "type": "旅游景点",
+        "rating": 4.6,
+        "avgCost": null,
+        "openTime": "09:00-17:00",
+        "photos": [
+          "https://store.is.autonavi.com/showpic/f6bac5c1d64069928226246e6b7f0602",
+          "https://store.is.autonavi.com/showpic/0492bfe8794fc1ee561c1614ac065fb2",
+          "https://aos-cdn-image.amap.com/sns/ugccomment/eafc67f6-6f9f-446a-846d-cd507a95f824.jpg"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "sight",
+        "signatureDishes": [],
+        "tel": "0571-88106696"
+      },
+      {
+        "id": "B0KRBDW5T8",
+        "name": "元古·觀山",
+        "address": "天竺路303号",
+        "location": [120.10322, 30.23342],
+        "type": "餐饮相关",
+        "rating": 4.7,
+        "avgCost": 177,
+        "openTime": "11:00-21:00",
+        "photos": [
+          "https://aos-comment.amap.com/B0KRBDW5T8/comment/E3E5F9B5_2D22_492A_8EC8_3C1996D21D21_L0_001_1500_200_1747180119351_72520664.jpg",
+          "https://aos-comment.amap.com/B0KRBDW5T8/comment/119558D4_831B_4BE2_9A9D_B5FBE86CC8A8_L0_001_1500_200_1763969797418_69941007.jpg",
+          "https://aos-comment.amap.com/B0KRBDW5T8/comment/5BADBE82_EF34_49B8_ACBF_DB43830B9166_L0_001_1500_200_1761124168798_85559928.jpg"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "food",
+        "signatureDishes": ["拌饭"],
+        "tel": "17328898897"
+      },
+      {
+        "id": "B023B1ELRV",
+        "name": "百乐饭店·江浙菜·烧烤(灵隐店)",
+        "address": "白乐桥140号(灵隐寺旁)",
+        "location": [120.10826, 30.24407],
+        "type": "浙江菜",
+        "rating": 4.5,
+        "avgCost": 58,
+        "openTime": "10:00-24:00",
+        "photos": [
+          "https://aos-comment.amap.com/B023B1ELRV/comment/9FB9AA69_9399_4D2C_876C_26DAF5851AE2_L0_001_2016_151_1757637812319_73757475.jpg",
+          "https://aos-comment.amap.com/B023B1ELRV/comment/8E765AED_4F59_4BDD_8A14_E098B9F3CE7D_L0_001_2016_151_1757637812321_13400555.jpg",
+          "https://store.is.autonavi.com/showpic/925a1aef8e3001a80000002900942366?type=pic"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "food",
+        "signatureDishes": [
+          "石锅鱼",
+          "干锅千叶豆腐",
+          "叫化鸡",
+          "叫花鸡",
+          "酸菜鱼",
+          "烤鱼",
+          "神仙鸡",
+          "干菜焗汤圆"
+        ],
+        "tel": "0571-85211174"
+      },
+      {
+        "id": "B0FFJ7TZS1",
+        "name": "佰灵轩酒家·灵隐杭帮菜",
+        "address": "灵隐白乐桥147号",
+        "location": [120.10886, 30.24429],
+        "type": "餐饮相关",
+        "rating": 4.5,
+        "avgCost": 50,
+        "openTime": "10:00-23:30",
+        "photos": [
+          "https://aos-comment.amap.com/B0FFJ7TZS1/comment/7E166191_C44A_4076_BF8F_42FEB2D64F1A_L0_001_1170_146_1766714177926_06922488.jpg",
+          "https://aos-comment.amap.com/B0FFJ7TZS1/comment/content_media_external_file_2748794_ss__1768536958118_74893587.jpg",
+          "https://aos-comment.amap.com/B0FFJ7TZS1/comment/content_media_external_file_1000020413_ss__1764339696215_24522327.jpg"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "food",
+        "signatureDishes": ["白玉桂花糕", "西湖牛肉羹"],
+        "tel": "13588141335"
+      },
+      {
+        "id": "B0FFIAP6TQ",
+        "name": "杭州老面馆杭帮菜",
+        "address": "灵隐路38号C02",
+        "location": [120.10658, 30.24113],
+        "type": "中餐厅",
+        "rating": 3.1,
+        "avgCost": 80,
+        "openTime": "06:00-20:00",
+        "photos": [
+          "https://store.is.autonavi.com/showpic/84ad57b22c3e48fb5810e77c53da5488",
+          "https://store.is.autonavi.com/showpic/f42a78cbbb2e28c33bb83ef72f03a6e9"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "food",
+        "signatureDishes": [],
+        "tel": null
+      },
+      {
+        "id": "B0G23MAZLE",
+        "name": "晓荷·水悦西溪·庭院餐厅",
+        "address": "西溪国家湿地公园周家村区域G2-11",
+        "location": [120.06038, 30.25803],
+        "type": "浙江菜",
+        "rating": 4.7,
+        "avgCost": 220,
+        "openTime": "10:30-21:00",
+        "photos": [
+          "https://aos-comment.amap.com/B0G23MAZLE/comment/35eb2ab8a47af0efae2d32c3337655a1_2048_2048_80.jpg",
+          "https://store.is.autonavi.com/showpic/7b443cdc9e177f99a4c7911e750d3ace",
+          "https://store.is.autonavi.com/showpic/44aa92bdca9f5f4a0000003172754748?type=pic"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "food",
+        "signatureDishes": [],
+        "tel": "13301813688"
+      },
+      {
+        "id": "B0JDLKN3OF",
+        "name": "听芦餐厅",
+        "address": "蒋村街道天目山路518号王家㘰区块一区6-1号",
+        "location": [120.06015, 30.25788],
+        "type": "餐饮相关",
+        "rating": 4.7,
+        "avgCost": 293,
+        "openTime": "11:00-13:30 17:00-21:00",
+        "photos": [
+          "https://store.is.autonavi.com/showpic/c310b8040dda6c9a0000003062032783",
+          "https://store.is.autonavi.com/showpic/a3caec006808b14d0000004476638770?type=pic",
+          "https://store.is.autonavi.com/showpic/5e662907e2b3c7fd926110af32835559"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "food",
+        "signatureDishes": [],
+        "tel": "13735545430"
+      },
+      {
+        "id": "B0K0KAFFVX",
+        "name": "烟水渔庄餐厅(西溪湿地店)",
+        "address": "天目山路518号西溪国家湿地公园",
+        "location": [120.06233, 30.25688],
+        "type": "中餐厅",
+        "rating": 3.9,
+        "avgCost": 84,
+        "openTime": "10:30-22:00",
+        "photos": [
+          "https://store.is.autonavi.com/showpic/682e2a0141062e920000002237810198?type=pic",
+          "https://store.is.autonavi.com/showpic/993b6ecd4dbd40e4841ba0966aaf8df6"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "food",
+        "signatureDishes": [],
+        "tel": "15924175287"
+      },
+      {
+        "id": "B0FFIQ5PDO",
+        "name": "新荣记(西溪湿地店)",
+        "address": "天目山路西溪国家湿地公园大众休憩村5号",
+        "location": [120.05402, 30.25259],
+        "type": "中餐厅",
+        "rating": 4.9,
+        "avgCost": 767,
+        "openTime": "11:30-14:00 17:30-21:00",
+        "photos": [
+          "https://store.is.autonavi.com/showpic/f32a781f2aeff542ea006e722ca56ef9",
+          "https://store.is.autonavi.com/showpic/758E859D3D5949D5AC18B6025E479A56",
+          "https://store.is.autonavi.com/showpic/C6843AC38FD74B5489A194FE20A43368"
+        ],
+        "citycode": "0571",
+        "adcode": "330110",
+        "category": "food",
+        "signatureDishes": [
+          "臭豆腐",
+          "脆皮乳鸽",
+          "年糕",
+          "点心",
+          "家常菜",
+          "烤鱼",
+          "带鱼",
+          "杨枝甘露"
+        ],
+        "tel": "0571-88863777"
+      },
+      {
+        "id": "B0FFMC6J45",
+        "name": "木守西溪溪隐餐厅",
+        "address": "五常街道寿堤33号(龙舌嘴入口樟树码头)",
+        "location": [120.05274, 30.2553],
+        "type": "广东菜(粤菜)",
+        "rating": 4.6,
+        "avgCost": 504,
+        "openTime": "07:00-10:30 11:00-14:00 17:00-21:30",
+        "photos": [
+          "https://aos-comment.amap.com/B0FFMC6J45/comment/content_media_external_file_1000014056_ss__1768923379416_08099641.jpg",
+          "https://aos-comment.amap.com/B0FFMC6J45/comment/104f358cec88bbfec2a0e17ef241a483_2048_2048_80.jpg",
+          "https://aos-comment.amap.com/B0FFMC6J45/comment/18C2CA93_8680_4B09_AD6B_3B2EA1BD3990_L0_001_2000_150_1758599506002_16639524.jpg"
+        ],
+        "citycode": "0571",
+        "adcode": "330110",
+        "category": "food",
+        "signatureDishes": ["点心", "肉饼", "下午茶", "原味熏鱼"],
+        "tel": "0571-85851688"
+      },
+      {
+        "id": "B0FFGBON1W",
+        "name": "百家园餐厅",
+        "address": "留下镇百家园路68号",
+        "location": [120.06154, 30.24803],
+        "type": "中餐厅",
+        "rating": 4.5,
+        "avgCost": 16,
+        "openTime": "10:30-14:00 16:30-21:00",
+        "photos": [
+          "https://aos-comment.amap.com/B0FFGBON1W/comment/0E054D94_5CC7_47E8_8463_CD87618B2D8E_L0_001_1500_200_1768442863335_27929272.jpg",
+          "https://aos-comment.amap.com/B0FFGBON1W/comment/0F52CFFA_504D_495D_8185_C7597B14E786_L0_001_1500_200_1768442863336_84901233.jpg",
+          "https://store.is.autonavi.com/showpic/9c6ca4024a0e86bf79b975281ff02f60"
+        ],
+        "citycode": "0571",
+        "adcode": "330106",
+        "category": "food",
+        "signatureDishes": [],
+        "tel": "13516705857"
+      }
+    ]
+  }
+}

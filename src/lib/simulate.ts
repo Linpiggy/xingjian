@@ -6,11 +6,21 @@
  * 随机数由固定种子产生：同一行程多次预演结果一致，加固前后使用同一批随机数，差异只来自行程本身。
  */
 import { distanceMeters } from "./geo";
-import type { Day, Leg, Stop, Trip, TripRequest } from "./schema";
+import { stopWindows, windowAt } from "./opening";
+import type {
+  Coordinate,
+  Day,
+  Hotel,
+  Intercity,
+  Leg,
+  Stop,
+  Trip,
+  TripRequest,
+} from "./schema";
 import { DAY_START, TRANSFER_BUFFER_MIN, UNKNOWN_LEG_MIN } from "./schedule";
-import { parseOpenWindow, toClock, toMinutes } from "./time";
+import { toClock, toMinutes } from "./time";
 
-export type Condition = "auto" | "holiday" | "storm";
+export type Condition = "auto" | "holiday" | "storm" | "parents";
 
 export const ASSUMPTIONS = {
   /** 各交通方式耗时的对数标准差 */
@@ -29,6 +39,8 @@ export const ASSUMPTIONS = {
   staySigma: 0.12,
   /** 早上比计划晚出门的平均分钟数 */
   lateStart: { solo: 6, couple: 10, friends: 14, family: 16, elderly: 10 },
+  /** 带爸妈同行：步行更慢、每站多歇一会儿、出门更晚 */
+  parents: { walking: 1.35, stay: 1.2, lateStart: 18 },
   /** 去程列车平均晚点 */
   trainDelay: 3,
   /** 发车前多少分钟必须到站（安检、检票） */
@@ -40,8 +52,6 @@ export const ASSUMPTIONS = {
 } as const;
 
 export const RUNS = 1000;
-/** 返回给界面绘制的轨迹条数 */
-const TRACE_RUNS = 220;
 
 export interface Band {
   p10: number;
@@ -69,7 +79,28 @@ export interface DayForecast {
   causes: { traffic: number; queue: number; stay: number; late: number };
   /** 超出闭馆或发车时限的平均分钟数，用于加固时比较方案 */
   overrun: number;
-  traces: { times: number[]; ok: boolean }[];
+  traces: Trace[];
+}
+
+/** 一次模拟的完整经过，供轨迹图与地图动画使用 */
+export interface Trace {
+  ok: boolean;
+  /** 从住处或车站出发的时刻 */
+  begin: number;
+  /** 到达每一站的时刻；有返程车时最后一项为到达车站 */
+  arrive: number[];
+  /** 每一站开始游览的时刻（含等开门），末项同上 */
+  times: number[];
+  leave: number[];
+  /** 第几站开始走不通，null 表示全程顺利 */
+  failedAt: number | null;
+}
+
+/** 模拟一天需要的行程背景；规划途中还没有完整行程时也能提供 */
+export interface TripFrame {
+  days: { length: number };
+  intercity: Intercity | null;
+  hotel: Hotel | null;
 }
 
 export interface TripForecast {
@@ -77,10 +108,14 @@ export interface TripForecast {
   days: DayForecast[];
 }
 
-interface DayInput {
-  day: Day;
+export type SimLeg = Pick<Leg, "minutes" | "mode">;
+
+export interface DayRoute {
   stops: Stop[];
-  legs: Pick<Leg, "minutes" | "mode">[];
+  legs: SimLeg[];
+  /** 换过首站或末站时，对应的接驳也随之变化；缺省沿用当天原有的 */
+  startLeg?: SimLeg | null;
+  endLeg?: SimLeg | null;
 }
 
 /** mulberry32：体积小、分布足够均匀的可复现随机数 */
@@ -122,13 +157,15 @@ const MEAL_FROM: Partial<Record<NonNullable<Stop["mealType"]>, number>> = {
 };
 
 export function simulateDay(
-  input: DayInput,
-  trip: Trip,
+  day: Day,
+  route: DayRoute,
+  trip: TripFrame,
   request: TripRequest,
   condition: Condition = "auto",
-  runs = RUNS,
+  { runs = RUNS, traced = true } = {},
 ): DayForecast {
-  const { day, stops, legs } = input;
+  const { stops, legs, startLeg = day.startLeg, endLeg = day.endLeg } = route;
+  const parents = condition === "parents" ? ASSUMPTIONS.parents : null;
   const isLast = day.day === trip.days.length;
   const crowd =
     condition === "holiday" ? "holiday" : isWeekend(day.date) ? "weekend" : "normal";
@@ -151,13 +188,11 @@ export function simulateDay(
     : null;
   const depart = departText ? toMinutes(departText) : null;
   const stationLeg = {
-    mode: day.endLeg?.mode ?? ("taxi" as const),
-    minutes: day.endLeg?.minutes ?? ASSUMPTIONS.unknownStationLeg,
+    mode: endLeg?.mode ?? ("taxi" as const),
+    minutes: endLeg?.minutes ?? ASSUMPTIONS.unknownStationLeg,
   };
 
-  const windows = stops.map((stop) =>
-    stop.kind === "rest" ? null : parseOpenWindow(stop.place.openTime),
-  );
+  const windows = stops.map((stop) => stopWindows(stop, day.date));
   const starts: number[][] = stops.map(() => []);
   const openCount = stops.map(() => 0);
   const finishes: number[] = [];
@@ -172,12 +207,13 @@ export function simulateDay(
     const random = createRandom(day.day * 1_000_003 + run * 7919);
     // 同一天的路况相互关联：先抽当天整体拥堵程度，再抽每段的独立波动
     const traffic = Math.exp(0.1 * normal(random));
-    const travel = (leg: Pick<Leg, "minutes" | "mode">, at: number) => {
+    const travel = (leg: SimLeg, at: number) => {
       const minutes = leg.minutes ?? UNKNOWN_LEG_MIN;
       const noise = Math.exp(ASSUMPTIONS.legSigma[leg.mode] * normal(random));
       const rush = leg.mode === "taxi" && isRush(at) ? ASSUMPTIONS.rushTaxi : 1;
       const shared = leg.mode === "walking" ? 1 : traffic;
-      const actual = minutes * noise * rush * shared * wet;
+      const slow = leg.mode === "walking" ? (parents?.walking ?? 1) : 1;
+      const actual = minutes * noise * rush * shared * wet * slow;
       causes.traffic += actual - minutes;
       return actual;
     };
@@ -185,24 +221,40 @@ export function simulateDay(
     const late =
       arrival !== null && base > dayStart
         ? exponential(random, ASSUMPTIONS.trainDelay)
-        : exponential(random, ASSUMPTIONS.lateStart[request.travelerType]);
+        : exponential(
+            random,
+            parents?.lateStart ?? ASSUMPTIONS.lateStart[request.travelerType],
+          );
     causes.late += late;
     let cursor = base + late;
-    if (day.startLeg) {
-      cursor += travel(day.startLeg, cursor) + TRANSFER_BUFFER_MIN;
+    const trace: Trace = {
+      ok: true,
+      begin: cursor,
+      arrive: [],
+      times: [],
+      leave: [],
+      failedAt: null,
+    };
+    const fail = (index: number, minutes: number) => {
+      trace.ok = false;
+      trace.failedAt ??= index;
+      overrun += minutes;
+    };
+    if (startLeg) {
+      cursor += travel(startLeg, cursor) + TRANSFER_BUFFER_MIN;
     }
-    let ok = true;
-    const times: number[] = [];
     stops.forEach((stop, index) => {
       if (index > 0) {
         cursor +=
           travel(legs[index - 1] ?? { minutes: null, mode: "transit" }, cursor) +
           TRANSFER_BUFFER_MIN;
       }
-      const window = windows[index];
       const mealFrom =
         stop.kind === "meal" && stop.mealType ? (MEAL_FROM[stop.mealType] ?? 0) : 0;
-      const start = Math.max(cursor, mealFrom, window?.open ?? 0);
+      const ready = Math.max(cursor, mealFrom);
+      const options = windows[index];
+      const window = options ? windowAt(options, ready) : null;
+      const start = Math.max(ready, window?.open ?? 0);
       const queue =
         stop.kind === "rest"
           ? 0
@@ -221,45 +273,51 @@ export function simulateDay(
       const stay =
         stop.durationMin *
         hurry *
+        (parents?.stay ?? 1) *
         Math.min(1.5, Math.max(0.6, 1 + ASSUMPTIONS.staySigma * spread));
       causes.queue += queue;
       causes.stay += stay - stop.durationMin;
       starts[index].push(start);
-      times.push(start);
+      trace.arrive.push(cursor);
+      trace.times.push(start);
       let end = start + queue + stay;
-      if (window) {
+      if (options && !window) {
+        // 当天不开放，或到得太晚已经进不去：只能掉头去下一站
+        fail(index, Math.max(30, start - (options[options.length - 1]?.close ?? start)));
+        end = start;
+      } else if (window) {
         // 至少留出一半停留时间（不超过 30 分钟）才算真正玩到
         const latest = window.close - Math.min(30, stop.durationMin / 2);
         if (start + queue <= latest) {
           openCount[index] += 1;
         } else {
-          ok = false;
-          overrun += start + queue - latest;
+          fail(index, start + queue - latest);
         }
         end = Math.max(start, Math.min(end, window.close));
       } else {
         openCount[index] += 1;
       }
       cursor = end;
+      trace.leave.push(end);
     });
     finishes.push(cursor);
     if (depart !== null) {
       const reached = cursor + travel(stationLeg, cursor);
       stationArrivals.push(reached);
-      times.push(reached);
+      trace.arrive.push(reached);
+      trace.times.push(reached);
       const limit = depart - ASSUMPTIONS.stationCutoff;
       if (reached <= limit) {
         caught += 1;
       } else {
-        ok = false;
-        overrun += reached - limit;
+        fail(stops.length, reached - limit);
       }
     }
-    if (ok) {
+    if (trace.ok) {
       successes += 1;
     }
-    if (run < TRACE_RUNS) {
-      traces.push({ times, ok });
+    if (traced) {
+      traces.push(trace);
     }
   }
 
@@ -299,148 +357,25 @@ export function simulateTrip(
   request: TripRequest,
   condition: Condition = "auto",
 ): TripForecast {
-  const days = trip.days.map((day) =>
-    simulateDay({ day, stops: day.stops, legs: day.legs }, trip, request, condition),
-  );
+  const days = trip.days.map((day) => simulateDay(day, day, trip, request, condition));
   return { days, success: days.reduce((product, day) => product * day.success, 1) };
 }
 
-/** 删站后相邻两站没有现成路线，按直线距离粗估；真实耗时由服务端重排时查询 */
-export function estimateLeg(from: Stop, to: Stop): Pick<Leg, "minutes" | "mode"> {
-  const meters = distanceMeters(from.place.location, to.place.location) * 1.3;
+/** 两点之间没有现成路线时按直线距离粗估；真实耗时由服务端重排时查询 */
+export function estimateBetween(
+  from: Coordinate,
+  to: Coordinate,
+): Pick<Leg, "minutes" | "mode"> {
+  const meters = distanceMeters(from, to) * 1.3;
   return meters <= 1300
     ? { mode: "walking", minutes: Math.max(2, Math.round(meters / 75)) }
     : { mode: "transit", minutes: Math.round(12 + meters / 330) };
 }
 
-export interface FortifyPlan {
-  day: number;
-  stops: Stop[];
-  actions: string[];
-  before: number;
-  after: number;
-}
+export const estimateLeg = (from: Stop, to: Stop) =>
+  estimateBetween(from.place.location, to.place.location);
 
 export const TARGET_SUCCESS = 0.9;
-const MAX_STEPS = 10;
-
-/**
- * 贪心加固：每一步尝试“某站少待 15 分钟”或“去掉某个可选站”，
- * 选择单位代价下成功率提升最多的一个，直到达到目标或没有改进。锁定站、必去地点与正餐不会被删除。
- */
-export function fortifyDay(
-  day: Day,
-  trip: Trip,
-  request: TripRequest,
-  condition: Condition = "auto",
-): FortifyPlan | null {
-  type Variant = { stops: Stop[]; legs: Pick<Leg, "minutes" | "mode">[] };
-  const evaluate = (variant: Variant) => {
-    const result = simulateDay({ day, ...variant }, trip, request, condition, 400);
-    // 成功率接近 0 时差别不大，用平均超时分钟数引导搜索方向
-    return { result, value: result.success - result.overrun * 0.004 };
-  };
-  const original = new Map(day.stops.map((stop) => [stop.place.id, stop.durationMin]));
-  const initial = simulateDay(
-    { day, stops: day.stops, legs: day.legs },
-    trip,
-    request,
-    condition,
-  );
-  if (initial.success >= TARGET_SUCCESS) {
-    return null;
-  }
-  const isMustSee = (stop: Stop) =>
-    request.mustSee
-      .split(/[，,、\s]+/)
-      .some((name) => name.length > 1 && stop.place.name.includes(name));
-
-  let current: Variant = { stops: day.stops, legs: day.legs };
-  let score = evaluate(current);
-  const dropped: string[] = [];
-  for (
-    let step = 0;
-    step < MAX_STEPS && score.result.success < TARGET_SUCCESS;
-    step += 1
-  ) {
-    let best: {
-      variant: Variant;
-      score: typeof score;
-      net: number;
-      drop?: string;
-    } | null = null;
-    current.stops.forEach((stop, index) => {
-      if (stop.locked) {
-        return;
-      }
-      const floor = Math.max(
-        stop.kind === "meal" ? 45 : 30,
-        (original.get(stop.place.id) ?? stop.durationMin) * 0.6,
-      );
-      if (stop.durationMin - 15 >= floor) {
-        const stops = current.stops.map((item, i) =>
-          i === index ? { ...item, durationMin: item.durationMin - 15 } : item,
-        );
-        const variant = { stops, legs: current.legs };
-        const next = evaluate(variant);
-        const net = next.value - score.value - 0.01;
-        if (net > (best?.net ?? 0)) {
-          best = { variant, score: next, net };
-        }
-      }
-      if (stop.kind !== "meal" && !isMustSee(stop) && current.stops.length > 3) {
-        const stops = current.stops.filter((_, i) => i !== index);
-        const legs = [...current.legs];
-        if (index === 0) {
-          legs.shift();
-        } else if (index === current.stops.length - 1) {
-          legs.pop();
-        } else {
-          legs.splice(
-            index - 1,
-            2,
-            estimateLeg(current.stops[index - 1], current.stops[index + 1]),
-          );
-        }
-        const variant = { stops, legs };
-        const next = evaluate(variant);
-        const net = next.value - score.value - 0.18;
-        if (net > (best?.net ?? 0)) {
-          best = { variant, score: next, net, drop: stop.place.name };
-        }
-      }
-    });
-    if (!best) {
-      break;
-    }
-    const chosen = best as { variant: Variant; score: typeof score; drop?: string };
-    current = chosen.variant;
-    score = chosen.score;
-    if (chosen.drop) {
-      dropped.push(chosen.drop);
-    }
-  }
-
-  const actions = [
-    ...dropped.map((name) => `去掉「${name}」，移到备选`),
-    ...current.stops.flatMap((stop) => {
-      const before = original.get(stop.place.id) ?? stop.durationMin;
-      return before === stop.durationMin
-        ? []
-        : [`「${stop.place.name}」停留 ${before} → ${stop.durationMin} 分钟`];
-    }),
-  ];
-  if (!actions.length) {
-    return null;
-  }
-  return {
-    day: day.day,
-    stops: current.stops,
-    actions,
-    before: initial.success,
-    after: score.result.success,
-  };
-}
 
 /** 当天最薄弱的环节，用于一句话结论 */
 export function weakestLink(

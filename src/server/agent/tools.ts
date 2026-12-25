@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import { clusterByArea, distanceMeters, orderByShortestPath } from "@/lib/geo";
+import { describeOpening } from "@/lib/opening";
 import { requiredMeals } from "@/lib/schedule";
 import { toClock, toMinutes } from "@/lib/time";
 import { describeTrain, trainFare, trainLegs, transferCount } from "@/lib/train";
@@ -14,8 +15,10 @@ import { webSearch, webSearchConfigured } from "@/server/providers/websearch";
 import { hasCityKnowledge, retrieve } from "@/server/rag/retriever";
 import type { ToolSpec } from "@/server/llm/client";
 import { assembleTrip, buildDay, dayToDraft } from "./enrich";
+import { fail, ok, type ToolOutcome } from "./outcome";
+import { repairDays, submitDay } from "./review";
 import { cleanText, cleanList } from "./guard";
-import type { AgentSession, DayDraft } from "./session";
+import type { AgentSession } from "./session";
 
 /** 城市主要火车站（缓存于会话）：用作跨城铁路查询的起终点 */
 /** 每座城市最多查询的车站数：主站与高铁站（如郑州站、郑州东站）车次往往完全不同 */
@@ -60,18 +63,15 @@ async function locateStation(
     : null;
 }
 
-const MAX_SIGHTS: Record<string, number> = { relaxed: 3, balanced: 4, packed: 6 };
-/** 同一天最多提交次数，超过后要求模型接受结果继续，避免死循环 */
-const MAX_DAY_ATTEMPTS = 3;
-
-function compactPlace(place: Place, origin?: Place) {
+function compactPlace(session: AgentSession, place: Place, origin?: Place) {
   return {
     id: place.id,
     name: place.name,
     type: place.type,
     rating: place.rating,
     avgCost: place.avgCost,
-    open: place.openTime,
+    // 直接给出行程日期当天的时段，省去模型自己换算季节与星期
+    open: describeOpening(place, session.dates()),
     address: place.address,
     lnglat: place.location.map((n) => n.toFixed(4)).join(","),
     ...(place.signatureDishes.length
@@ -143,6 +143,35 @@ const saveDayArgs = z.object({
   stops: z.array(stopArgs).min(2).max(10),
 });
 
+const adjustDayArgs = z.object({
+  day: z.number().int().min(1),
+  reason: z.string().max(40).describe("改了什么，给用户看，如“钟鼓楼提前，城墙改到饭后”"),
+  summary: z.string().max(160).describe("按新顺序改写的当天概述"),
+  stops: z
+    .array(
+      z.object({ placeId: z.string(), durationMin: z.number().int().min(15).max(480) }),
+    )
+    .min(1)
+    .max(10)
+    .describe("当天保留的全部站点，按新的先后顺序"),
+  rewrites: z
+    .array(z.object({ placeId: z.string(), description: z.string().max(220) }))
+    .max(4)
+    .default([])
+    .describe("原说明写了时段（如傍晚看日落）且与新时间不符时，改写该站说明"),
+});
+
+/** 检索次数上限：多数行程用不到一半，只为避免反复核对同一件事 */
+const searchBudget = (days: number) => 24 + days * 4;
+
+/** 超出预算时返回提示，由模型用已有地点提交；调整模式另行计算，不受规划阶段影响 */
+function overBudget(session: AgentSession): ToolOutcome | null {
+  session.searches += 1;
+  return session.searches > searchBudget(session.request.days)
+    ? fail("检索次数已用完，请用已经查到的地点提交行程")
+    : null;
+}
+
 const setHotelArgs = z.object({
   placeId: z.string().describe("通过 search_places / search_nearby 搜到的酒店 ID"),
   reason: z.string().max(120).describe("为什么住这里：离哪些景点近、交通如何"),
@@ -213,16 +242,6 @@ const finalizeArgs = z.object({
     .describe("调整模式下说明改了什么"),
 });
 
-export interface ToolOutcome {
-  ok: boolean;
-  /** 返回给模型的内容（JSON 字符串） */
-  content: string;
-  /** 给前端的一句话摘要 */
-  summary: string;
-  places?: Place[];
-  finished?: boolean;
-}
-
 interface ToolDefinition<T extends z.ZodType> {
   schema: T;
   description: string;
@@ -233,22 +252,6 @@ interface ToolDefinition<T extends z.ZodType> {
 function define<T extends z.ZodType>(definition: ToolDefinition<T>) {
   return definition;
 }
-
-const ok = (
-  data: unknown,
-  summary: string,
-  extra: Partial<ToolOutcome> = {},
-): ToolOutcome => ({
-  ok: true,
-  content: JSON.stringify(data),
-  summary,
-  ...extra,
-});
-const fail = (message: string): ToolOutcome => ({
-  ok: false,
-  content: JSON.stringify({ error: message }),
-  summary: message,
-});
 
 export const tools = {
   search_knowledge: define({
@@ -281,11 +284,15 @@ export const tools = {
       "用高德地图在目的地城市内搜索真实地点（景点、商圈、餐厅等），返回地点 ID、评分、营业时间、坐标。",
     label: (args) => `高德搜索：${args.keyword}`,
     run: async (args, session) => {
+      const stop = overBudget(session);
+      if (stop) {
+        return stop;
+      }
       session.amapCalls += 1;
       const places = await session.amap.searchText(session.request.city, args.keyword);
       session.register(places);
       return ok(
-        places.map((place) => compactPlace(place)),
+        places.map((place) => compactPlace(session, place)),
         places.length
           ? `找到 ${places.length} 个地点：${places
               .slice(0, 4)
@@ -303,6 +310,10 @@ export const tools = {
     label: (args, session) =>
       `周边搜索：${session.places.get(args.placeId)?.name ?? "地点"}附近的${args.keyword}`,
     run: async (args, session) => {
+      const stop = overBudget(session);
+      if (stop) {
+        return stop;
+      }
       const center = session.places.get(args.placeId);
       if (!center) {
         return fail(`未知地点 ID ${args.placeId}，请先用 search_places 获取`);
@@ -315,7 +326,7 @@ export const tools = {
       );
       session.register(places);
       return ok(
-        places.map((place) => compactPlace(place, center)),
+        places.map((place) => compactPlace(session, place, center)),
         places.length ? `${center.name}周边找到 ${places.length} 家` : "周边没有匹配结果",
         { places },
       );
@@ -661,7 +672,7 @@ export const tools = {
       "提交某一天的完整安排（按时间顺序的景点与餐饮）。服务端会校验地点 ID、用真实路线计算交通与时刻并返回冲突；如有问题请修改后重新提交同一天。",
     label: (args) => `编排第 ${args.day} 天：${args.theme}`,
     run: async (args, session) => {
-      const { days, pace } = session.request;
+      const { days } = session.request;
       if (args.day > days) {
         return fail(`行程只有 ${days} 天，day 超出范围`);
       }
@@ -673,56 +684,7 @@ export const tools = {
       if (session.needsHotel() && !session.hotel) {
         return fail("多日行程请先搜索酒店并调用 set_hotel 确定住宿，再提交每天安排");
       }
-      const errors: string[] = [];
-      const submitted = new Set(args.stops.map((stop) => stop.placeId));
-      for (const locked of session.lockedPlaceIds(args.day)) {
-        if (!submitted.has(locked)) {
-          errors.push(
-            `${session.places.get(locked)?.name ?? locked} 已被用户锁定，必须保留在这一天`,
-          );
-        }
-      }
-      for (const stop of args.stops) {
-        if (!session.places.has(stop.placeId)) {
-          errors.push(`地点 ID ${stop.placeId} 不是检索结果中的真实地点`);
-        }
-      }
-      const sights = args.stops.filter((stop) => stop.kind === "sight");
-      if (!sights.length) {
-        errors.push("每天至少安排一个景点或活动");
-      }
-      if (sights.length > MAX_SIGHTS[pace]) {
-        errors.push(`当前节奏每天最多 ${MAX_SIGHTS[pace]} 个景点，请删减`);
-      }
-      const meals = new Set(args.stops.map((stop) => stop.mealType).filter(Boolean));
-      const required = requiredMeals(
-        args.day,
-        days,
-        session.effectiveArrival(),
-        session.effectiveDeparture(),
-      );
-      const missing = required.filter((meal) => !meals.has(meal));
-      if (missing.length) {
-        errors.push(
-          `这一天需要包含 ${missing.map((meal) => (meal === "lunch" ? "午餐（lunch）" : "晚餐（dinner）")).join("和")} 的 meal 站点`,
-        );
-      }
-      const usedElsewhere = [...session.days.values()]
-        .filter((day) => day.day !== args.day)
-        .flatMap((day) =>
-          day.stops.filter((stop) => stop.kind === "sight").map((stop) => stop.place.id),
-        );
-      for (const sight of sights) {
-        if (usedElsewhere.includes(sight.placeId)) {
-          errors.push(
-            `${session.places.get(sight.placeId)?.name ?? sight.placeId} 已安排在其他天`,
-          );
-        }
-      }
-      if (errors.length) {
-        return fail(`第 ${args.day} 天未通过校验：${errors.join("；")}`);
-      }
-      const draft: DayDraft = {
+      return submitDay(session, {
         day: args.day,
         theme: cleanText(args.theme),
         summary: cleanText(args.summary),
@@ -736,48 +698,46 @@ export const tools = {
           tips: cleanList(stop.tips),
           dishes: cleanList(stop.dishes),
         })),
-      };
-      const attempts = (session.saveAttempts.get(args.day) ?? 0) + 1;
-      if (attempts > MAX_DAY_ATTEMPTS + 1) {
+      });
+    },
+  }),
+  adjust_day: define({
+    schema: adjustDayArgs,
+    description:
+      "修改已提交的某一天：换顺序、改停留时长、去掉站点。只需列出保留的站点，不用重写内容，比 save_day_plan 快。新增或替换地点请用 save_day_plan。",
+    label: (args) => `调整第 ${args.day} 天：${args.reason}`,
+    run: async (args, session) => {
+      const current = session.days.get(args.day);
+      if (!current) {
+        return fail(`第 ${args.day} 天还没有提交过，请先用 save_day_plan`);
+      }
+      const draft = dayToDraft(current);
+      const known = new Map(draft.stops.map((stop) => [stop.placeId, stop]));
+      const unknown = args.stops.filter((stop) => !known.has(stop.placeId));
+      if (unknown.length) {
         return fail(
-          `第 ${args.day} 天已提交过多次，请保留现有安排，继续其他天或调用 finalize_trip`,
+          "adjust_day 只能使用当天已有的站点，新增或替换地点请用 save_day_plan",
         );
       }
-      session.saveAttempts.set(args.day, attempts);
-      const day = await buildDay(session, draft);
-      session.days.set(day.day, day);
-      session.staleDays.delete(day.day);
-      session.emit({ type: "day", day });
-      const conflicts = [
-        ...day.warnings,
-        ...day.stops.flatMap((stop) =>
-          stop.warnings.map((w) => `${stop.place.name}：${w}`),
-        ),
-      ];
-      return ok(
-        {
-          saved: true,
-          schedule: day.stops.map(
-            (stop) => `${stop.start}-${stop.end} ${stop.place.name}`,
-          ),
-          legs: day.legs.map((leg) => `${leg.mode} ${leg.minutes ?? "?"}分钟`),
-          conflicts,
-          ...(conflicts.length
-            ? {
-                note:
-                  attempts >= MAX_DAY_ATTEMPTS
-                    ? "这一天已调整多次，请接受当前安排并继续下一步，剩余冲突会提示给用户。"
-                    : "冲突能通过调整顺序、删减或替换解决时再重提；若无法解决（如赶车时间），接受即可，不要反复提交。",
-              }
-            : {}),
-          remainingDays: Array.from({ length: days }, (_, i) => i + 1).filter(
-            (d) => !session.days.has(d),
-          ),
-        },
-        conflicts.length
-          ? `已排程 ${day.stops.length} 站，${conflicts.length} 处提醒`
-          : `已排程 ${day.stops.length} 站，${day.stops[0]?.start}—${day.stops[day.stops.length - 1]?.end}`,
+      const rewrites = new Map(
+        args.rewrites.map((item) => [item.placeId, cleanText(item.description)]),
       );
+      return submitDay(session, {
+        ...draft,
+        summary: cleanText(args.summary),
+        stops: args.stops.flatMap(({ placeId, durationMin }) => {
+          const stop = known.get(placeId);
+          return stop
+            ? [
+                {
+                  ...stop,
+                  durationMin,
+                  description: rewrites.get(placeId) || stop.description,
+                },
+              ]
+            : [];
+        }),
+      });
     },
   }),
   finalize_trip: define({
@@ -786,10 +746,7 @@ export const tools = {
       "所有天数提交后调用，给出行程标题、总览、贴士、行李清单与住宿参考价，完成规划。",
     label: () => "汇总行程与预算",
     run: async (args, session) => {
-      const missing = Array.from(
-        { length: session.request.days },
-        (_, i) => i + 1,
-      ).filter((day) => !session.days.has(day));
+      const missing = session.remainingDays();
       if (missing.length) {
         return fail(`还有第 ${missing.join("、")} 天未提交 save_day_plan`);
       }
@@ -799,11 +756,12 @@ export const tools = {
         const existing = session.days.get(dayNumber);
         if (existing) {
           const rebuilt = await buildDay(session, dayToDraft(existing));
-          session.days.set(dayNumber, rebuilt);
+          session.setDay(rebuilt);
           session.emit({ type: "day", day: rebuilt });
         }
       }
       session.staleDays.clear();
+      const repaired = await repairDays(session);
       const trip = assembleTrip(session, {
         title: cleanText(args.title) || previous?.title || `${session.request.city}之旅`,
         subtitle: cleanText(args.subtitle) || previous?.subtitle || "",
@@ -824,7 +782,7 @@ export const tools = {
       session.finalTrip = trip;
       return ok(
         { done: true },
-        `完成：${trip.days.length} 天，人均约 ¥${trip.budget.total}`,
+        `完成：${trip.days.length} 天，人均约 ¥${trip.budget.total}${repaired.length ? `。交付前自动加固${repaired.join("，")}` : ""}`,
         { finished: true },
       );
     },

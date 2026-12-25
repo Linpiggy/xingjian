@@ -320,3 +320,91 @@ describe("目的地没有地图数据", () => {
     expect(await executeTool(call, s)).toMatchObject({ ok: false });
   });
 });
+
+describe("提交后预演，走不通就退回修改", () => {
+  /** s2 在 12:00 关门，却排在午饭之后 */
+  const closing = () => {
+    const { s, events } = session();
+    s.register([place("s2", 120.155, { openTime: "09:00-12:00", name: "早关门的馆" })]);
+    return { s, events };
+  };
+  const adjust = (args: Record<string, unknown>) =>
+    tools.adjust_day.schema.parse({
+      day: 1,
+      reason: "换顺序",
+      summary: "新的概述",
+      ...args,
+    });
+
+  it("退回时说明原因，并给出可以直接采用的改法", async () => {
+    const { s } = closing();
+    const outcome = await tools.save_day_plan.run(validDay(), s);
+    expect(outcome.ok).toBe(false);
+    expect(outcome.check).toMatchObject({ day: 1, attempt: 1, passed: false });
+    expect(outcome.check?.issues.join()).toContain("早关门的馆");
+    const reply = JSON.parse(outcome.content);
+    expect(reply.status).toBe("needs_fix");
+    const order = reply.suggestion.stops.map((item: { placeId: string }) => item.placeId);
+    expect(order.indexOf("s2")).toBeLessThan(order.indexOf("r1"));
+
+    const fixed = await tools.adjust_day.run(
+      adjust({ stops: reply.suggestion.stops }),
+      s,
+    );
+    expect(fixed.ok).toBe(true);
+    expect(fixed.check).toMatchObject({ attempt: 2, passed: true });
+    expect(s.days.get(1)?.summary).toBe("新的概述");
+    // 只换顺序，不丢失原来写好的内容
+    expect(s.days.get(1)?.stops[0].description).toContain("说明");
+  });
+
+  it("adjust_day 不能塞进新地点，也不能漏掉正餐", async () => {
+    const { s } = closing();
+    await tools.save_day_plan.run(validDay(), s);
+    const added = await tools.adjust_day.run(
+      adjust({ stops: [{ placeId: "s4", durationMin: 60 }] }),
+      s,
+    );
+    expect(added.content).toContain("save_day_plan");
+    const missing = await tools.adjust_day.run(
+      adjust({ stops: [{ placeId: "s1", durationMin: 60 }] }),
+      s,
+    );
+    expect(missing.content).toContain("午餐");
+    // 失败的提交不影响已经保存的安排
+    expect(s.days.get(1)?.stops).toHaveLength(4);
+  });
+
+  it("模型没有改好时，交付前由算法兜底并注明", async () => {
+    const { s } = closing();
+    await tools.save_day_plan.run(validDay(1), s);
+    await tools.save_day_plan.run(validDay(2, ["s3", "s4"]), s);
+    const done = await tools.finalize_trip.run(
+      tools.finalize_trip.schema.parse({ title: "测试", subtitle: "", overview: "" }),
+      s,
+    );
+    expect(done.summary).toContain("自动加固第 1 天");
+    const stops = s.finalTrip!.days[0].stops;
+    expect(stops.flatMap((item) => item.warnings).join()).not.toContain("停止入场");
+  });
+
+  it("两天互换景点时，先让出再提交就不算重复", async () => {
+    const { s } = session();
+    await tools.save_day_plan.run(validDay(1), s);
+    await tools.save_day_plan.run(validDay(2, ["s3", "s4"]), s);
+    s.claims.delete(1);
+    s.claims.delete(2);
+    const [first, second] = await Promise.all([
+      tools.save_day_plan.run(validDay(1, ["s1", "s3"]), s),
+      tools.save_day_plan.run(validDay(2, ["s2", "s4"]), s),
+    ]);
+    expect(first.content + second.content).not.toContain("已安排在其他天");
+    // 同一轮里真的撞车时，后提交的会被发现
+    s.claims.clear();
+    const clash = await Promise.all([
+      tools.save_day_plan.run(validDay(1, ["s1", "s3"]), s),
+      tools.save_day_plan.run(validDay(2, ["s1", "s4"]), s),
+    ]);
+    expect(clash[1].content).toContain("已安排在其他天");
+  });
+});

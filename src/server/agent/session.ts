@@ -7,6 +7,7 @@ import type {
   Day,
   Hotel,
   Intercity,
+  Leg,
   Place,
   Train,
   Trip,
@@ -15,6 +16,7 @@ import type {
 } from "@/lib/schema";
 import type { RetrievedChunk } from "@/server/rag/retriever";
 import type { AmapClient } from "@/server/providers/amap";
+import { addDays } from "@/lib/time";
 
 export interface StopDraft {
   placeId: string;
@@ -72,8 +74,18 @@ export class AgentSession {
   ticketChecks = 0;
   /** 住宿变化后需要重算往返交通的天 */
   staleDays = new Set<number>();
+  /** 每天占用的景点：并行提交多天时据此发现重复 */
+  readonly claims = new Map<number, string[]>();
+  /** 调整中被去掉的地点，优先留作替换候选 */
+  readonly released = new Map<string, Place>();
   /** 每天的提交次数，用于防止反复重提 */
   readonly saveAttempts = new Map<number, number>();
+  /** 两地之间的真实路线，同一次运行内只查一次 */
+  readonly legs = new Map<string, Promise<Leg>>();
+  /** 地点检索与门票核对的次数，用于控制检索预算 */
+  searches = 0;
+  /** 是否用预演结果验收每天的方案 */
+  rehearse = true;
   finalTrip: Trip | null = null;
   amapCalls = 0;
 
@@ -91,7 +103,7 @@ export class AgentSession {
       }
       this.register(previous.candidates);
       for (const day of previous.days) {
-        this.days.set(day.day, day);
+        this.setDay(day);
         if (day.weather) {
           this.weather = [...(this.weather ?? []), day.weather];
         }
@@ -116,6 +128,45 @@ export class AgentSession {
     for (const place of places) {
       this.places.set(place.id, place);
     }
+  }
+
+  /** 登记某天占用的景点 */
+  claim(day: { day: number; stops: { placeId: string; kind: string }[] }): void {
+    this.claims.set(
+      day.day,
+      day.stops.filter((stop) => stop.kind === "sight").map((stop) => stop.placeId),
+    );
+  }
+
+  setDay(day: Day): void {
+    this.days.set(day.day, day);
+    this.claim({
+      day: day.day,
+      stops: day.stops.map((stop) => ({ placeId: stop.place.id, kind: stop.kind })),
+    });
+  }
+
+  /** 改动后不再使用的地点留作备选 */
+  release(before: Day | undefined, after: Day): void {
+    const kept = new Set(after.stops.map((stop) => stop.place.id));
+    for (const { place } of before?.stops ?? []) {
+      if (!kept.has(place.id)) {
+        this.released.set(place.id, place);
+      }
+    }
+  }
+
+  /** 行程覆盖的全部日期 */
+  dates(): string[] {
+    return Array.from({ length: this.request.days }, (_, i) =>
+      addDays(this.request.startDate, i),
+    );
+  }
+
+  remainingDays(): number[] {
+    return Array.from({ length: this.request.days }, (_, i) => i + 1).filter(
+      (day) => !this.days.has(day),
+    );
   }
 
   /** 原行程中被用户锁定的站点（调整模式下必须保留） */
