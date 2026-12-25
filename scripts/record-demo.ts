@@ -5,7 +5,14 @@
  * 先写入 .shots/record/<key>-<序号>.json 供挑选；加 --publish 才更新 src/data 下的演示数据。
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import type { AgentSpan, Day, DayCheck, Trip, TripRequest } from "@/lib/schema";
+import type {
+  AgentEvent,
+  AgentSpan,
+  Day,
+  DayCheck,
+  Trip,
+  TripRequest,
+} from "@/lib/schema";
 import { tripRequestSchema } from "@/lib/schema";
 import { simulateTrip } from "@/lib/simulate";
 import { addDays, todayInShanghai } from "@/lib/time";
@@ -20,6 +27,8 @@ export interface Recording {
   spans: AgentSpan[];
   /** 每次提交的单日方案与验收结果 */
   versions: { day: Day; frame: Frame; check: DayCheck | null }[];
+  /** 页面收到的全部事件与时刻（毫秒），可以按原节奏重放 */
+  events: { at: number; event: AgentEvent }[];
 }
 
 const REQUESTS: Record<string, Partial<TripRequest>> = {
@@ -82,11 +91,13 @@ async function record(partial: Partial<TripRequest>): Promise<Recording> {
   const spans: AgentSpan[] = [];
   const versions: Recording["versions"] = [];
   const trips: Trip[] = [];
+  const events: Recording["events"] = [];
   let failure = "";
-  const startedAt = new Date().toISOString();
+  const started = Date.now();
   await runAgent(
     { mode: "plan", request },
     (event) => {
+      events.push({ at: Date.now() - started, event });
       if (event.type === "span") {
         spans.push(event.span);
       } else if (event.type === "day") {
@@ -110,7 +121,14 @@ async function record(partial: Partial<TripRequest>): Promise<Recording> {
   if (!trips.length) {
     throw new Error(failure || "没有交付行程");
   }
-  return { request, trip: trips[0], startedAt, spans, versions };
+  return {
+    request,
+    trip: trips[0],
+    startedAt: new Date(started).toISOString(),
+    spans,
+    versions,
+    events,
+  };
 }
 
 /** 首页只需要画图用的字段，去掉长文字 */
@@ -143,19 +161,20 @@ function publish(key: string, data: Recording) {
   if (key !== "hangzhou") {
     return;
   }
-  // 首页展示：成功率提升最多的一天，第一版与最终版
+  // 首页展示：修改次数最多的一天，次数相同时取成功率提升最多的
   const rates = simulateTrip(data.trip, data.request).days.map((day) => day.success);
   const best = data.trip.days
-    .map((day) => ({
-      day,
-      first: data.versions.find((item) => item.day.day === day.day && item.check),
-    }))
-    .sort(
-      (a, b) =>
-        rates[b.day.day - 1] -
-        (b.first?.check?.success ?? 1) -
-        (rates[a.day.day - 1] - (a.first?.check?.success ?? 1)),
-    )[0];
+    .map((day) => {
+      const tries = data.versions.filter(
+        (item) => item.day.day === day.day && item.check,
+      );
+      return {
+        day,
+        first: tries.at(0),
+        score: tries.length + rates[day.day - 1] - (tries.at(0)?.check?.success ?? 1),
+      };
+    })
+    .sort((a, b) => b.score - a.score)[0];
   if (!best.first) {
     return;
   }

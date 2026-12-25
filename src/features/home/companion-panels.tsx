@@ -150,15 +150,16 @@ function LedgerPanel({ link }: { link: ReactNode }) {
       </p>
       <div className="mt-8 grid grid-cols-[0.85fr_1fr] items-center gap-5 sm:gap-7">
         <div className="-rotate-3 bg-white px-4 py-5 text-xs leading-relaxed text-ink shadow-float">
-          <p className="text-center text-sm font-medium">印湖饭店</p>
+          <p className="text-center text-sm font-medium">藕香居餐厅</p>
           <p className="mt-2 border-t border-dashed border-ink-faint pt-2">
-            2026-12-27 13:14
+            2026-12-27 12:24
           </p>
           {[
-            ["龙井虾仁", "88.00"],
-            ["叫化童鸡", "68.00"],
+            ["龙井虾仁", "98.00"],
+            ["宋嫂鱼羹", "68.00"],
+            ["西湖莼菜汤", "48.00"],
             ["米饭 ×2", "6.00"],
-            ["会员优惠", "-16.00"],
+            ["会员优惠", "-12.00"],
           ].map(([name, price]) => (
             <p key={name} className="tabular flex justify-between">
               <span>{name}</span>
@@ -167,15 +168,15 @@ function LedgerPanel({ link }: { link: ReactNode }) {
           ))}
           <p className="tabular mt-2 flex justify-between border-t border-dashed border-ink-faint pt-2 text-sm font-medium">
             <span>实付</span>
-            <span>146.00</span>
+            <span>208.00</span>
           </p>
         </div>
         <dl className="space-y-3 text-sm">
           {[
-            ["金额", "¥146"],
+            ["金额", "¥208"],
             ["类别", "餐饮"],
             ["日期", "第 2 天"],
-            ["结算", "旅伴 1 给旅伴 2 ¥73"],
+            ["结算", "旅伴 1 给旅伴 2 ¥104"],
           ].map(([term, value]) => (
             <div key={term}>
               <dt className="text-xs text-ink-soft">{term}</dt>
