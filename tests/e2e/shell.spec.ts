@@ -65,16 +65,15 @@ test.describe("首页入口与行程切换栏", () => {
     const dialog = page.getByRole("dialog", { name: "扔飞镖选目的地" });
     const city = dialog.getByTestId("picked-city");
     await expect(city).toBeVisible({ timeout: 20_000 });
-    const first = (await city.textContent()) ?? "";
-    await dialog.getByRole("button", { name: "看海" }).click();
+    await expect(dialog.getByText(/东经 .+北纬/)).toBeVisible();
     await dialog.getByRole("button", { name: "再扔一次" }).click();
-    await expect(city).toHaveText(/厦门|青岛|三亚|泉州|威海/, { timeout: 20_000 });
-    await expect(city).not.toHaveText(first);
+    await expect(city).toBeHidden();
+    await expect(city).toBeVisible({ timeout: 20_000 });
 
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await page.getByRole("button", { name: /扔个飞镖/ }).click();
-    await dialog.getByRole("button", { name: /就去这里/ }).click({ timeout: 20_000 });
+    await dialog.getByRole("button", { name: /^去.+玩 3 天/ }).click({ timeout: 20_000 });
     await page.waitForURL(/\/plan\//);
   });
 

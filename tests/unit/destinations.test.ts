@@ -3,14 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   DESTINATIONS,
   destinationFor,
-  drawDestination,
   galleryOf,
-  MOODS,
   QUICK_CITIES,
 } from "@/lib/destinations";
 import { AmapClient } from "@/server/providers/amap";
 
-describe("目的地与飞镖", () => {
+describe("目的地", () => {
   it("每张照片都存在并带有完整署名", () => {
     const photos = DESTINATIONS.flatMap((item) => [
       { src: item.photo, credit: item.credit },
@@ -23,21 +21,6 @@ describe("目的地与飞镖", () => {
       expect(credit.sourceUrl).toMatch(/^https:\/\/commons\.wikimedia\.org\//);
     }
     expect(QUICK_CITIES.every((city) => destinationFor(city))).toBe(true);
-  });
-
-  it("按玩法抽取，且不重复最近落过的城市", () => {
-    for (const mood of MOODS) {
-      const total = DESTINATIONS.filter((item) => item.moods.includes(mood)).length;
-      const seen: string[] = [];
-      for (let index = 0; index < total; index += 1) {
-        const next = drawDestination(mood, seen, () => 0.999);
-        expect(next.moods).toContain(mood);
-        expect(seen).not.toContain(next.city);
-        seen.push(next.city);
-      }
-      // 全部落过后重新开始，但不会连续两次相同
-      expect(drawDestination(mood, seen, () => 0).city).not.toBe(seen.at(-1));
-    }
   });
 });
 

@@ -1,27 +1,23 @@
 /**
- * 扔飞镖：全屏播放一段实时 3D 镜头。从太空俯瞰全国，跟随飞镖俯冲穿过云层，
- * 扎进卫星影像里的那座城市。地图不可用时以该地照片代替影像；减弱动效时直接给结果。
+ * 扔飞镖：墙上的木板钉着一张纸质中国地图，飞镖扎向国土上任意一个随机位置。
+ * 镜头跟随飞镖飞出，最后退回能看到整张地图的距离并完全静止。
  */
 "use client";
 
-import { Loader2, RotateCcw, X } from "lucide-react";
+import { ArrowRight, Loader2, RotateCcw, X } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import { useMotionReduced } from "@/features/home/reveal";
-import { loadSdk, type AMapMap } from "@/features/map/trip-map";
-import {
-  drawDestination,
-  galleryOf,
-  MOODS,
-  QUICK_CITIES,
-  type Destination,
-  type Mood,
-} from "@/lib/destinations";
-import { createDartRenderer } from "./dart-model";
-import { createEffects } from "./effects";
-import { PRELOAD, shotAt, TIMELINE } from "./flight";
+import { PAPER, toPaper, type Point } from "@/lib/china-map";
+import { restCamera, shotAt, TIMELINE, type DartPose } from "./flight";
+import { drawLanding, type DartResult } from "./landing";
+import { drawPaperMap, loadMapFonts } from "./paper-map";
+import { createScene } from "./scene";
+
+type Render = NonNullable<ReturnType<typeof createScene>>;
+/** 之前扎中的飞镖留在地图上，最多三支 */
+const KEEP = 3;
 
 export function DartThrow({
   days,
@@ -32,22 +28,16 @@ export function DartThrow({
   onGo: (city: string) => void;
   onClose: () => void;
 }) {
-  const key = process.env.NEXT_PUBLIC_AMAP_JS_KEY;
   const reduced = useMotionReduced();
   const dialog = useRef<HTMLDialogElement>(null);
-  const world = useRef<HTMLDivElement>(null);
-  const spaceView = useRef<HTMLDivElement>(null);
-  const groundView = useRef<HTMLDivElement>(null);
-  const picture = useRef<HTMLDivElement>(null);
-  const dartCanvas = useRef<HTMLCanvasElement>(null);
-  const effectCanvas = useRef<HTMLCanvasElement>(null);
-  const maps = useRef<{ space: AMapMap; ground: AMapMap } | null>(null);
-  const recent = useRef<string[]>([]);
-  const [scene, setScene] = useState<"loading" | "map" | "photo">(
-    key ? "loading" : "photo",
-  );
-  const [mood, setMood] = useState<Mood | null>(null);
-  const [target, setTarget] = useState<Destination | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const render = useRef<Render | null>(null);
+  const stuck = useRef<DartPose[]>([]);
+  const previous = useRef<Point | null>(null);
+  /** 三维不可用时，直接展示绘制好的平面地图 */
+  const [flat, setFlat] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const [result, setResult] = useState<DartResult | null>(null);
   const [landed, setLanded] = useState(false);
 
   useEffect(() => {
@@ -64,146 +54,81 @@ export function DartThrow({
     };
   }, []);
 
-  // 两台镜头：太空俯瞰与落地近景，后者在瞄准时提前载入。十秒内没有就绪则改用照片
-  useEffect(() => {
-    if (!key || !spaceView.current || !groundView.current) {
-      return;
-    }
-    let disposed = false;
-    const instances: AMapMap[] = [];
-    const giveUp = setTimeout(() => setScene("photo"), 10_000);
-    loadSdk(key)
-      .then((sdk) => {
-        if (disposed || !spaceView.current || !groundView.current) {
-          return;
-        }
-        const { zoom, center } = shotAt(0, [104, 34]);
-        const create = (container: HTMLElement) => {
-          const instance = new sdk.Map(container, {
-            viewMode: "3D",
-            zoom,
-            center,
-            zooms: [3, 18],
-            layers: [new sdk.TileLayer.Satellite()],
-            dragEnable: false,
-            keyboardEnable: false,
-            doubleClickZoom: false,
-            jogEnable: false,
-            showLabel: false,
-            skyColor: "#8fb4d6",
-          });
-          instances.push(instance);
-          return instance;
-        };
-        const space = create(spaceView.current);
-        const ground = create(groundView.current);
-        space.on("complete", () => {
-          if (!disposed && !maps.current) {
-            clearTimeout(giveUp);
-            maps.current = { space, ground };
-            setScene("map");
-          }
-        });
-      })
-      .catch(() => {
-        clearTimeout(giveUp);
-        if (!disposed) {
-          setScene("photo");
-        }
-      });
-    return () => {
-      disposed = true;
-      clearTimeout(giveUp);
-      maps.current = null;
-      for (const instance of instances) {
-        try {
-          instance.destroy();
-        } catch {
-          // ignore
-        }
-      }
-    };
-  }, [key]);
-
-  const throwDart = useCallback((range: Mood | null) => {
-    const next = drawDestination(range, recent.current);
-    recent.current = [...recent.current, next.city].slice(-12);
+  const throwDart = useCallback(async () => {
     setLanded(false);
-    setTarget(next);
+    setResult(null);
+    setResult(await drawLanding());
   }, []);
 
-  // 就绪后立即出手
   useEffect(() => {
-    if (scene === "loading") {
-      return;
-    }
-    const timer = setTimeout(() => throwDart(null), 60);
-    return () => clearTimeout(timer);
-  }, [scene, throwDart]);
+    let disposed = false;
+    void loadMapFonts().then(() => {
+      if (disposed || !canvas.current) {
+        return;
+      }
+      const map = drawPaperMap();
+      render.current = createScene(canvas.current, map);
+      if (!render.current) {
+        setFlat(map.toDataURL("image/jpeg", 0.85));
+      }
+      setReady(true);
+      void throwDart();
+    });
+    return () => {
+      disposed = true;
+    };
+  }, [throwDart]);
 
   useEffect(() => {
-    if (!target) {
+    const node = canvas.current;
+    if (!ready || !result || !node) {
       return;
     }
-    if (reduced) {
-      const timer = setTimeout(() => setLanded(true), 0);
-      return () => clearTimeout(timer);
-    }
-    const renderer = dartCanvas.current ? createDartRenderer(dartCanvas.current) : null;
-    const paint = effectCanvas.current ? createEffects(effectCanvas.current) : null;
-    const views = maps.current;
-    // 瞄准期间在看不见的落地镜头里依次停留，让影像提前载入
-    const arrival = shotAt(TIMELINE.impact, target.location);
-    const preload = PRELOAD.map((zoom, index) =>
-      setTimeout(() => {
-        views?.ground.setPitch(arrival.pitch, true);
-        views?.ground.setRotation(arrival.rotation, true);
-        views?.ground.setZoomAndCenter(zoom, target.location, true);
-      }, index * 850),
-    );
-    const startedAt = performance.now();
+    const target = toPaper(result.location);
+    const draw = render.current;
+    const from = previous.current;
+    const earlier = [...stuck.current];
+    let elapsed = 0;
     let frame = 0;
-    let done = false;
+    const paint = () => {
+      const aspect = node.clientWidth / node.clientHeight;
+      const shot = shotAt(
+        elapsed,
+        target,
+        aspect,
+        from ? restCamera(from, aspect) : null,
+      );
+      draw?.(shot, target, [...earlier, shot.dart]);
+      return shot;
+    };
+    const finish = () => {
+      elapsed = TIMELINE.settled;
+      stuck.current = [...earlier, paint().dart].slice(-KEEP);
+      previous.current = target;
+      setLanded(true);
+    };
+    const startedAt = performance.now();
     const tick = (now: number) => {
-      const ms = Math.max(0, now - startedAt);
-      const shot = shotAt(ms, target.location);
-      if (views) {
-        const instance = views[shot.camera];
-        instance.setZoomAndCenter(shot.zoom, shot.center, true);
-        instance.setPitch(shot.pitch, true);
-        instance.setRotation(shot.rotation, true);
-        if (groundView.current) {
-          groundView.current.style.opacity = shot.camera === "ground" ? "1" : "0";
-        }
-      } else if (picture.current) {
-        const scale = 1.05 + Math.max(0, 1 - ms / TIMELINE.impact) ** 2 * 1.6;
-        picture.current.style.transform = `scale(${scale})`;
+      elapsed = Math.max(0, now - startedAt);
+      if (reduced || !draw || elapsed >= TIMELINE.settled) {
+        // 停稳后不再逐帧绘制
+        finish();
+        return;
       }
-      renderer?.draw(shot.dart);
-      paint?.(shot, ms);
-      if (world.current) {
-        const power = shot.since === null ? 0 : Math.exp(-shot.since / 170) * 22;
-        world.current.style.transform = power
-          ? `translate(${Math.sin(ms / 13) * power}px, ${Math.cos(ms / 17) * power}px)`
-          : "";
-      }
-      if (!done && ms >= TIMELINE.settled) {
-        done = true;
-        setLanded(true);
-      }
+      paint();
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
+    const resize = new ResizeObserver(() => paint());
+    resize.observe(node);
     return () => {
       cancelAnimationFrame(frame);
-      preload.forEach(clearTimeout);
+      resize.disconnect();
     };
-  }, [target, reduced]);
+  }, [ready, result, reduced]);
 
-  const photos = target
-    ? [target.photo, ...galleryOf(target.city).map((photo) => photo.src)].slice(0, 3)
-    : [];
-
+  const near = result?.nearest;
+  const spot = result ? toPaper(result.location) : null;
   return (
     <dialog
       ref={dialog}
@@ -212,108 +137,97 @@ export function DartThrow({
         event.preventDefault();
         onClose();
       }}
-      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-ink text-white"
+      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-[#e9e4da] text-ink"
     >
-      <div ref={world} className="absolute -inset-6">
-        <div className="absolute inset-0" aria-hidden>
-          <div ref={spaceView} className="h-full w-full" />
-        </div>
-        <div className="absolute inset-0" aria-hidden>
-          <div ref={groundView} className="h-full w-full opacity-0" />
-        </div>
-        {scene === "photo" && target ? (
-          <div ref={picture} className="absolute inset-0">
-            <Image
-              src={target.photo}
-              alt=""
-              fill
-              sizes="100vw"
-              className="object-cover"
-            />
+      <canvas ref={canvas} className="absolute inset-0 size-full" aria-hidden />
+      {flat ? (
+        <div className="absolute inset-0 grid place-items-center p-6" aria-hidden>
+          <div className="relative max-h-full w-full max-w-4xl">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={flat} alt="" className="w-full shadow-float" />
+            {spot && landed ? (
+              <span
+                className="absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-clay"
+                style={{
+                  left: `${(spot[0] / PAPER.width + 0.5) * 100}%`,
+                  top: `${(0.5 - spot[1] / PAPER.height) * 100}%`,
+                }}
+              />
+            ) : null}
           </div>
-        ) : null}
-        <canvas ref={effectCanvas} className="absolute inset-0 size-full" aria-hidden />
-        <canvas ref={dartCanvas} className="absolute inset-0 size-full" aria-hidden />
-      </div>
+        </div>
+      ) : null}
 
-      {!target ? (
-        <p className="absolute inset-0 grid place-items-center bg-ink">
-          <Loader2 size={22} className="animate-spin" aria-label="正在准备" />
+      {!ready ? (
+        <p className="absolute inset-0 grid place-items-center">
+          <Loader2
+            size={22}
+            className="animate-spin text-ink-soft"
+            aria-label="正在准备"
+          />
         </p>
       ) : null}
 
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="sm"
         onClick={onClose}
-        className="absolute right-5 top-5 inline-flex h-10 items-center gap-1.5 rounded-lg bg-black/35 px-3 text-sm hover:bg-black/55"
+        className="absolute right-5 top-5"
       >
         <X size={16} aria-hidden />
         退出
-      </button>
+      </Button>
 
-      {landed && target ? (
-        <div className="absolute inset-x-0 bottom-0 animate-rise bg-gradient-to-t from-black/75 via-black/40 to-transparent px-5 pb-10 pt-32 sm:px-10">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-x-12 gap-y-6">
-            <div aria-live="polite">
-              <p className="text-sm">飞镖落在</p>
-              <p
-                data-testid="picked-city"
-                className="font-display text-5xl sm:text-[4.5rem] sm:leading-tight"
-              >
-                {target.city}
-              </p>
-              <p className="text-lg">{target.tagline}</p>
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <Button onClick={() => onGo(target.city)} className="h-12 px-6 text-base">
-                  就去这里，玩 {days} 天
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => throwDart(mood)}
-                  className="inline-flex h-12 items-center gap-2 rounded-lg bg-white px-5 font-medium text-ink hover:bg-paper-deep"
-                >
-                  <RotateCcw size={16} aria-hidden />
-                  再扔一次
-                </button>
-                {QUICK_CITIES.includes(target.city) ? (
-                  <Link
-                    href={`/explore/${encodeURIComponent(target.city)}`}
-                    className="px-2 underline underline-offset-4"
-                  >
-                    先看看怎么玩
-                  </Link>
-                ) : null}
-              </div>
-              <div
-                role="group"
-                aria-label="下一次的范围"
-                className="mt-4 flex flex-wrap items-center gap-1 text-sm"
-              >
-                <span className="mr-1">下一次只落在</span>
-                {[null, ...MOODS].map((value) => (
-                  <button
-                    key={value ?? "all"}
-                    type="button"
-                    aria-pressed={mood === value}
-                    onClick={() => setMood(value)}
-                    className={`h-9 rounded-lg px-2.5 ${mood === value ? "bg-white/25 font-medium" : "hover:bg-white/15"}`}
-                  >
-                    {value ?? "不限"}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <ul className="hidden gap-3 lg:flex">
-              {photos.map((src) => (
-                <li
-                  key={src}
-                  className="relative h-40 w-56 overflow-hidden rounded-xl border-2 border-white shadow-float"
-                >
-                  <Image src={src} alt="" fill sizes="224px" className="object-cover" />
-                </li>
-              ))}
-            </ul>
+      {landed && result && near ? (
+        <div className="absolute inset-x-4 bottom-4 animate-rise rounded-lg bg-card p-5 shadow-float sm:inset-x-auto sm:bottom-auto sm:left-10 sm:top-1/2 sm:w-[340px] sm:-translate-y-1/2 sm:p-7">
+          <div aria-live="polite">
+            <p className="text-sm text-ink-soft">飞镖落在</p>
+            <p
+              data-testid="picked-city"
+              className="mt-1 font-display text-3xl text-ink sm:text-4xl"
+            >
+              {result.title}
+            </p>
+            <p className="mt-1 text-sm text-ink-soft">{result.detail}</p>
+            <p className="tabular text-sm text-ink-faint">
+              东经 {result.location[0].toFixed(2)}°，北纬 {result.location[1].toFixed(2)}°
+            </p>
           </div>
+          <div className="mt-5 grid gap-2">
+            <Button onClick={() => onGo(result.city)}>
+              去{result.city.replace(/市$/u, "")}，玩 {days} 天
+              <ArrowRight size={17} aria-hidden />
+            </Button>
+            <Button variant="secondary" onClick={() => void throwDart()}>
+              <RotateCcw size={16} aria-hidden />
+              再扔一次
+            </Button>
+          </div>
+          {near.kilometers > 0 && near.destination.city !== result.city ? (
+            <button
+              type="button"
+              onClick={() => onGo(near.destination.city)}
+              className="mt-3 flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-paper-deep"
+            >
+              <span className="relative size-14 shrink-0 overflow-hidden rounded-sm">
+                <Image
+                  src={near.destination.photo}
+                  alt=""
+                  fill
+                  sizes="56px"
+                  className="object-cover"
+                />
+              </span>
+              <span className="min-w-0 text-sm">
+                <span className="block font-medium text-ink">
+                  或者去{near.destination.city}
+                </span>
+                <span className="block text-ink-soft">
+                  直线 {near.kilometers} 公里，离这里最近的热门目的地
+                </span>
+              </span>
+            </button>
+          ) : null}
         </div>
       ) : null}
     </dialog>

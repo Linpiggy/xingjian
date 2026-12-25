@@ -249,7 +249,9 @@ export class AmapClient {
   }
 
   /** 坐标所在的城市；海上或境外返回 null */
-  async locate(location: Coordinate): Promise<{ city: string; district: string } | null> {
+  async locate(
+    location: Coordinate,
+  ): Promise<{ province: string; city: string; district: string } | null> {
     const raw = await this.request("/v3/geocode/regeo", {
       location: location.map((value) => value.toFixed(6)).join(","),
       extensions: "base",
@@ -272,7 +274,9 @@ export class AmapClient {
     // 直辖市没有 city，省直辖县级市只有 district
     const municipality = component.province?.endsWith("市") ? component.province : null;
     const city = component.city || municipality || component.district;
-    return city ? { city, district: component.district ?? "" } : null;
+    return city
+      ? { province: component.province ?? "", city, district: component.district ?? "" }
+      : null;
   }
 
   private parsePois(raw: unknown): Place[] {

@@ -1,4 +1,4 @@
-/** POST /api/locate —— 首页地图落点：把坐标换成所在城市。 */
+/** POST /api/locate —— 地图图钉与飞镖的落点：把坐标换成所在城市。 */
 import { z } from "zod";
 import { destinationFor } from "@/lib/destinations";
 import { AppError } from "@/server/errors";
@@ -33,6 +33,7 @@ export async function POST(request: Request): Promise<Response> {
     }
     return json({
       city: destinationFor(found.city)?.city ?? found.city.replace(/市$/u, ""),
+      province: found.province,
       district: found.district,
     });
   } catch (error) {
