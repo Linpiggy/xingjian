@@ -8,6 +8,7 @@ import {
   ARRIVAL_SETTLE_MIN,
   DAY_START,
   MEAL_WINDOWS,
+  mealOpens,
   needsSight,
   requiredMeals,
   TRANSFER_BUFFER_MIN,
@@ -158,9 +159,8 @@ function bestOrder(
     let cost = 0;
     let start = arrive;
     if (stop.kind === "meal" && stop.mealType && stop.mealType !== "snack") {
-      const window = MEAL_WINDOWS[stop.mealType];
-      start = Math.max(start, minutesOf(window.from));
-      cost += Math.max(0, start - minutesOf(window.to)) * 2;
+      start = Math.max(start, mealOpens(stop.mealType, depart));
+      cost += Math.max(0, start - minutesOf(MEAL_WINDOWS[stop.mealType].to)) * 2;
     }
     const options = windows.get(stop);
     if (options) {

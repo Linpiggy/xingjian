@@ -19,7 +19,7 @@ import type {
   Trip,
   TripRequest,
 } from "./schema";
-import { DAY_START, TRANSFER_BUFFER_MIN, UNKNOWN_LEG_MIN } from "./schedule";
+import { DAY_START, mealOpens, TRANSFER_BUFFER_MIN, UNKNOWN_LEG_MIN } from "./schedule";
 import { toClock, toMinutes } from "./time";
 
 export type Condition = "auto" | "holiday" | "storm" | "parents";
@@ -153,12 +153,6 @@ function isWeekend(date: string): boolean {
 const isRush = (minute: number) =>
   (minute >= 450 && minute <= 570) || (minute >= 1020 && minute <= 1140);
 
-const MEAL_FROM: Partial<Record<NonNullable<Stop["mealType"]>, number>> = {
-  breakfast: 420,
-  lunch: 690,
-  dinner: 1050,
-};
-
 export function simulateDay(
   day: Day,
   route: DayRoute,
@@ -196,6 +190,11 @@ export function simulateDay(
   };
 
   const windows = stops.map((stop) => stopWindows(stop, day.date));
+  const mealFrom = stops.map((stop) =>
+    stop.kind === "meal" && stop.mealType && stop.mealType !== "snack"
+      ? mealOpens(stop.mealType, depart)
+      : 0,
+  );
   const starts: number[][] = stops.map(() => []);
   const openCount = stops.map(() => 0);
   const finishes: number[] = [];
@@ -252,9 +251,7 @@ export function simulateDay(
           travel(legs[index - 1] ?? { minutes: null, mode: "transit" }, cursor) +
           TRANSFER_BUFFER_MIN;
       }
-      const mealFrom =
-        stop.kind === "meal" && stop.mealType ? (MEAL_FROM[stop.mealType] ?? 0) : 0;
-      const ready = Math.max(cursor, mealFrom);
+      const ready = Math.max(cursor, mealFrom[index]);
       const options = windows[index];
       const window = options ? windowAt(options, ready) : null;
       const start = Math.max(ready, window?.open ?? 0);

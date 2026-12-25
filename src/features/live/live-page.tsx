@@ -29,6 +29,7 @@ import {
   type Incident,
   type Remedy,
 } from "@/lib/contingency";
+import { stopPhoto } from "@/lib/photo";
 import type { Leg, Stop, Trip } from "@/lib/schema";
 import { formatDateLabel, toClock, todayInShanghai, toMinutes } from "@/lib/time";
 import { useStage } from "@/store/stage";
@@ -179,6 +180,7 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
   const now = toMinutes(clock) ?? 0;
   const finished = doneCount >= day.stops.length;
   const current = finished ? null : day.stops[doneCount];
+  const photo = current ? stopPhoto(current) : undefined;
   const leg = doneCount === 0 ? day.startLeg : (day.legs[doneCount - 1] ?? null);
   const atStop = journey.phase === "at";
   // 停在某一站时，这一站视为已经开始，不再参与重排
@@ -346,9 +348,9 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
                 aria-label="当前站点"
                 className="overflow-hidden rounded-lg border border-line bg-card"
               >
-                {current.place.photos[0] ? (
+                {photo ? (
                   <PlacePhoto
-                    src={current.place.photos[0]}
+                    src={photo}
                     alt={current.place.name}
                     className="h-52 w-full object-cover sm:h-64"
                   />

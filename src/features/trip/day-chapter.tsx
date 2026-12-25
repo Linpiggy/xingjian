@@ -36,6 +36,7 @@ import {
   money,
   stopLabel,
 } from "@/lib/format";
+import { stopPhoto } from "@/lib/photo";
 import type { Citation, Day, Hotel, Intercity, Leg, Stop } from "@/lib/schema";
 import { LazyMount } from "@/components/lazy-mount";
 import { stationsForDay } from "@/features/map/map-data";
@@ -253,7 +254,7 @@ function StopCard({
 }) {
   const meal = stop.kind === "meal";
   const [photoFailed, setPhotoFailed] = useState(false);
-  const photo = photoFailed ? undefined : stop.place.photos[0];
+  const photo = photoFailed ? undefined : stopPhoto(stop);
   const cost = meal ? stop.mealCny : stop.ticketCny;
   return (
     <li
@@ -265,11 +266,7 @@ function StopCard({
         <time className="relative z-10 bg-paper pb-1 pt-4 font-display text-base tabular text-ink sm:text-lg">
           {stop.start}
         </time>
-        <span
-          className={`relative z-10 grid size-6 place-items-center rounded-full text-xs font-medium text-white ring-4 ring-paper ${
-            meal ? "bg-clay" : "bg-pine"
-          }`}
-        >
+        <span className="relative z-10 grid size-6 place-items-center rounded-full bg-pine text-xs font-medium text-on-pine ring-4 ring-paper">
           {index + 1}
         </span>
       </div>
@@ -401,66 +398,66 @@ function StopCard({
               </ul>
             ) : null}
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line-soft pt-3 text-xs text-ink-faint">
-              {stop.kind === "rest" ? null : (
+            {stop.kind === "rest" ? null : (
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line-soft pt-3 text-xs text-ink-faint">
                 <span className="flex items-center gap-1">
                   <Ticket size={12} aria-hidden />
                   {meal ? "人均" : "门票"} {cost === 0 ? "免费" : money(cost)}
                   {cost !== null && cost > 0 && !stop.ticketSource ? "（估）" : ""}
                 </span>
-              )}
-              {stop.ticketSource ? (
-                <a
-                  href={stop.ticketSource.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(event) => event.stopPropagation()}
-                  title={`${stop.ticketSource.title}（${stop.ticketSource.checkedAt} 联网核对）`}
-                  className="flex max-w-60 items-center gap-1 truncate text-pine hover:underline"
-                >
-                  <span
-                    className={`rounded-sm px-1 text-xs leading-4 ${
-                      stop.ticketSource.official
-                        ? "bg-pine text-white"
-                        : "bg-paper-deep text-ink-soft"
-                    }`}
-                  >
-                    {stop.ticketSource.official ? "官方核对" : "网络信息"}
-                  </span>
-                  <span className="truncate">{stop.ticketSource.title}</span>
-                </a>
-              ) : null}
-              {stop.place.openTime ? (
-                <span
-                  className="line-clamp-2 max-w-full sm:max-w-80"
-                  title={stop.place.openTime}
-                >
-                  营业 {stop.place.openTime}
-                </span>
-              ) : null}
-              {meal && stop.place.tel ? (
-                <a
-                  href={`tel:${stop.place.tel}`}
-                  onClick={(event) => event.stopPropagation()}
-                  className="tabular hover:text-ink"
-                >
-                  订座电话 {stop.place.tel}
-                </a>
-              ) : null}
-              {stop.citations.map((cid) => {
-                const citation = citations.get(cid);
-                return citation ? (
+                {stop.ticketSource ? (
                   <a
-                    key={cid}
-                    href={`#cite-${cid}`}
-                    className="text-pine underline-offset-2 hover:underline"
+                    href={stop.ticketSource.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     onClick={(event) => event.stopPropagation()}
+                    title={`${stop.ticketSource.title}（${stop.ticketSource.checkedAt} 联网核对）`}
+                    className="flex max-w-60 items-center gap-1 truncate text-pine hover:underline"
                   >
-                    参考：{citation.title}
+                    <span
+                      className={`rounded-sm px-1 text-xs leading-4 ${
+                        stop.ticketSource.official
+                          ? "bg-pine text-white"
+                          : "bg-paper-deep text-ink-soft"
+                      }`}
+                    >
+                      {stop.ticketSource.official ? "官方核对" : "网络信息"}
+                    </span>
+                    <span className="truncate">{stop.ticketSource.title}</span>
                   </a>
-                ) : null;
-              })}
-            </div>
+                ) : null}
+                {stop.place.openTime ? (
+                  <span
+                    className="line-clamp-2 max-w-full sm:max-w-80"
+                    title={stop.place.openTime}
+                  >
+                    营业 {stop.place.openTime}
+                  </span>
+                ) : null}
+                {meal && stop.place.tel ? (
+                  <a
+                    href={`tel:${stop.place.tel}`}
+                    onClick={(event) => event.stopPropagation()}
+                    className="tabular hover:text-ink"
+                  >
+                    订座电话 {stop.place.tel}
+                  </a>
+                ) : null}
+                {stop.citations.map((cid) => {
+                  const citation = citations.get(cid);
+                  return citation ? (
+                    <a
+                      key={cid}
+                      href={`#cite-${cid}`}
+                      className="text-pine underline-offset-2 hover:underline"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      参考：{citation.title}
+                    </a>
+                  ) : null;
+                })}
+              </div>
+            )}
           </div>
         </div>
         {toolbar}

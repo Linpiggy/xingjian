@@ -43,3 +43,6 @@ AI-WEB规则.md
 # 文档构建中间文件（LaTeX）
 docs/latex/*
 !docs/latex/technical-doc.tex
+
+# 演示视频的分镜、录制工具与素材（单独提交，不入库）
+video/

@@ -172,11 +172,7 @@ export function MapOverlay({
                         aria-pressed={active}
                         className="flex min-w-0 flex-1 items-start gap-3 text-left"
                       >
-                        <span
-                          className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-xs font-medium text-white ${
-                            stop.kind === "meal" ? "bg-clay" : "bg-pine"
-                          }`}
-                        >
+                        <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-pine text-xs font-medium text-on-pine">
                           {index + 1}
                         </span>
                         <span className="min-w-0">

@@ -125,6 +125,20 @@ describe("scheduleDay", () => {
     expect(warnings.join()).toContain("返程");
   });
 
+  it("moves dinner forward on the day of an evening train", () => {
+    const startWith = (departure: string | null) =>
+      scheduleDay("balanced", [meal("Dinner", "dinner")], [], {
+        ...on,
+        arrival: "15:00",
+        departure,
+      }).slots[0].start;
+    expect(startWith(null)).toBe("17:30");
+    expect(startWith("20:00")).toBe("16:55");
+    // 发车够晚就按平常的饭点，再早也不会早于 16:45
+    expect(startWith("21:30")).toBe("17:30");
+    expect(startWith("19:00")).toBe("16:45");
+  });
+
   it("relaxes required meals around arrival and departure", () => {
     expect(requiredMeals(1, 2, "10:30", "17:00")).toEqual(["lunch", "dinner"]);
     expect(requiredMeals(2, 2, "10:30", "17:00")).toEqual(["lunch"]);

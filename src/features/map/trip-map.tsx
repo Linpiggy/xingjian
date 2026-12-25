@@ -324,7 +324,8 @@ export function TripMap({
     }
     moved.current = true;
     // 窄屏时浮层在地图之外，不必留出空间
-    const roomy = (container.current?.clientWidth ?? 0) > 640;
+    const width = container.current?.clientWidth ?? 0;
+    const roomy = width - inset[2] - inset[3] > 400;
     const padding = cinematic && roomy ? inset : [48, 48, 48, 48];
     const pitch = !cinematic || days.length > 1 ? 0 : focus ? 48 : 36;
     const overlays = focus

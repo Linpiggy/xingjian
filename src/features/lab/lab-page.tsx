@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import evaluation from "@/data/evaluation.json";
 import { runStats } from "@/lib/run-stats";
 import type { AgentSpan, DayCheck, TripRequest } from "@/lib/schema";
-import { RUNS } from "@/lib/simulate";
+import { PASS_RATE, RUNS } from "@/lib/simulate";
 import { CheckBadge } from "@/features/agent/check-badge";
 import { useHydrated } from "@/store/use-hydrated";
 import { useTrips, type AgentRun } from "@/store/trips";
@@ -284,8 +284,9 @@ function Evaluation() {
         个需求、同一个模型，三种做法。交出来的行程都用高德数据重新核对，再放进同一个模拟器预演。
       </p>
       <ol className="mt-6 grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-3">
-        {groups.map((group) => {
+        {groups.map((group, position) => {
           const best = group.key === "agent";
+          const rates = cases.map((item) => item.success[position]);
           return (
             <li key={group.key} className={`p-6 ${best ? "bg-pine-soft" : "bg-card"}`}>
               <p className={`text-sm ${best ? "text-pine-deep" : "text-ink-soft"}`}>
@@ -297,21 +298,30 @@ function Evaluation() {
                 {Math.round(group.success * 100)}%
               </p>
               <p className="text-sm text-ink-soft">平均走得通的概率</p>
-              <ul
-                className="mt-4 flex gap-1"
-                aria-label={`${group.steady[1]} 份行程里 ${group.steady[0]} 份走得通`}
-              >
-                {cases.map((item, index) => (
-                  <li
-                    key={item.label}
-                    title={`${item.label}：${Math.round(item.success[groups.indexOf(group)] * 100)}%`}
-                    className={`h-6 flex-1 rounded-sm ${index < group.steady[0] ? "bg-pine" : "bg-line"}`}
-                  />
-                ))}
+              <ul className="mt-4 flex h-14 gap-1" aria-label="每个用例的成功率">
+                {cases.map((item, index) => {
+                  const text = `${item.label}：${percent(rates[index], 1)}`;
+                  return (
+                    <li
+                      key={item.label}
+                      title={text}
+                      className="relative flex-1 overflow-hidden rounded-sm bg-ink/7"
+                    >
+                      <span className="sr-only">{text}</span>
+                      <span
+                        aria-hidden
+                        className={`absolute inset-x-0 bottom-0 ${rates[index] < PASS_RATE ? "bg-clay" : "bg-pine"}`}
+                        style={{ height: `${Math.max(5, rates[index] * 100)}%` }}
+                      />
+                    </li>
+                  );
+                })}
               </ul>
-              <p className="mt-2 text-sm text-ink">
-                {group.steady[1]} 份里 {group.steady[0]} 份走得通，平均 {group.seconds} 秒
+              <p className="mt-3 text-sm text-ink">
+                {group.steady[1]} 份里 {group.steady[0]} 份走得通，最低{" "}
+                {percent(Math.min(...rates), 1)}
               </p>
+              <p className="text-sm text-ink-soft">平均用时 {group.seconds} 秒</p>
             </li>
           );
         })}

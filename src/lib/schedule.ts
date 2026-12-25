@@ -31,6 +31,23 @@ export const MEAL_WINDOWS = {
   dinner: { from: "17:30", to: "20:00" },
 } as const;
 
+/** 赶车那天晚饭可以早点吃：从发车往前留出用餐、去车站与机动的时间，但不早于 16:45 */
+const EARLIEST_DINNER = "16:45";
+const DINNER_TO_DEPARTURE_MIN = 185;
+
+/** 正餐最早几点开始（分钟）；departure 是当天的发车时刻，不赶车时为 null */
+export function mealOpens(
+  meal: keyof typeof MEAL_WINDOWS,
+  departure: number | null,
+): number {
+  const usual = toMinutes(MEAL_WINDOWS[meal].from) ?? 0;
+  if (meal !== "dinner" || departure === null) {
+    return usual;
+  }
+  const earliest = toMinutes(EARLIEST_DINNER) ?? usual;
+  return Math.min(usual, Math.max(earliest, departure - DINNER_TO_DEPARTURE_MIN));
+}
+
 /** 每次换乘额外预留的缓冲（找入口、排队等），与高德公交方案自带的等车时间分开 */
 export const TRANSFER_BUFFER_MIN = 10;
 /** 交通耗时未知时的保守估算 */
@@ -81,6 +98,7 @@ export function scheduleDay(
     cursor += (constraints.startLeg.minutes ?? UNKNOWN_LEG_MIN) + TRANSFER_BUFFER_MIN;
   }
   const slots: ScheduledSlot[] = [];
+  const departure = constraints.departure ? toMinutes(constraints.departure) : null;
 
   stops.forEach((stop, index) => {
     const warnings: string[] = [];
@@ -93,9 +111,8 @@ export function scheduleDay(
     let stay = stop.durationMin;
 
     if (stop.kind === "meal" && stop.mealType && stop.mealType !== "snack") {
-      const window = MEAL_WINDOWS[stop.mealType];
-      const from = toMinutes(window.from) ?? start;
-      const to = toMinutes(window.to) ?? start;
+      const from = mealOpens(stop.mealType, departure);
+      const to = toMinutes(MEAL_WINDOWS[stop.mealType].to) ?? start;
       if (start < from) {
         // 到早了就等开餐，等待超过 45 分钟提醒用户可以顺路逛逛
         if (from - start > 45) {
@@ -138,7 +155,6 @@ export function scheduleDay(
     cursor = end;
   });
 
-  const departure = constraints.departure ? toMinutes(constraints.departure) : null;
   if (departure !== null) {
     const reserve =
       constraints.departureLeg?.minutes != null
@@ -209,6 +225,8 @@ export function dayLimits(
     );
     if (!meals.includes("dinner")) {
       parts.push("来不及吃晚餐，不要安排 dinner，可在贴士里建议到车站或车上解决");
+    } else if (mealOpens("dinner", leave) < mealOpens("dinner", null)) {
+      parts.push(`晚餐可以提前到 ${toClock(mealOpens("dinner", leave))} 开始`);
     }
   }
   return parts.join("；");

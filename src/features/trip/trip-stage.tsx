@@ -16,6 +16,9 @@ import { useStage } from "@/store/stage";
 import { latestChecks, useTrips, type TripRecord } from "@/store/trips";
 import { tabClass } from "@/components/ui";
 
+/** 显示播放条时，地图底部要多留出它和站点名称的高度 */
+const REHEARSAL_INSET: [number, number, number, number] = [100, 215, 90, 110];
+
 /** 规划中：每批验收结果到达后，在地图上重放这几天的预演 */
 function useLiveRehearsal(id: string, planning: boolean, count: number) {
   const played = useRef(0);
@@ -115,6 +118,7 @@ export function TripStage({ record }: { record: TripRecord }) {
         onSelect={pickStop}
         framed={false}
         cinematic
+        inset={trip && rehearsing ? REHEARSAL_INSET : undefined}
         className="h-full"
       />
       <div className="pointer-events-none absolute inset-x-4 top-4">

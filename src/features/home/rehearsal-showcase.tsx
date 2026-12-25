@@ -25,6 +25,8 @@ type Version = "before" | "after";
 const frameSchema = tripSchema.pick({ intercity: true, hotel: true });
 /** 第一版播完后停留片刻，再自动换成改过的版本 */
 const PAUSE = 2200;
+/** 大屏时左侧是说明面板，路线显示在它右边 */
+const INSET: [number, number, number, number] = [70, 130, 420, 70];
 
 export default function RehearsalShowcase() {
   const [version, setVersion] = useState<Version>("before");
@@ -101,7 +103,7 @@ export default function RehearsalShowcase() {
         stations={data.stations}
         framed={false}
         cinematic
-        inset={[70, 130, 420, 70]}
+        inset={INSET}
         className="h-[360px] lg:h-[min(720px,82vh)]"
       />
       <div className="border-t border-line bg-card p-5 sm:p-7 lg:absolute lg:inset-y-5 lg:left-5 lg:flex lg:w-[360px] lg:flex-col lg:rounded-lg lg:border lg:bg-card/95 lg:shadow-float lg:backdrop-blur">

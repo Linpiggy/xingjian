@@ -1,4 +1,5 @@
 /** 把行程数据整理成地图上的站点与路线 */
+import { stopPhoto } from "@/lib/photo";
 import type { Coordinate, Day, Hotel, Intercity, Place, Station } from "@/lib/schema";
 
 export type PinTone = "sight" | "meal" | "candidate" | "hotel" | "station";
@@ -22,15 +23,14 @@ export interface MapLine {
   dashed: boolean;
 }
 
-export const TONE_COLORS: Record<PinTone, string> = {
-  hotel: "#2a68a6",
-  station: "#1d2521",
-  sight: "#1c7557",
-  meal: "#b4471f",
-  candidate: "#666f6a",
-};
+const HOTEL = "#2a68a6";
+const STATION = "#1d2521";
+const CANDIDATE = "#666f6a";
+const ROUTE = "#1c7557";
+/** 陶土色只留给没通过预演的路线，站点不用它，免得误以为走不通 */
+const RISKY = "#b4471f";
 
-/** 多天同时显示时，每天一种颜色；陶土色留给没通过预演的路线 */
+/** 多天同时显示时，每天一种颜色 */
 export const DAY_COLORS = [
   "#1c7557",
   "#2a68a6",
@@ -61,17 +61,16 @@ export function buildMapData(
   const lines: MapLine[] = [];
   const many = days.length > 1;
   for (const day of days) {
-    const base = many ? dayColor(day.day) : TONE_COLORS.sight;
+    const base = many ? dayColor(day.day) : ROUTE;
     day.stops.forEach((stop, index) => {
-      const tone = stop.kind === "meal" ? "meal" : "sight";
       points.push({
         id: `${day.day}-${index}`,
         name: stop.place.name,
         location: stop.place.location,
         label: many ? `${day.day}·${index + 1}` : String(index + 1),
-        tone,
-        color: many ? base : TONE_COLORS[tone],
-        photo: stop.place.photos[0],
+        tone: stop.kind === "meal" ? "meal" : "sight",
+        color: base,
+        photo: stopPhoto(stop),
         ...(many ? {} : { time: stop.start }),
       });
     });
@@ -81,7 +80,7 @@ export function buildMapData(
         lines.push({
           id: `${day.day}-${index}`,
           path: leg.path,
-          color: risky.includes(day.day) ? TONE_COLORS.meal : base,
+          color: risky.includes(day.day) ? RISKY : base,
           dashed: leg.mode === "walking",
         });
       }
@@ -97,7 +96,7 @@ export function buildMapData(
         location: place.location,
         label: "",
         tone: "candidate",
-        color: TONE_COLORS.candidate,
+        color: CANDIDATE,
         photo: place.category === "sight" ? place.photos[0] : undefined,
       });
     }
@@ -114,7 +113,7 @@ export function buildMapData(
       location: hotel.place.location,
       label: "宿",
       tone: "hotel",
-      color: TONE_COLORS.hotel,
+      color: HOTEL,
     });
   }
   for (const station of stations) {
@@ -124,7 +123,7 @@ export function buildMapData(
       location: station.location,
       label: "站",
       tone: "station",
-      color: TONE_COLORS.station,
+      color: STATION,
     });
   }
   return { points, lines };

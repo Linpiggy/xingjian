@@ -7,7 +7,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "行间 · AI 旅行规划 Agent",
   description:
-    "说出想去的地方，行间 Agent 检索目的地知识、查询真实地点路线与天气、自动排程与核算预算，生成一本可直接出发的旅行手册。",
+    "说出想去的地方，行间用真实的地点、路线和车次排好每一天，再预演 1000 遍，走不通就由 Agent 自己改。",
 };
 
 export const viewport: Viewport = {
