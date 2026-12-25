@@ -3,11 +3,21 @@
  * 材质由着色器生成，地图贴图来自 paper-map.ts，影子是真实投影并带有由近及远的虚化。
  */
 import { PAPER } from "@/lib/china-map";
-import { axes, LENS, normalize, type DartPose, type Shot, type Vec3 } from "./flight";
-import { boxMesh, dartMesh, pinMesh, planeMesh, STRIDE } from "./models";
+import { axes, normalize, type DartPose, type Shot, type Vec3 } from "./flight";
+import {
+  boxMesh,
+  dartMesh,
+  moteMesh,
+  pinMesh,
+  planeMesh,
+  roomMesh,
+  STRIDE,
+  streakMesh,
+} from "./models";
 
 const BOARD: Vec3 = [6.7, 5.3, 0.24];
 const WALL_Z = -0.27;
+const ROOM = { x: 8.5, floor: -4.4, ceiling: 5.4, near: WALL_Z, far: 42 };
 /** 指向光源的方向：左上方的窗户 */
 const LIGHT = normalize([-0.5, 0.72, 0.95]);
 const PINS: Vec3[] = [-1, 1].flatMap((x) =>
@@ -131,6 +141,55 @@ const SHADOW = `${COMMON}
 uniform float alpha;
 void main() { color = vec4(0.16, 0.1, 0.05, alpha); }`;
 
+// 房间：左侧一排窗、右侧挂画、地板与横梁沿纵深重复，掠过时就是速度的参照
+const ROOM_FRAGMENT = `${COMMON}
+uniform float blur; uniform float focus;
+float band(float v, float period, float width, float soft) {
+  float d = abs(fract(v / period + 0.5) - 0.5) * period;
+  return smoothstep(width + soft, width - soft, d);
+}
+void main() {
+  float soft = 0.03 + max(blur * 0.9, focus * 0.55); float edge = 0.03 + focus * 0.34;
+  float corner = smoothstep(0.0, 2.4, min(min(${ROOM.x.toFixed(1)} - abs(P.x) + abs(N.x) * 9.0, P.y - ${ROOM.floor.toFixed(1)} + max(N.y, 0.0) * 9.0), ${ROOM.ceiling.toFixed(1)} - P.y + max(-N.y, 0.0) * 9.0));
+  vec3 plaster = vec3(0.89, 0.865, 0.82) * (1.0 + (fbm(vec2(P.z * mix(6.0, 0.4, blur), P.y * 14.0 + P.x * 9.0)) - 0.5) * 0.05);
+  vec3 c = plaster * 0.84;
+  if (N.x > 0.5) {
+    float open = band(P.z - 3.0, 5.2, 1.75, soft) * smoothstep(-1.65 - edge, -1.65 + edge, P.y) * smoothstep(4.15 + edge, 4.15 - edge, P.y);
+    float bars = max(band(P.z - 3.0, 1.75, 0.05, soft * 0.6), smoothstep(0.07, 0.05, abs(P.y - 1.9)));
+    vec3 sky = mix(vec3(0.99, 0.95, 0.86), vec3(0.8, 0.9, 0.98), smoothstep(-1.0, 4.0, P.y));
+    vec3 trees = mix(vec3(0.62, 0.7, 0.5), sky, smoothstep(-0.8, 0.9, P.y + fbm(vec2(P.z * 0.7, 1.0)) * 1.4 - 0.7));
+    c = mix(plaster * 0.76, mix(trees * 1.1, vec3(0.93, 0.91, 0.87), bars * (1.0 - max(blur * 0.6, focus * 0.8))), open);
+  } else if (N.x < -0.5) {
+    float patchLight = band(P.z - 1.2 + P.y * 0.5, 5.2, 1.6, soft + 0.2) * smoothstep(-3.6, -3.0, P.y) * smoothstep(1.6, 0.9, P.y);
+    c = plaster * (0.8 + 0.22 * patchLight);
+    float frame = band(P.z - 5.4, 5.2, 0.95, soft) * smoothstep(0.11 - edge, 0.11 + edge, P.y) * smoothstep(2.89 + edge, 2.89 - edge, P.y);
+    float art = band(P.z - 5.4, 5.2, 0.78, soft) * smoothstep(0.29 - edge, 0.29 + edge, P.y) * smoothstep(2.71 + edge, 2.71 - edge, P.y);
+    float id = floor((P.z - 5.4) / 5.2 + 0.5);
+    vec3 paint = mix(vec3(0.36, 0.5, 0.5), vec3(0.75, 0.5, 0.32), hash(vec2(id, 2.0)));
+    paint = mix(paint, vec3(0.93, 0.88, 0.78), smoothstep(0.9, 2.1, P.y + fbm(vec2(P.z * 1.2, id)) * 0.8));
+    c = mix(mix(c, vec3(0.27, 0.19, 0.13), frame), paint * 0.92, art);
+  } else if (N.y > 0.5) {
+    float plank = P.x / 0.62; float seed = hash(vec2(floor(plank), 3.0));
+    float grain = fbm(vec2(P.z * mix(1.4, 0.12, blur) + seed * 30.0, P.x * 16.0));
+    c = mix(vec3(0.47, 0.32, 0.2), vec3(0.68, 0.49, 0.32), grain * 0.8 + seed * 0.3);
+    c = mix(c, vec3(0.55, 0.39, 0.25), focus * 0.7);
+    c *= 1.0 - 0.4 * (1.0 - focus) * (1.0 - smoothstep(0.0, 0.03, fract(plank)) * smoothstep(0.0, 0.03, 1.0 - fract(plank)));
+    c *= 1.0 - 0.45 * band(P.z + seed * 7.0, 3.4, 0.012, 0.012 + blur) * (1.0 - blur) * (1.0 - focus);
+    float lit = band(P.z - 1.0 + (P.x + 8.5) * 0.4, 5.2, 1.7, soft + 0.12) * smoothstep(-7.4, -6.8, P.x) * smoothstep(1.4, 0.4, P.x);
+    c = c * (0.66 + 0.75 * lit) + vec3(0.1, 0.09, 0.07) * lit;
+  } else if (N.y < -0.5) {
+    c = mix(plaster * 0.8, vec3(0.42, 0.29, 0.19), band(P.z, 2.6, 0.24, soft * 0.8));
+  } else {
+    float door = smoothstep(1.9, 1.8, abs(P.x)) * smoothstep(2.6, 2.5, P.y);
+    c = mix(plaster * 0.8, vec3(1.0, 0.96, 0.86), door);
+  }
+  color = vec4(c * (0.68 + 0.32 * corner), 1.0);
+}`;
+
+const STREAK = `${COMMON}
+uniform float alpha;
+void main() { color = vec4(1.0, 0.99, 0.95, alpha * M * M * smoothstep(0.9, 2.6, length(eye - P))); }`;
+
 const IDENTITY = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 const SHADOW_STEPS = 12;
 
@@ -162,11 +221,19 @@ export function createScene(canvas: HTMLCanvasElement, map: HTMLCanvasElement) {
       at: (name) => gl.getUniformLocation(program, name),
     };
   };
-  const programs = [WALL, BOARD_FRAGMENT, PAPER_FRAGMENT, OBJECT, SHADOW].map(compile);
+  const programs = [
+    WALL,
+    BOARD_FRAGMENT,
+    PAPER_FRAGMENT,
+    OBJECT,
+    SHADOW,
+    ROOM_FRAGMENT,
+    STREAK,
+  ].map(compile);
   if (programs.some((program) => !program)) {
     return null;
   }
-  const [wall, board, paper, object, shadow] = programs as Program[];
+  const [wall, board, paper, object, shadow, room, streak] = programs as Program[];
 
   const upload = (data: Float32Array) => {
     const vertices = gl.createVertexArray();
@@ -183,7 +250,10 @@ export function createScene(canvas: HTMLCanvasElement, map: HTMLCanvasElement) {
     };
   };
   const meshes = {
-    wall: upload(planeMesh(60, 40, WALL_Z)),
+    wall: upload(planeMesh(ROOM.x * 2, 12, WALL_Z)),
+    room: upload(roomMesh(ROOM)),
+    streak: upload(streakMesh(34)),
+    motes: upload(moteMesh(36)),
     board: upload(boxMesh(BOARD, -0.02)),
     paper: upload(planeMesh(PAPER.width, PAPER.height, 0)),
     dart: upload(dartMesh()),
@@ -226,6 +296,10 @@ export function createScene(canvas: HTMLCanvasElement, map: HTMLCanvasElement) {
     };
     begin(wall);
     meshes.wall();
+    begin(room);
+    gl.uniform1f(room.at("blur"), shot.rush);
+    gl.uniform1f(room.at("focus"), shot.focus);
+    meshes.room();
     begin(board);
     meshes.board();
     begin(paper);
@@ -234,13 +308,13 @@ export function createScene(canvas: HTMLCanvasElement, map: HTMLCanvasElement) {
     gl.uniform1f(paper.at("ring"), shot.ring);
     meshes.paper();
 
-    const objects = (program: Program) => {
+    const objects = (program: Program, shown = darts) => {
       PINS.forEach((pin) => {
         gl.uniformMatrix3fv(program.at("turn"), false, IDENTITY);
         gl.uniform3fv(program.at("offset"), pin);
         meshes.pin();
       });
-      darts.forEach((dart) => {
+      shown.forEach((dart) => {
         gl.uniformMatrix3fv(program.at("turn"), false, dartTurn(dart));
         gl.uniform3fv(program.at("offset"), dart.tip);
         meshes.dart();
@@ -264,7 +338,11 @@ export function createScene(canvas: HTMLCanvasElement, map: HTMLCanvasElement) {
         LIGHT[1] + Math.sin(angle) * radius,
         LIGHT[2],
       );
-      objects(shadow);
+      // 离纸面太远时影子落在木板之外，不必绘制
+      objects(
+        shadow,
+        darts.filter((dart) => dart.tip[2] < 2.2),
+      );
     }
     gl.depthMask(true);
     gl.disable(gl.STENCIL_TEST);
@@ -272,15 +350,27 @@ export function createScene(canvas: HTMLCanvasElement, map: HTMLCanvasElement) {
 
     begin(object);
     objects(object);
+
+    if (shot.rush > 0.01 || shot.focus > 0.01) {
+      begin(streak);
+      gl.enable(gl.BLEND);
+      gl.depthMask(false);
+      gl.uniform1f(streak.at("alpha"), shot.rush * 0.5);
+      meshes.streak();
+      gl.uniform1f(streak.at("alpha"), shot.focus);
+      meshes.motes();
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+    }
   };
 }
 
-function viewMatrix({ camera }: Shot, aspect: number): Float32Array {
+function viewMatrix({ camera, lens }: Shot, aspect: number): Float32Array {
   const { right, up, back } = axes(camera);
   const { eye } = camera;
   const dot = (a: Vec3) => a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2];
-  const [near, far] = [0.15, 60];
-  const [sx, sy] = [1 / (LENS * aspect), 1 / LENS];
+  const [near, far] = [0.12, 80];
+  const [sx, sy] = [1 / (lens * aspect), 1 / lens];
   const [a, b] = [(far + near) / (near - far), (2 * far * near) / (near - far)];
   const [x, y, z] = [-dot(right), -dot(up), -dot(back)];
   return new Float32Array([

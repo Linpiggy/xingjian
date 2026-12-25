@@ -6,8 +6,17 @@ import type { Point } from "@/lib/china-map";
 
 export type Vec3 = [number, number, number];
 
-/** 各阶段的时刻（毫秒）；settled 之后画面完全静止 */
-export const TIMELINE = { release: 1300, impact: 3100, settled: 5200 };
+/**
+ * 各阶段的时刻（毫秒）：看清地图后甩头飞向飞镖（release），从此镜头一直跟着它；
+ * slow 起是空中的慢动作特写，burst 恢复高速追击，impact 命中，settled 之后完全静止。
+ */
+export const TIMELINE = {
+  release: 550,
+  slow: 1150,
+  burst: 2500,
+  impact: 3180,
+  settled: 4950,
+};
 /** 镜头垂直视角的一半的正切 */
 export const LENS = Math.tan((17 * Math.PI) / 180);
 
@@ -28,6 +37,12 @@ export interface Shot {
   ripple: number;
   /** 落点圆圈的绘制进度 0—1 */
   ring: number;
+  /** 视角：高速时更广 */
+  lens: number;
+  /** 速度感 0—1，控制背景拖影与速度线 */
+  rush: number;
+  /** 慢动作特写的程度 0—1，控制背景虚化与浮尘 */
+  focus: number;
 }
 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
@@ -50,16 +65,36 @@ export const normalize = ([x, y, z]: Vec3): Vec3 => {
   return [x / length, y / length, z / length];
 };
 
-/** 飞行进度：临近纸面时放慢，留出换镜头的时间，最后一下恢复原速扎进去 */
-function progress(u: number): number {
-  const slow = (value: number) => {
-    const w = Math.min(0.5, Math.max(0, value - 0.4));
-    return 0.62 * (w / 2 - Math.sin(4 * Math.PI * w) / (8 * Math.PI));
-  };
-  return (u - slow(u)) / (1 - slow(1));
+/** 单调三次插值：经过给定的 [时刻, 数值]，中途速度连续，不会回头 */
+function curve(keys: [number, number][], at: number): number {
+  const slopes = keys.slice(1).map(([t, v], i) => (v - keys[i][1]) / (t - keys[i][0]));
+  const tangent = (i: number) =>
+    i === 0
+      ? slopes[0]
+      : i === keys.length - 1
+        ? slopes[i - 1] * 1.3
+        : (2 * slopes[i - 1] * slopes[i]) / (slopes[i - 1] + slopes[i]);
+  if (at <= keys[0][0]) {
+    return keys[0][1];
+  }
+  const i = keys.findIndex(([t]) => at < t) - 1;
+  if (i < 0) {
+    return keys[keys.length - 1][1];
+  }
+  const span = keys[i + 1][0] - keys[i][0];
+  const x = (at - keys[i][0]) / span;
+  const y = 1 - x;
+  return (
+    keys[i][1] * y * y * (1 + 2 * x) +
+    tangent(i) * span * x * y * y +
+    keys[i + 1][1] * x * x * (3 - 2 * x) -
+    tangent(i + 1) * span * x * x * y
+  );
 }
 
-const ARC = 0.42;
+/** 飞镖出发处比观众位置再远这么多 */
+const RUNWAY = 13;
+const ARC = 1.1;
 
 /** 停下来时的机位：整张地图都在画面里，为结果卡片留出位置 */
 export function restCamera([x, y]: Point, aspect: number): Camera {
@@ -73,73 +108,128 @@ export function restCamera([x, y]: Point, aspect: number): Camera {
   return { eye: [look[0] - 1.1, look[1] + 0.35, distance], look };
 }
 
+/** 观众站立的位置：正对木板，能看到整张地图 */
+const viewerDistance = (aspect: number) => (aspect < 1.1 ? 2.9 / (LENS * aspect) : 8.8);
+
+/** 飞镖离纸面的距离：高速出手，空中骤然放慢，再猛地冲向地图 */
+function flightAt(ms: number, start: number): number {
+  const { release, slow, burst, impact } = TIMELINE;
+  return curve(
+    [
+      [release, start],
+      [slow - 60, start - 7.6],
+      [slow + 120, start - 8.3],
+      [burst, start - 9.5],
+      [impact, 0],
+    ],
+    ms,
+  );
+}
+
+function dartAt(ms: number, [x, y]: Point, viewer: number): DartPose {
+  const { impact } = TIMELINE;
+  const start = viewer + RUNWAY;
+  const z = flightAt(ms, start);
+  const p = 1 - z / start;
+  const rise = ARC * Math.sin(Math.PI * p);
+  const slope = (ARC * Math.PI * Math.cos(Math.PI * p)) / start;
+  // 扎入前镖尾略微抬起并偏向一侧，停下后能看清整支镖
+  const tilt = smooth((p - 0.72) / 0.28);
+  const tail = normalize([
+    (0.3 - x) / start + 0.26 * tilt,
+    (-0.3 - y) / start - slope + 0.12 * tilt,
+    1,
+  ]);
+  const tip: Vec3 = [mix(0.3, x, p), mix(-0.3, y, p) + rise, z];
+  const since = ms - impact;
+  if (since > 0 && since < 700) {
+    // 镖身余颤：在 0.7 秒内衰减到恰好为零
+    const quiver = Math.sin(since / 10) * 0.16 * (1 - since / 700) ** 3;
+    tail[1] += quiver;
+    tail[0] += quiver * 0.3;
+  }
+  return { tip, tail: normalize(tail), spin: 0.5 + p * 26 };
+}
+
 export function shotAt(
   ms: number,
   target: Point,
   aspect: number,
   from: Camera | null = null,
 ): Shot {
-  const { release, impact, settled } = TIMELINE;
-  const end: Vec3 = [target[0], target[1], 0];
-  const far = aspect < 1.1 ? 2.6 / (LENS * aspect) : 8.6;
-  const aim: Camera = { eye: [0.1, 0.25, far], look: [0, 0, 0] };
-  const hand: Vec3 = [aspect < 1.1 ? 0.3 : 0.62, -0.3, far - 2.5];
+  const { release, slow, burst, impact, settled } = TIMELINE;
+  const viewer = viewerDistance(aspect);
+  const dart = dartAt(ms, target, viewer);
+  const { tip, tail } = dart;
+  const since = ms - impact;
+  const focus = smooth((ms - slow + 200) / 380) * (1 - smooth((ms - burst + 40) / 240));
 
-  const u = clamp((ms - release) / (impact - release));
-  const p = progress(u);
-  // 切线方向：出手时略微上扬，扎入时镖尖朝下、镖尾朝上
-  const slope = ARC * Math.PI * Math.cos(Math.PI * p);
-  const tail = normalize([hand[0] - end[0], hand[1] - end[1] - slope, hand[2] - end[2]]);
-  const tip = mix3(hand, end, p);
-  tip[1] += ARC * Math.sin(Math.PI * p);
-  if (ms < release) {
-    // 从画面下方举起，后拉蓄力，再加速送出
-    const lift = 1 - smooth(ms / 700);
-    const forward = clamp((ms - release + 260) / 260) ** 2;
-    const pull = smooth((ms - 350) / 650) * 0.4 * (1 - forward);
-    tip.forEach((_, i) => {
-      tip[i] += tail[i] * pull;
-    });
-    tip[1] -= lift * 1.1;
+  // 视线沿镖身从镖尖滑向镖尾
+  const along = mix(0.24, 0.46, smooth((ms - slow) / (burst - slow)));
+  const body: Vec3 = [
+    tip[0] + tail[0] * along,
+    tip[1] + tail[1] * along,
+    tip[2] + tail[2] * along,
+  ];
+  // 环绕角：0 在镖前倒退，π 在镖后追随；大半圈都在慢动作里转过
+  const orbit =
+    0.5 * smooth((ms - slow + 250) / 400) +
+    1.75 * smooth((ms - slow + 80) / (burst - slow + 160)) +
+    (Math.PI - 2.25) * smooth((ms - burst + 60) / 480);
+  const behind = (1 - Math.cos(orbit)) / 2;
+  const side = Math.sin(orbit);
+  // 特写时贴近镖身，追击时逐渐被甩开，让整片地图迎面扑来
+  const portrait = Math.max(1, 1.05 / aspect);
+  const close = mix(1.5, 0.98, smooth((ms - slow + 200) / 400)) * portrait;
+  const reach = mix(close, 3.2, smooth((ms - burst) / (impact - burst)));
+  const beside: Vec3 = [
+    body[0] - side * reach * 1.02 - behind * reach * 0.2 - (1 - behind) * 0.16,
+    body[1] + mix(0.1, 0.23, behind) * reach - side * reach * 0.12,
+    body[2] - Math.cos(orbit) * reach,
+  ];
+  const eye = mix3([0, 0, viewer], beside, smooth((ms - release + 200) / 560));
+
+  // 甩头：视线从地图转过半圈，迎向飞镖
+  const turn = Math.PI * smooth((ms - release + 260) / 420);
+  const swing: Vec3 = [-Math.sin(turn), 0, -Math.cos(turn)];
+  const toDart = normalize([body[0] - eye[0], body[1] - eye[1], body[2] - eye[2]]);
+  let gaze = normalize(mix3(swing, toDart, smooth((ms - release - 60) / 260)));
+  if (since > 0 && since < 360) {
+    // 命中的一下顿挫：镜头随惯性前冲再收回，只此一次
+    const push = Math.sin((since / 360) * Math.PI) * (1 - since / 360) * 0.75;
+    eye[2] -= push;
+    gaze = normalize([gaze[0], gaze[1] - push * 0.05, gaze[2]]);
   }
-
-  // 镜头始终对着镖身，命中前逐渐转为对着落点，避免随命中骤停
-  const settle = smooth((u - 0.7) / 0.3);
-  const body = mix3(
-    [tip[0] + tail[0] * 0.4, tip[1] + tail[1] * 0.4, tip[2] + tail[2] * 0.4],
-    [end[0] + 0.1, end[1] + 0.08, 0.32],
-    settle,
-  );
-  const chase: Camera = {
-    eye: [body[0] + 0.5, body[1] + 0.5, body[2] + 2.1],
-    look: mix3(body, end, 0.35),
+  let camera: Camera = {
+    eye,
+    look: [
+      eye[0] + gaze[0] * viewer,
+      eye[1] + gaze[1] * viewer,
+      eye[2] + gaze[2] * viewer,
+    ],
   };
-  // 从受光的左侧斜着看命中，背景里仍是大半张地图
-  const side: Camera = {
-    eye: [body[0] - 1.75, body[1] - 0.05, body[2] + 1.15],
-    look: body,
-  };
-  let camera = from ? blend(from, aim, smooth(ms / 900)) : aim;
-  camera = blend(camera, chase, smooth((ms - release + 100) / 800));
-  camera = blend(camera, side, smooth((u - 0.2) / 0.62));
+  if (from) {
+    camera = blend(from, camera, smooth(ms / (release - 260)));
+  }
   camera = blend(
     camera,
     restCamera(target, aspect),
-    smooth((ms - impact - 420) / (settled - impact - 420)),
+    smooth((since - 380) / (settled - impact - 380)),
   );
 
-  const since = ms - impact;
-  if (since > 0 && since < 800) {
-    // 镖身余颤：在 0.8 秒内衰减到恰好为零
-    const quiver = Math.sin(since / 11) * 0.13 * (1 - since / 800) ** 3;
-    tail[1] += quiver;
-    tail[0] += quiver * 0.35;
-  }
+  const start = viewer + RUNWAY;
+  const at = Math.min(ms, impact - 8);
+  const speed = (flightAt(at - 8, start) - flightAt(at + 8, start)) / 16;
+  const rush =
+    clamp(speed / 0.017) * smooth((ms - release + 60) / 260) * (1 - smooth(since / 260));
   return {
     camera,
-    dart: { tip, tail: normalize(tail), spin: 0.5 + p * 8 },
-    ripple: since >= 0 ? (1 - clamp(since / 600)) ** 2 : 0,
-    ring: smooth((since - 1100) / 900),
+    dart,
+    ripple: since >= 0 ? (1 - clamp(since / 700)) ** 2 : 0,
+    ring: smooth((since - 950) / 750),
+    lens: LENS * (1 + 0.6 * rush - 0.18 * focus),
+    rush,
+    focus,
   };
 }
 

@@ -63,7 +63,7 @@ const DART_PROFILE: Ring[] = [
 ];
 
 export function dartMesh(): Float32Array {
-  const out = lathe(DART_PROFILE, 32, DART_SCALE);
+  const out = lathe(DART_PROFILE, 64, DART_SCALE);
   // 四片尾翼：红底，外缘一道米白；轮廓取圆滑的水滴形
   const outline = Array.from({ length: 15 }, (_, i): [number, number] => {
     const t = i / 14;
@@ -141,6 +141,121 @@ export function boxMesh([w, h, d]: Vec3, front: number): Float32Array {
         [-x, s * y, z1],
       ],
     );
+  }
+  return new Float32Array(out);
+}
+
+/** 纵深方向的长房间：地面、天花板、左右墙与尽头的墙；朝向镜头所在的室内 */
+export function roomMesh(room: {
+  x: number;
+  floor: number;
+  ceiling: number;
+  near: number;
+  far: number;
+}): Float32Array {
+  const { x, floor, ceiling, near, far } = room;
+  const quads: [Vec3, Vec3, Vec3, Vec3, Vec3][] = [
+    [
+      [1, 0, 0],
+      [-x, floor, near],
+      [-x, floor, far],
+      [-x, ceiling, far],
+      [-x, ceiling, near],
+    ],
+    [
+      [-1, 0, 0],
+      [x, floor, near],
+      [x, floor, far],
+      [x, ceiling, far],
+      [x, ceiling, near],
+    ],
+    [
+      [0, 1, 0],
+      [-x, floor, near],
+      [x, floor, near],
+      [x, floor, far],
+      [-x, floor, far],
+    ],
+    [
+      [0, -1, 0],
+      [-x, ceiling, near],
+      [x, ceiling, near],
+      [x, ceiling, far],
+      [-x, ceiling, far],
+    ],
+    [
+      [0, 0, -1],
+      [-x, floor, far],
+      [x, floor, far],
+      [x, ceiling, far],
+      [-x, ceiling, far],
+    ],
+  ];
+  return new Float32Array(
+    quads.flatMap(([normal, ...corners]) =>
+      [0, 1, 2, 0, 2, 3].flatMap((i) => [...corners[i], ...normal, 0, 0, 0, 0]),
+    ),
+  );
+}
+
+/** 飞行路线周围的速度线：与飞行方向平行的细长条，metal 通道记录两端渐隐 */
+export function streakMesh(length: number): Float32Array {
+  const out: number[] = [];
+  for (let i = 0; i < 90; i += 1) {
+    const angle = i * 2.39996;
+    const radius = 0.75 + ((i * 0.618) % 1) * 2.4;
+    const [x, y] = [Math.cos(angle) * radius, Math.sin(angle) * radius * 0.8];
+    const z = 1 + ((i * 0.7548) % 1) * length;
+    const half = 0.9 + ((i * 0.41) % 1) * 1.1;
+    const width = 0.004 + ((i * 0.27) % 1) * 0.006;
+    for (const [dx, dy] of [
+      [width, 0],
+      [0, width],
+    ]) {
+      const point = (side: number, at: number) => [
+        x + dx * side,
+        y + dy * side,
+        z + at * half,
+        ...[0, 0, 1, 1, 1, 1],
+        1 - Math.abs(at),
+      ];
+      for (const [a, b] of [
+        [-1, 0],
+        [0, 1],
+      ]) {
+        const quad = [point(-1, a), point(1, a), point(1, b), point(-1, b)];
+        [0, 1, 2, 0, 2, 3].forEach((index) => out.push(...quad[index]));
+      }
+    }
+  }
+  return new Float32Array(out);
+}
+
+/** 慢动作里漂在阳光中的浮尘：十字交叉的小片，metal 通道记录各自的明暗 */
+export function moteMesh(length: number): Float32Array {
+  const out: number[] = [];
+  const random = (i: number, k: number) =>
+    (Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1;
+  for (let i = 0; i < 900; i += 1) {
+    const [x, y] = [random(i, 1) * 2.2, random(i, 2) * 1.5 + 0.4];
+    const z = Math.abs(random(i, 3)) * length;
+    const size = 0.0016 + Math.abs(random(i, 4)) * 0.0024;
+    const glow = 0.3 + Math.abs(random(i, 5)) * 0.7;
+    for (const flat of [true, false]) {
+      const quad = [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ].map(([a, b]) => [
+        x + (flat ? a * size : 0),
+        y + b * size,
+        z + (flat ? 0 : a * size),
+        ...[0, 0, 1, 1, 1, 1],
+        glow,
+      ]);
+      [0, 1, 2, 0, 2, 3].forEach((index) => out.push(...quad[index]));
+    }
   }
   return new Float32Array(out);
 }

@@ -1,6 +1,6 @@
 /**
  * 扔飞镖：墙上的木板钉着一张纸质中国地图，飞镖扎向国土上任意一个随机位置。
- * 镜头跟随飞镖飞出，最后退回能看到整张地图的距离并完全静止。
+ * 镜头一路跟着飞镖：先在镖前倒退，慢动作特写中绕过镖身，再从镖后追着它撞上地图，最后退回能看到整张地图的距离并完全静止。
  */
 "use client";
 
@@ -68,7 +68,11 @@ export function DartThrow({
       }
       const map = drawPaperMap();
       render.current = createScene(canvas.current, map);
-      if (!render.current) {
+      if (render.current) {
+        // 落点还在查询时，先把墙上的地图显示出来
+        const { clientWidth, clientHeight } = canvas.current;
+        render.current(shotAt(0, [0, 0], clientWidth / clientHeight), [0, 0], []);
+      } else {
         setFlat(map.toDataURL("image/jpeg", 0.85));
       }
       setReady(true);

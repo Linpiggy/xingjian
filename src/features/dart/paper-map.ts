@@ -84,7 +84,7 @@ export function drawPaperMap(width = 3200): HTMLCanvasElement {
   const unit = width / PAPER.width;
   canvas.width = width;
   canvas.height = Math.round(PAPER.height * unit);
-  const g = canvas.getContext("2d")!;
+  const g = canvas.getContext("2d", { willReadFrequently: true })!;
   const height = canvas.height;
   const px = width / 3200;
   const place = ([x, y]: Point): Point => [

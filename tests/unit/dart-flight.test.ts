@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { project, restCamera, shotAt, TIMELINE } from "@/features/dart/flight";
+import { axes, project, restCamera, shotAt, TIMELINE } from "@/features/dart/flight";
 import { describeLanding } from "@/features/dart/landing";
 import {
   fromPaper,
@@ -95,23 +95,45 @@ describe("飞镖镜头时间线", () => {
     expect(rest.ring).toBe(1);
   });
 
-  it("飞镖与镜头全程连续，没有跳变", () => {
+  it("飞镖一路向前；镜头先在镖前，后在镖后，且没有跳变", () => {
     for (const aspect of [1.78, 0.46]) {
+      const front = shotAt(TIMELINE.slow - 150, target, aspect);
+      expect(front.camera.eye[2]).toBeLessThan(front.dart.tip[2] - 0.2);
+      const chase = shotAt(TIMELINE.impact - 40, target, aspect);
+      expect(chase.camera.eye[2]).toBeGreaterThan(chase.dart.tip[2] + 1.5);
+
       let previous = shotAt(0, target, aspect);
-      const step = aspect > 1 ? 0.3 : 0.8;
-      for (let ms = 16; ms <= TIMELINE.settled; ms += 16) {
+      expect(previous.dart.tip[2]).toBeGreaterThan(20);
+      for (let ms = 8; ms <= TIMELINE.settled; ms += 8) {
         const shot = shotAt(ms, target, aspect);
-        const pairs = [
-          [shot.dart.tip, previous.dart.tip],
-          [shot.camera.eye, previous.camera.eye],
-          [shot.camera.look, previous.camera.look],
-        ];
-        for (const [a, b] of pairs) {
-          const moved = Math.hypot(...a.map((value, i) => value - b[i]));
-          expect(moved, `${ms}ms`).toBeLessThan(step);
-        }
+        expect(shot.dart.tip[2], `${ms}ms`).toBeLessThanOrEqual(previous.dart.tip[2]);
+        const eye = shot.camera.eye.map((value, i) => value - previous.camera.eye[i]);
+        expect(Math.hypot(...eye), `${ms}ms`).toBeLessThan(aspect > 1 ? 0.45 : 0.6);
+        const [a, b] = [shot, previous].map(({ camera }) => axes(camera).back);
+        const cos = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        expect(cos, `${ms}ms`).toBeGreaterThan(0.97);
         previous = shot;
       }
+      expect(previous.rush).toBe(0);
+    }
+  });
+
+  it("空中有一段慢动作特写：几乎停住，镜头贴近并绕过镖身", () => {
+    const { slow, burst, impact } = TIMELINE;
+    const [a, b] = [slow + 150, burst - 100].map((ms) => shotAt(ms, target, 1.78));
+    const drift = a.dart.tip[2] - b.dart.tip[2];
+    expect(drift).toBeGreaterThan(0.3);
+    expect(drift).toBeLessThan(1.6);
+    expect(a.focus).toBeGreaterThan(0.9);
+    // 随后的追击至少快十倍
+    const slowSpeed = drift / (burst - slow - 250);
+    expect(b.dart.tip[2] / (impact - burst + 100)).toBeGreaterThan(slowSpeed * 10);
+    for (let ms = slow; ms <= burst; ms += 50) {
+      const shot = shotAt(ms, target, 1.78);
+      const away = Math.hypot(...shot.camera.eye.map((v, i) => v - shot.dart.tip[i]));
+      expect(away, `${ms}ms`).toBeLessThan(2);
+      const [x, y] = project(shot.dart.tip, shot.camera, 1.78);
+      expect(Math.abs(x - 0.5) + Math.abs(y - 0.5), `${ms}ms`).toBeLessThan(0.9);
     }
   });
 
