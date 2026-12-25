@@ -2,7 +2,7 @@
 "use client";
 
 import { useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { useHydrated } from "@/lib/use-hydrated";
+import { useHydrated } from "@/store/use-hydrated";
 import { useLayout } from "@/store/layout";
 
 const clamp = (value: number, min: number, max: number) =>

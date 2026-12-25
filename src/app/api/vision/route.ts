@@ -10,6 +10,7 @@ import {
   readJson,
 } from "@/server/http";
 import { analyzePhoto } from "@/server/llm/vision";
+import { createLimiter } from "@/server/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,9 +26,7 @@ const inputSchema = z.object({
     ),
 });
 
-const WINDOW_MS = 10 * 60_000;
-const LIMIT = 10;
-const history = new Map<string, number[]>();
+const limit = createLimiter(10, 10 * 60_000);
 
 export async function POST(request: Request): Promise<Response> {
   try {
@@ -36,13 +35,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!parsed.success) {
       throw new AppError("invalid_input", parsed.error.issues[0]?.message ?? "图片无效");
     }
-    const client = clientKey(request);
-    const now = Date.now();
-    const recent = (history.get(client) ?? []).filter((time) => now - time < WINDOW_MS);
-    if (recent.length >= LIMIT) {
-      throw new AppError("rate_limited", "识别次数太多了，请稍后再试", 60);
-    }
-    history.set(client, [...recent, now]);
+    limit(clientKey(request));
     const insight = await analyzePhoto(parsed.data.image, request.signal);
     // 模型输出也做一次内容安全检查
     assertSafe(`${insight.scene} ${insight.note} ${insight.place ?? ""}`);

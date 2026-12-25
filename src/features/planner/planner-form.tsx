@@ -44,9 +44,12 @@ const PACES: { value: Pace; label: string }[] = [
 
 export function PlannerForm({
   initial = {},
+  replaces,
 }: {
   /** 从首页、目的地页带来的已知条件；未提供的使用默认值 */
   initial?: Partial<TripRequest>;
+  /** 提交后取代这份没有生成成功的行程 */
+  replaces?: string;
 }) {
   const router = useRouter();
   const createTrip = useTrips((state) => state.create);
@@ -101,6 +104,9 @@ export function PlannerForm({
       const first = Object.keys(next)[0];
       document.getElementById(`field-${first}`)?.focus();
       return;
+    }
+    if (replaces) {
+      useTrips.getState().remove(replaces);
     }
     const id = createTrip(parsed.data);
     router.push(`/plan/${id}`);

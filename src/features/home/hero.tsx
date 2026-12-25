@@ -96,7 +96,7 @@ export function Hero() {
               <input
                 ref={cityInput}
                 value={city}
-                maxLength={30}
+                maxLength={20}
                 autoComplete="off"
                 placeholder="输入，或点一张照片"
                 aria-invalid={Boolean(error)}

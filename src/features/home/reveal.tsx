@@ -3,7 +3,7 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
-import { useHydrated } from "@/lib/use-hydrated";
+import { useHydrated } from "@/store/use-hydrated";
 
 /**
  * 水合完成后才采用系统“减少动态效果”设置：服务端无法得知该设置，

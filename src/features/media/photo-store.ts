@@ -48,14 +48,14 @@ export async function loadPhotos(keys: string[]): Promise<Map<string, string>> {
   return new Map(entries.filter((entry): entry is [string, string] => Boolean(entry[1])));
 }
 
-/** 行程被删除或淘汰后，清掉不再属于任何行程的照片 */
-export async function prunePhotos(tripIds: string[]): Promise<void> {
+/** 清掉不再被任何回忆录引用的照片：行程被删除或淘汰，或演示已重置 */
+export async function prunePhotos(used: string[]): Promise<void> {
   const keys = await run("readonly", (store) => store.getAllKeys());
-  const valid = new Set(tripIds);
+  const valid = new Set(used);
   await Promise.all(
     keys
       .map(String)
-      .filter((key) => !valid.has(key.split("/")[0]))
+      .filter((key) => !valid.has(key))
       .map(deletePhoto),
   );
 }

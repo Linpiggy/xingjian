@@ -3,7 +3,8 @@ import type { AgentEvent, Place, Trip, TripRequest } from "@/lib/schema";
 import { computeBudget } from "@/server/agent/enrich";
 import { AgentSession } from "@/server/agent/session";
 import { tools, toolSpecs } from "@/server/agent/tools";
-import type { AmapClient, RouteResult } from "@/server/providers/amap";
+import { executeTool } from "@/server/agent/run-agent";
+import { AmapClient, type RouteResult } from "@/server/providers/amap";
 
 const request: TripRequest = {
   city: "杭州",
@@ -296,5 +297,26 @@ describe("budget", () => {
     );
     // 2 晚 × 2 间 × 400 / 3 人
     expect(budget.hotel).toBe(533);
+  });
+});
+
+describe("目的地没有地图数据", () => {
+  const uncovered = new AmapClient("key", (async () =>
+    Response.json({ status: "0", infocode: "10045" })) as unknown as typeof fetch);
+  const call = {
+    id: "c1",
+    name: "search_places",
+    arguments: JSON.stringify({ keyword: "景点" }),
+  };
+
+  it("一个地点都查不到时直接结束，并说明原因", async () => {
+    const s = new AgentSession(request, uncovered, () => undefined, null);
+    await expect(executeTool(call, s)).rejects.toThrow("没有可用的地图数据");
+  });
+
+  it("已经查到地点后，单次失败只反馈给模型", async () => {
+    const s = new AgentSession(request, uncovered, () => undefined, null);
+    s.register([place("s1", 120.15)]);
+    expect(await executeTool(call, s)).toMatchObject({ ok: false });
   });
 });

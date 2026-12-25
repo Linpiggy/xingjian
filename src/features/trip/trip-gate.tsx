@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { Trip } from "@/lib/schema";
-import { useHydrated } from "@/lib/use-hydrated";
+import { useHydrated } from "@/store/use-hydrated";
 import { useTrips, type TripRecord } from "@/store/trips";
 import { ButtonLink } from "@/components/ui";
 import { tripPath } from "@/lib/trip-path";

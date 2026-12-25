@@ -48,11 +48,17 @@ test("旧版本本地行程可以正常打开", async ({ page }) => {
   await expect(page.locator("#day-1")).toBeVisible();
   await expect(page.getByText("推荐点").first()).toBeVisible();
   expect(errors).toEqual([]);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => JSON.parse(localStorage.getItem("xingjian-trips") ?? "{}").version,
+      ),
+    )
+    .toBe(5);
   const migrated = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("xingjian-trips") ?? "{}"),
   );
   expect(migrated.state.order).toEqual(["old"]);
-  expect(migrated.version).toBe(5);
   expect(migrated.state.records.old.trip.days[0].stops[0].place.signatureDishes).toEqual(
     [],
   );

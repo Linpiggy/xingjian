@@ -73,7 +73,10 @@ function MemoirView({ record }: { record: TripRecord & { trip: Trip } }) {
   useEffect(() => {
     let active = true;
     const saved = useTrips.getState().records[id]?.memoir?.photos ?? [];
-    void prunePhotos(useTrips.getState().order)
+    const used = Object.values(useTrips.getState().records).flatMap((item) =>
+      (item.memoir?.photos ?? []).map((photo) => `${item.id}/${photo.id}`),
+    );
+    void prunePhotos(used)
       .then(() => loadPhotos(saved.map((photo) => `${id}/${photo.id}`)))
       .then((loaded) => {
         if (active) {

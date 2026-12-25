@@ -411,13 +411,22 @@ function Live({ record }: { record: TripRecord & { trip: Trip } }) {
               <section className="rounded-lg border border-line bg-card p-6">
                 <h2 className="font-display text-2xl text-ink">今天走完了</h2>
                 <p className="mt-2 text-ink-soft">
-                  {day.endLeg ? `返回：${day.endLeg.summary}` : "好好休息，明天继续。"}
+                  {day.endLeg
+                    ? `返回：${day.endLeg.summary}`
+                    : trip.days.some((item) => item.day > day.day)
+                      ? "好好休息，明天继续。"
+                      : "旅程到这里就结束了。"}
                 </p>
                 {demo && trip.days.some((item) => item.day === day.day + 1) ? (
                   <Button className="mt-4" onClick={() => switchDay(day.day + 1)}>
                     开始第 {day.day + 1} 天
                   </Button>
                 ) : null}
+                {trip.days.some((item) => item.day > day.day) ? null : (
+                  <ButtonLink href={tripPath(id, "/memoir")} className="mt-4">
+                    去写回忆录
+                  </ButtonLink>
+                )}
               </section>
             )}
 

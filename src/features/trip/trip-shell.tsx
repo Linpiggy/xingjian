@@ -8,7 +8,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
-import { useHydrated } from "@/lib/use-hydrated";
+import { useHydrated } from "@/store/use-hydrated";
 import { useStage } from "@/store/stage";
 import { useTrips } from "@/store/trips";
 import { TripRail, TripTabs } from "./trip-nav";
@@ -17,6 +17,7 @@ import { TripStage } from "./trip-stage";
 import { Divider } from "@/components/split";
 import { isDemo } from "@/lib/trip-path";
 import { useLayout } from "@/store/layout";
+import { StorageNotice } from "./storage-notice";
 
 const RAIL = 88;
 /** 面板默认占比，以及拖动分隔条时两侧各自的最小宽度 */
@@ -109,6 +110,7 @@ export function TripShell({ id, children }: { id: string; children: ReactNode })
             </Link>
           </p>
         ) : null}
+        <StorageNotice />
         {children}
       </div>
     </div>

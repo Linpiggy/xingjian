@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
-import { PlannerForm } from "@/features/planner/planner-form";
+import { PlannerEntry } from "@/features/planner/planner-entry";
 import { INTERESTS, tripRequestSchema } from "@/lib/schema";
 
 export const metadata: Metadata = { title: "规划行程 · 行间" };
@@ -17,7 +17,9 @@ export default async function NewTripPage({
     const value = query[key];
     return (Array.isArray(value) ? value[0] : value) ?? "";
   };
-  const city = read("city").slice(0, 30);
+  /** 从已有行程修改需求时，带上那份行程的标识 */
+  const from = read("from") || null;
+  const city = read("city").slice(0, 20);
   const interests = INTERESTS.filter((item) =>
     read("interests").split(",").includes(item),
   ).slice(0, 6);
@@ -39,7 +41,11 @@ export default async function NewTripPage({
           只填目的地也可以直接生成，填得越具体，手册越贴合你。
         </p>
         <div className="rounded-lg border border-line bg-card p-5 sm:p-8">
-          <PlannerForm key={JSON.stringify(initial)} initial={initial} />
+          <PlannerEntry
+            key={JSON.stringify([initial, from])}
+            initial={initial}
+            from={from}
+          />
         </div>
       </main>
     </>

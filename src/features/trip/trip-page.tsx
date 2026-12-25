@@ -11,8 +11,8 @@ import { ShareDialog } from "@/features/share/share-dialog";
 import { TripMap } from "@/features/map/trip-map";
 import { tripToMarkdown } from "@/lib/format";
 import type { Citation } from "@/lib/schema";
-import { formatDateLabel, addDays } from "@/lib/time";
-import { useHydrated } from "@/lib/use-hydrated";
+import { formatDateLabel, addDays, todayInShanghai } from "@/lib/time";
+import { useHydrated } from "@/store/use-hydrated";
 import { useStage, useStageHandlers } from "@/store/stage";
 import { useTrips, type TripRecord } from "@/store/trips";
 import { DayChapter } from "./day-chapter";
@@ -107,16 +107,8 @@ function PlanningView({ record }: { record: TripRecord }) {
             >
               <p className="text-ink">{record.error}</p>
               <div className="mt-4 flex gap-2">
-                <Button
-                  onClick={() => void startAgent(record.id, { mode: "plan", request })}
-                >
-                  <RotateCcw size={16} aria-hidden />
-                  重新生成
-                </Button>
-                <ButtonLink
-                  href={`/new?city=${encodeURIComponent(request.city)}&days=${request.days}&with=${request.travelerType}&people=${request.travelers}`}
-                  variant="ghost"
-                >
+                <Regenerate record={record} label="重新生成" />
+                <ButtonLink href={`/new?from=${record.id}`} variant="ghost">
                   修改需求
                 </ButtonLink>
               </div>
@@ -171,6 +163,36 @@ function PlanningView({ record }: { record: TripRecord }) {
         </div>
       </main>
     </>
+  );
+}
+
+/** 按原需求重新生成；出发日期已过时，先回到表单改日期 */
+function Regenerate({
+  record,
+  label,
+  variant,
+}: {
+  record: TripRecord;
+  label: string;
+  variant?: "ghost";
+}) {
+  const { id, request } = record;
+  if (request.startDate < todayInShanghai()) {
+    return (
+      <ButtonLink href={`/new?from=${id}`} variant={variant}>
+        <RotateCcw size={16} aria-hidden />
+        改个日期重新生成
+      </ButtonLink>
+    );
+  }
+  return (
+    <Button
+      variant={variant}
+      onClick={() => void startAgent(id, { mode: "plan", request })}
+    >
+      <RotateCcw size={16} aria-hidden />
+      {label}
+    </Button>
   );
 }
 
@@ -353,13 +375,7 @@ function TripBook({ record }: { record: TripRecord }) {
                 <ButtonLink href="/new" variant="secondary">
                   规划新的旅行
                 </ButtonLink>
-                <Button
-                  variant="ghost"
-                  onClick={() => void startAgent(record.id, { mode: "plan", request })}
-                >
-                  <RotateCcw size={16} aria-hidden />
-                  按原需求重新生成
-                </Button>
+                <Regenerate record={record} label="按原需求重新生成" variant="ghost" />
               </div>
             </section>
           </div>

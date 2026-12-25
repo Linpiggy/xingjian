@@ -14,23 +14,12 @@ import {
   readJson,
 } from "@/server/http";
 import { amapFromEnv } from "@/server/providers/amap";
+import { createLimiter } from "@/server/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const WINDOW_MS = 60_000;
-const LIMIT = 30;
-const recent = new Map<string, number[]>();
-
-function rateLimit(client: string) {
-  const now = Date.now();
-  const list = (recent.get(client) ?? []).filter((time) => now - time < WINDOW_MS);
-  if (list.length >= LIMIT) {
-    throw new AppError("rate_limited", "操作太频繁，请稍后再试", 30);
-  }
-  list.push(now);
-  recent.set(client, list);
-}
+const limit = createLimiter(30, 60_000);
 
 export async function POST(request: Request): Promise<Response> {
   try {
@@ -39,7 +28,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!parsed.success) {
       throw new AppError("invalid_input", parsed.error.issues[0]?.message ?? "输入无效");
     }
-    rateLimit(clientKey(request));
+    limit(clientKey(request));
     const { request: tripRequest, trip, day, stops, label, resume } = parsed.data;
     const original = trip.days.find((item) => item.day === day);
     if (!original) {

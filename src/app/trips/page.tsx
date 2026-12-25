@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/site-header";
 import { RecentTrips } from "@/features/trip/recent-trips";
+import { StorageNotice } from "@/features/trip/storage-notice";
 
 export const metadata: Metadata = {
   title: "我的行程 · 行间",
@@ -15,6 +16,7 @@ export default function TripsPage() {
         <p className="mb-8 mt-2 text-sm text-ink-soft">
           行程保存在当前浏览器中，最多保留最近 12 份。
         </p>
+        <StorageNotice />
         <RecentTrips full />
       </main>
     </>

@@ -9,7 +9,7 @@ import evaluation from "@/data/evaluation.json";
 import recorded from "@/data/runs/recorded.json";
 import { runStats } from "@/lib/run-stats";
 import type { AgentSpan, TripRequest } from "@/lib/schema";
-import { useHydrated } from "@/lib/use-hydrated";
+import { useHydrated } from "@/store/use-hydrated";
 import { useTrips, type AgentRun } from "@/store/trips";
 import { RetrievalBench } from "./retrieval-bench";
 import { Waterfall } from "./waterfall";

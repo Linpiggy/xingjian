@@ -9,6 +9,8 @@ import { toMinutes } from "@/lib/time";
 import { AppError } from "@/server/errors";
 
 const MIN_INTERVAL_MS = 380;
+/** 境外数据没有开放（含港澳台） */
+const NOT_COVERED = "10045";
 const RETRY_CODES = new Set(["10004", "10021"]);
 
 let gate: Promise<unknown> = Promise.resolve();
@@ -209,6 +211,12 @@ export class AmapClient {
         if (!retried && body.infocode && RETRY_CODES.has(body.infocode)) {
           await new Promise((resolve) => setTimeout(resolve, 900));
           return null;
+        }
+        if (body.infocode === NOT_COVERED) {
+          throw new AppError(
+            "not_covered",
+            "这个地方还没有可用的地图数据，目前支持中国内地的城市，换一个目的地试试",
+          );
         }
         throw new AppError("upstream", `高德请求未成功（${body.infocode ?? "unknown"}）`);
       }

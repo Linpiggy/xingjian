@@ -9,6 +9,7 @@ export class AppError extends Error {
       | "busy"
       | "unsafe_input"
       | "upstream"
+      | "not_covered"
       | "ai_invalid",
     message: string,
     readonly retryAfterSeconds?: number,

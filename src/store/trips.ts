@@ -5,7 +5,7 @@
 "use client";
 
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
 import {
   tripRequestSchema,
   tripSchema,
@@ -18,6 +18,7 @@ import {
 } from "@/lib/schema";
 import type { Expense, Memoir } from "@/lib/companion";
 import { isDemo } from "@/lib/trip-path";
+import { createTripStorage } from "./storage";
 
 export type TraceItem =
   | { kind: "status"; text: string }
@@ -176,6 +177,39 @@ function appendThought(trace: TraceItem[], delta: string): TraceItem[] {
     return trace;
   }
   return [...trace, { kind: "thought", text: delta }];
+}
+
+type SavedTrips = Pick<TripStore, "order" | "records">;
+
+const trimRecords =
+  (trim: (record: TripRecord, index: number) => Partial<TripRecord>) =>
+  (state: SavedTrips): SavedTrips => ({
+    ...state,
+    records: Object.fromEntries(
+      Object.entries(state.records).map(([key, record]) => [
+        key,
+        { ...record, ...trim(record, state.order.indexOf(key)) },
+      ]),
+    ),
+  });
+
+/** 空间不足时先舍弃旧行程的历史版本与调用链，再舍弃全部历史；行程本身始终保留 */
+const browserStorage =
+  typeof window === "undefined"
+    ? null
+    : createTripStorage<SavedTrips>(localStorage, [
+        trimRecords((record, index) =>
+          index > 1 ? { versions: record.versions.slice(0, 1), runs: [] } : {},
+        ),
+        trimRecords((record, index) =>
+          index > 0
+            ? { versions: [], runs: [], trace: [] }
+            : { versions: record.versions.slice(0, 2) },
+        ),
+      ]);
+if (browserStorage) {
+  window.addEventListener("pagehide", browserStorage.flush);
+  document.addEventListener("visibilitychange", browserStorage.flush);
 }
 
 export const useTrips = create<TripStore>()(
@@ -400,7 +434,7 @@ export const useTrips = create<TripStore>()(
         }
         return { order: (state.order ?? []).filter((key) => key in records), records };
       },
-      storage: createJSONStorage(() => localStorage),
+      storage: browserStorage?.adapter,
       // 运行中的临时状态不持久化：刷新后视为中断
       partialize: (state) => ({
         order: state.order,

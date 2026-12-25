@@ -5,16 +5,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { destinationFor } from "@/lib/destinations";
 import { formatDateLabel } from "@/lib/time";
-import { useHydrated } from "@/lib/use-hydrated";
-import { useTrips } from "@/store/trips";
-import { ButtonLink } from "@/components/ui";
+import { useHydrated } from "@/store/use-hydrated";
+import { useTrips, type TripRecord } from "@/store/trips";
+import { cancelAgent } from "@/features/agent/agent-client";
+import { useState } from "react";
+import { Button, ButtonLink, IconButton } from "@/components/ui";
 import { tripPath } from "@/lib/trip-path";
 
 export function RecentTrips({ full = false }: { full?: boolean }) {
   const hydrated = useHydrated();
   const order = useTrips((state) => state.order);
   const records = useTrips((state) => state.records);
-  const remove = useTrips((state) => state.remove);
   if (!hydrated) {
     return null;
   }
@@ -66,20 +67,54 @@ export function RecentTrips({ full = false }: { full?: boolean }) {
                   </p>
                 </span>
               </Link>
-              {full ? (
-                <button
-                  type="button"
-                  onClick={() => remove(record.id)}
-                  aria-label={`删除 ${record.trip?.title ?? record.request.city}`}
-                  className="absolute right-3 top-3 rounded-sm bg-card p-2 text-ink-soft opacity-0 transition-opacity hover:bg-paper-deep hover:text-danger focus:opacity-100 group-hover:opacity-100"
-                >
-                  <Trash2 size={15} />
-                </button>
-              ) : null}
+              {full ? <DeleteTrip record={record} /> : null}
             </li>
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+/** 删除不可恢复，需要再确认一次；正在规划的行程同时停止 */
+function DeleteTrip({ record }: { record: TripRecord }) {
+  const remove = useTrips((state) => state.remove);
+  const [asking, setAsking] = useState(false);
+  const name = record.trip?.title ?? record.request.city;
+  if (!asking) {
+    return (
+      <IconButton
+        tone="danger"
+        aria-label={`删除 ${name}`}
+        onClick={() => setAsking(true)}
+        className="absolute right-3 top-3 bg-card shadow-lift"
+      >
+        <Trash2 size={16} aria-hidden />
+      </IconButton>
+    );
+  }
+  return (
+    <div
+      role="alertdialog"
+      aria-label={`确认删除 ${name}`}
+      className="absolute inset-0 grid place-content-center gap-4 bg-card/95 p-5 text-center"
+    >
+      <p className="text-sm text-ink">删除后无法恢复，账本和回忆录也会一起删掉。</p>
+      <div className="flex justify-center gap-2">
+        <Button size="sm" variant="secondary" autoFocus onClick={() => setAsking(false)}>
+          保留
+        </Button>
+        <Button
+          size="sm"
+          variant="danger"
+          onClick={() => {
+            cancelAgent(record.id);
+            remove(record.id);
+          }}
+        >
+          删除
+        </Button>
+      </div>
     </div>
   );
 }

@@ -64,6 +64,14 @@ export async function executeTool(
       session,
     );
   } catch (error) {
+    // 目的地没有地图数据时继续检索只会反复失败，直接结束并告诉用户原因
+    if (
+      error instanceof AppError &&
+      error.code === "not_covered" &&
+      session.places.size === 0
+    ) {
+      throw error;
+    }
     const message = error instanceof AppError ? error.message : "工具执行失败";
     return { ok: false, content: JSON.stringify({ error: message }), summary: message };
   }
@@ -231,5 +239,8 @@ export async function runAgent(
     emit({ type: "trip", trip: session.finalTrip });
     return;
   }
-  throw new AppError("ai_invalid", "规划步骤超出上限，请简化需求后重试");
+  throw new AppError(
+    "ai_invalid",
+    `没能为“${input.request.city}”排出行程，请检查地名是否正确，或减少要求后重试`,
+  );
 }
